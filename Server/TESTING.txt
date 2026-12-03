@@ -1,0 +1,598 @@
+PlotVista Backend Testing Guide
+===============================
+
+This guide covers the backend in Server/ using Postman and MongoDB Compass.
+Avatar and property photo uploads, profile updates, and device-session routes
+have automated tests. Upload tests use a local Cloudinary API stand-in.
+Authentication workflows remain manual.
+
+Important
+---------
+
+- Use a development/test MongoDB database and test email account. Do not run
+  these tests against production data.
+- Signup, verification, reset, and rate-limit tests create data or change
+  account state. Use a new email address and username for each signup run.
+- Do not delete test users or token records to clean up. Token history is
+  intentionally retained.
+- Login JWTs are set in an HttpOnly cookie; the frontend does not store them in
+  localStorage. Do not copy cookies, passwords, or email tokens into third-party
+  websites.
+
+1. Configure the backend
+------------------------
+
+Open Server/.env and set values for your local environment:
+
+PORT=5000
+MONGODB_URI=your_development_mongodb_connection_string
+JWT_SECRET=your_long_random_development_secret
+JWT_EXPIRES_IN=7d
+EMAIL_USER=your_test_gmail_address
+EMAIL_PASS=your_gmail_app_password
+FRONTEND_URL=http://localhost:5173
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_API_KEY=your_api_key
+CLOUDINARY_API_SECRET=your_api_secret
+
+EMAIL_PASS must be a Gmail App Password, not your normal Gmail password.
+FRONTEND_URL must be the frontend origin, without a route path. It is used for
+CORS and email links. The app adds /verify-email or /reset-password to email
+links.
+Cloudinary values are required for avatar and property photo uploads. Keep the
+API secret in Server/.env; never put it in frontend code or commit it.
+
+2. Retain token records and start the server
+--------------------------------------------
+
+From the Server directory, run the migration once for the database named by
+MONGODB_URI:
+
+cd C:\Users\tejen\OneDrive\Desktop\PlotVista\Server
+npm run migrate:token-retention
+
+This removes existing TTL indexes from emailverifications and passwordresets
+so MongoDB will not automatically delete expired token records. It does not
+restore records already removed by a TTL index. Confirm MONGODB_URI points to
+your test database before running it.
+
+Start the backend from the same directory:
+
+npm start
+
+Expected server output includes a successful MongoDB connection and the
+listening port.
+
+Run the local avatar-upload tests from Server/ with:
+
+npm test
+
+These tests use fake Cloudinary credentials and a local HTTP stand-in; they do
+not upload assets to your Cloudinary account.
+
+3. Check the root route
+-----------------------
+
+Send a GET request:
+
+http://localhost:5000/
+
+Expected:
+- Status: 200
+- Body: Hello, World!
+
+4. Postman setup and API overview
+---------------------------------
+
+Create a Postman environment variable named baseUrl with this value (no
+trailing slash):
+
+http://localhost:5000/api/auth
+
+For JSON requests, select Body > raw > JSON and send Content-Type:
+application/json.
+
+Current API routes:
+
+POST /signup
+POST /login
+GET  /me
+POST /logout
+POST /verify-email
+GET  /verify-email?token=...
+POST /resend-verification
+POST /forgot-password
+POST /reset-password
+
+Avatar upload uses a separate base URL:
+
+POST http://localhost:5000/api/users/me/avatar
+PATCH http://localhost:5000/api/users/me/profile
+GET    http://localhost:5000/api/users/me/sessions
+DELETE http://localhost:5000/api/users/me/sessions/:sessionId
+POST   http://localhost:5000/api/users/me/sessions/revoke-others
+GET    http://localhost:5000/api/users/me/seller-verification
+POST   http://localhost:5000/api/users/me/seller-verification
+PATCH  http://localhost:5000/api/users/me/seller-verification
+
+Property listing routes:
+
+POST  http://localhost:5000/api/properties
+POST  http://localhost:5000/api/properties/drafts
+GET   http://localhost:5000/api/properties/me
+PATCH http://localhost:5000/api/properties/:id
+PATCH http://localhost:5000/api/properties/:id/draft
+POST  http://localhost:5000/api/properties/:id/submit
+POST  http://localhost:5000/api/properties/:id/photos
+DELETE http://localhost:5000/api/properties/:id/photos/:photoId
+PATCH http://localhost:5000/api/properties/:id/photos/reorder
+PATCH http://localhost:5000/api/properties/:id/photos/:photoId
+GET   http://localhost:5000/api/properties/admin/pending (admin only)
+PATCH http://localhost:5000/api/properties/:id/approve (admin only)
+
+5. Test signup
+--------------
+
+Send POST {{baseUrl}}/signup:
+
+{
+  "name": "Test User",
+  "userName": "testuser_001",
+  "email": "your_test_email@example.com",
+  "password": "StrongPassword1!",
+  "role": "buyer"
+}
+
+Expected:
+- Status: 201
+- success is true.
+- message is "Signup successful. Please verify your email."
+- A verification email arrives.
+
+In MongoDB Compass, check the users collection:
+- The email is stored lowercase.
+- isVerified is false.
+- deleted is false.
+- The password is hashed, not stored as the submitted password.
+
+Check emailverifications:
+- userId matches the new user's _id.
+- tokenHash and expiresAt exist; expiresAt is about 24 hours after creation.
+- The email token itself is not stored in MongoDB.
+- usedAt and invalidatedAt are null.
+
+Signup input and duplicate checks:
+- Omit a required field: expect 400, "All fields are required."
+- Reuse an existing email: expect 409, "User already exists."
+- Reuse an existing username: expect 409, "User already exists."
+- Unsupported role: 400, "Role must be buyer or seller."
+- Try an invalid email or weak password. The Mongoose schema rejects these
+  values; the current signup controller returns 500, "Signup failed." for
+  non-duplicate schema validation errors.
+- Allowed roles are buyer and seller. Passwords must meet the model's strong
+  password requirements.
+
+6. Test email verification
+--------------------------
+
+You can test verification without opening the frontend:
+
+Option A - POST JSON:
+
+POST {{baseUrl}}/verify-email
+
+{
+  "token": "TOKEN_FROM_VERIFICATION_EMAIL"
+}
+
+Option B - GET query parameter:
+
+GET {{baseUrl}}/verify-email?token=TOKEN_FROM_VERIFICATION_EMAIL
+
+Expected:
+- Status: 200
+- message is "Email verified successfully."
+
+The link in the email opens the frontend at:
+
+http://localhost:5173/verify-email?token=TOKEN
+
+After verification, check MongoDB:
+- User isVerified is true.
+- User deleted is false and deletedAt is null.
+- The emailverifications record remains and usedAt is set.
+- The token remains hashed; the plain token is not stored.
+
+Verification negative cases:
+- Missing token: POST without token returns 400, "Verification token is
+  required."
+- Invalid token: returns 400, "Invalid or expired verification link."
+- Reuse a successful token: returns 400; a used token cannot verify again.
+- Expired token: in Compass set a test record's expiresAt to a past date and
+  submit its original email token. It returns 400 and the record remains.
+- Resend a verification email, then try the old token: it returns 400 because
+  the old record is invalidated.
+
+7. Test resend verification email
+---------------------------------
+
+For an existing, unverified user, send POST {{baseUrl}}/resend-verification:
+
+{
+  "email": "your_test_email@example.com"
+}
+
+Expected:
+- Status: 200
+- message is "A new verification email has been sent."
+- A fresh verification email arrives and its token expires in 24 hours.
+- Previous active records remain and have invalidatedAt set.
+- The new record has usedAt and invalidatedAt null.
+
+Other cases:
+- Missing or blank email: 400, "Email is required."
+- Unknown email: 404, "User not found."
+- Already-verified email: 409, "Email is already verified."
+- If email delivery is not configured: 500, "Email delivery is not
+  configured."
+
+8. Test login
+-------------
+
+Before verifying the email, send POST {{baseUrl}}/login:
+
+{
+  "email": "your_test_email@example.com",
+  "password": "StrongPassword1!"
+}
+
+Expected before verification:
+- Status: 403
+- message is "Please verify your email before logging in."
+- No JWT is returned.
+
+Verify the email, then send the same login request again.
+
+Expected after verification:
+- Status: 200
+- message is "Login successful."
+- Response contains user; it does not expose the JWT in the JSON body.
+- Response user contains id, name, userName, email, role, isVerified, and
+  avatarUrl (null until uploaded).
+- The response sets an authToken cookie with HttpOnly and SameSite=Lax.
+- The cookie is Secure in production and has Path=/.
+
+Check the authenticated session:
+
+GET {{baseUrl}}/me
+
+Expected with the login cookie:
+- Status: 200
+- Response contains the current user, including avatarUrl (null until uploaded).
+
+Expected without a login cookie:
+- Status: 401
+- message is "Authentication required."
+
+Update profile details:
+
+PATCH http://localhost:5000/api/users/me/profile
+
+Use the authenticated cookie and send JSON. Only name, userName, and buyer
+preferences are accepted; email and account type are read-only.
+
+{
+  "name": "Test User",
+  "userName": "testuser_002",
+  "preferences": {
+    "location": "Malibu",
+    "minPrice": 500000,
+    "maxPrice": 2000000,
+    "minBeds": 3
+  }
+}
+
+Preferences can only be sent for buyer accounts. They include a preferred
+location, optional minimum and maximum budget, and minimum bedroom count.
+Expected: status 200, updated user details in the response, and changes saved
+to the user document. GET {{baseUrl}}/me returns the saved buyer preferences.
+
+Seller verification is seller-only. Submit the first verification using
+POST `/api/users/me/seller-verification` with multipart form-data fields
+`license`, `agencyName`, `documentType`, and a `document` file. After a
+submission, GET `/api/users/me/seller-verification` returns its editable
+details. PATCH the same path with all three text fields; attach `document`
+only when replacing the current file. Updates reset verification to pending
+review and update the modification time. The previous document is retained
+when no replacement is uploaded.
+
+Negative cases:
+- Missing login cookie: 401.
+- Email or other unsupported field: 400.
+- Duplicate username: 409.
+- Seller tries to save buyer preferences: 403.
+- Minimum budget exceeds maximum budget: 400.
+
+Upload or replace the current user's avatar:
+
+POST http://localhost:5000/api/users/me/avatar
+
+Use the authenticated cookie from login. Select Body > form-data, add a key
+named avatar, change its type to File, and select an image. Do not send this as
+JSON.
+
+Supported formats are AVIF, JPEG, PNG, and WebP; the maximum file size is 5 MB.
+Expected:
+- Status: 200
+- Response contains avatarUrl with the secure Cloudinary URL.
+- GET {{baseUrl}}/me returns the saved avatarUrl.
+- The user document stores avatarUrl and avatarPublicId.
+- Replacing an avatar attempts to remove the previous Cloudinary asset after
+  the new record is saved; cleanup failures are logged.
+
+Negative cases:
+- No file: 400.
+- Unsupported file type: 400.
+- Invalid image content rejected by Cloudinary: 400.
+- File larger than 5 MB: 413.
+- Missing login cookie: 401.
+- Cloudinary credentials are missing: 503.
+
+Log out:
+
+POST {{baseUrl}}/logout
+
+Expected:
+- Status: 200
+- message is "Logged out successfully."
+- The authToken cookie is cleared.
+- The current device session is revoked.
+- A following GET {{baseUrl}}/me returns 401.
+- In the browser, refreshing / after logout redirects to /login.
+
+Manage signed-in devices:
+
+GET http://localhost:5000/api/users/me/sessions
+
+Use the authenticated cookie. The response includes activeCount and a sessions
+array with each session's deviceName, sign-in time, last active time, and
+whether it is the current device. Device names are approximated from the
+browser's User-Agent; IP addresses are not stored.
+
+To sign out a specific device, send DELETE to
+http://localhost:5000/api/users/me/sessions/:sessionId. To sign out every
+other device while keeping the current session, send POST to
+http://localhost:5000/api/users/me/sessions/revoke-others.
+Revoked sessions cannot make further authenticated requests. Existing login
+cookies are upgraded to tracked sessions on their next authenticated request.
+
+The browser and Postman should send the cookie automatically. In browser
+developer tools, confirm authToken is marked HttpOnly and is not in
+localStorage. The frontend checks GET /me before rendering the protected Home
+route.
+
+Other cases:
+- Missing email or password: 400, "Email and password are required."
+- Unknown email or incorrect password: 401, "Invalid email or password."
+- A soft-deleted verified user cannot log in.
+
+9. Test listing status workflow
+-------------------------------
+
+Use an authenticated seller session. Send listing details as JSON:
+
+{
+  "title": "Coastal home",
+  "description": "A thoughtfully designed home by the coast.",
+  "propertyType": "house",
+  "listingType": "sale",
+  "agentName": "Alex Agent",
+  "price": 2500000,
+  "location": "Malibu"
+}
+
+Save a new draft with POST `/api/properties/drafts`; expect status 201 and
+`property.stage` equal to `draft`. Submit a new listing with POST
+`/api/properties`; expect status 201 and `property.stage` equal to
+`pending_review`.
+The wizard can start a draft with `title`, `propertyType`, `listingMode`,
+`description`, and `wizardLastStep`; later steps may fill the remaining listing
+details.
+
+To submit an existing draft, send POST `/api/properties/:id/submit` with the
+listing details. Expect status 200 and `property.stage` equal to
+`pending_review`. PATCH `/api/properties/:id` updates listing details without
+changing the current status. PATCH `/api/properties/:id/draft` updates only a
+listing already owned by the seller and in `draft`; it does not change
+lifecycle fields. GET `/api/properties/me` returns all of the current seller's
+listings, including drafts, pending, and active ones.
+
+Manage photos on an owned draft listing:
+- POST `/api/properties/:id/photos` with multipart field `photo`. JPEG, PNG,
+  and WebP files up to 10 MB are accepted; listings are limited to 20 photos.
+- The server stores 300px thumbnail, 800px card, 1600px full-size JPEG, and
+  1600px WebP variants in Cloudinary.
+- PATCH `/api/properties/:id/photos/reorder` with JSON
+  `{ "orderedIds": ["<photo-id>", "..."] }` to set the saved display order.
+- PATCH `/api/properties/:id/photos/:photoId` with `caption` and/or
+  `isCover`. Setting `isCover` to true unsets it on the other photos.
+- DELETE `/api/properties/:id/photos/:photoId` removes the photo and its
+  stored variants. These endpoints require the listing owner and draft stage.
+
+Run the local photo upload and management tests from Server/ with:
+
+node --test tests\propertyPhotos.test.js
+
+The test uses fake Cloudinary credentials and a local stand-in; it does not
+upload assets to your Cloudinary account.
+
+The database `stage` is assigned by these actions, not by seller input. Do
+not send `stage` or `status` in a seller payload; expect 400. Sellers cannot
+approve listings.
+
+Admin review:
+- Public signup accepts only buyer and seller roles; an attempted admin signup
+  returns 400.
+- For local testing, provision an admin by changing a verified test user's
+  `role` to `admin` through trusted database access. Never expose an
+  administrator role assignment through public signup.
+- GET `/api/properties/admin/pending` lists pending submissions with seller
+  details. A non-admin request returns 403.
+- PATCH `/api/properties/:id/approve` changes a pending listing to `active`
+  and sets `publishedAt`. Only admins may call it; non-admins receive 403.
+  - Approving a listing that is not pending returns 409. Approval is the only
+    API action that changes a listing to `active`; buyer-facing discovery should
+    expose only listings in that state.
+  - On approval, PlotVista sends the seller a branded congratulations email
+    with an automated no-reply notice. A successful response includes
+    `notificationSent: true`. If email delivery fails, the listing remains
+    active and the response includes `notificationSent: false` plus a message;
+    the admin UI reports that notification failure separately from approval.
+    Automated tests stub Nodemailer's transport, so real SMTP delivery still
+    needs validation with a development/test email account.
+
+10. Test forgot password and reset password
+------------------------------------------
+
+Request a reset link:
+
+POST {{baseUrl}}/forgot-password
+
+{
+  "email": "your_test_email@example.com"
+}
+
+Expected:
+- Status: 200
+- Response is "If an account exists for this email, a reset link will be
+  sent." The response is the same when no account exists.
+- For an existing, non-deleted user, a reset email arrives.
+- The email link opens the frontend at
+  http://localhost:5173/reset-password?token=TOKEN.
+- Reset tokens expire after 30 minutes.
+
+Check passwordresets in MongoDB:
+- userId, tokenHash, expiresAt, usedAt, and invalidatedAt are present.
+- The plain token is not stored.
+- A new request invalidates earlier active reset records; records remain.
+- Invalid email format returns 400, "A valid email address is required."
+
+Complete the reset:
+
+POST {{baseUrl}}/reset-password
+
+{
+  "token": "TOKEN_FROM_RESET_EMAIL",
+  "password": "NewStrongPassword1!"
+}
+
+Expected:
+- Status: 200
+- message is "Password reset successful. You can now sign in."
+- The matching record remains with usedAt set.
+- Other active reset records for the user are retained and invalidated.
+- Login succeeds with the new password and fails with the old password.
+
+Reset negative cases:
+- Missing token: 400, "Password reset token is required."
+- Weak password: 400 with a message describing the password requirements.
+- Invalid, expired, used, or invalidated token: 400,
+  "Invalid or expired password reset link."
+- Expiration is checked by expiresAt; expired records remain in MongoDB.
+- A successful reset token cannot be reused.
+
+11. Test retained data after restart
+------------------------------------
+
+Stop and restart the server. In MongoDB Compass, confirm:
+- Users remain in users.
+- Used, invalidated, and expired verification/reset records remain.
+- Their status is represented by usedAt and invalidatedAt.
+- No token record stores the plain email token.
+
+If a test token expires naturally, query its record in Compass rather than
+expecting MongoDB to remove it. The TTL-index migration must have been run
+against the same database used by the server.
+
+12. Test signup email-delivery failure and recovery
+---------------------------------------------------
+
+This changes account state. Use a unique test email and only do it in a test
+database.
+
+1. Stop the server and temporarily remove FRONTEND_URL from Server/.env.
+2. Start the server and submit a valid signup request.
+3. Expect status 500 and "Email delivery is not configured."
+4. In Compass, confirm the user remains with deleted=true and deletedAt set.
+   The verification record remains and invalidatedAt is set.
+5. Restore FRONTEND_URL and restart the server with working email settings.
+6. Log in with the test account. Because it is unverified, expect status 403.
+7. Call POST /resend-verification, open the new email link, and verify.
+8. Confirm the user isVerified=true, deleted=false, and deletedAt=null.
+
+13. Test rate limits
+--------------------
+
+Rate-limit tests are per client IP. Run them last, from one client, and do
+not run them against production. The current rate-limiters use the default
+in-memory store; restarting the server resets local counts.
+
+Login:
+- Send failed login requests to POST {{baseUrl}}/login.
+- Five failed attempts are allowed per IP within 2 minutes.
+- Successful responses are skipped; the next failed request after the limit
+  returns 429 with "Too many failed login attempts. Please try again in
+  2 minutes."
+
+Resend verification:
+- POST {{baseUrl}}/resend-verification allows 3 requests per IP in 15 minutes.
+- The next request returns 429 with
+  "Too many verification email requests. Please try again later."
+
+Forgot password:
+- POST {{baseUrl}}/forgot-password allows 3 requests per IP in 15 minutes.
+- The next request returns 429 with
+  "Too many password reset requests. Please try again later."
+
+Reset password:
+- POST {{baseUrl}}/reset-password allows 5 requests per IP in 15 minutes.
+- The next request returns 429 with
+  "Too many password reset attempts. Please try again later."
+
+13. Remaining UserSession model tests
+-------------------------------------
+
+The automated tests in tests/userSessions.test.js stub UserSession database
+operations. They verify route and authentication behavior, but do not verify
+Mongoose schema validation or MongoDB index/TTL behavior. The following
+database-backed checks remain:
+
+- Add model tests for required userId, deviceName, lastSeenAt, and expiresAt
+  fields, and the 120-character deviceName limit.
+- Verify MongoDB creates the expiresAt TTL index with expireAfterSeconds=0 and
+  the compound userId/revokedAt/expiresAt index.
+- Using a disposable test database, confirm an expired session is rejected
+  even before MongoDB removes it, then confirm TTL cleanup eventually removes
+  it. TTL deletion is asynchronous; do not expect immediate removal.
+
+Run these checks only against a disposable test database. Do not use production
+session data.
+
+14. Troubleshooting
+-------------------
+
+- MongoDB connection fails: check MONGODB_URI, network access, and database
+  credentials. The server will not start without a successful connection.
+- No email arrives: check EMAIL_USER, EMAIL_PASS, Gmail App Password access,
+  and the server terminal output.
+- Email link opens the wrong origin: confirm FRONTEND_URL matches the running
+  frontend origin, normally http://localhost:5173.
+- Verification/reset says invalid or expired: confirm the token is copied
+  exactly, has not been used or invalidated, and expiresAt is still in the
+  future.
+- Login cannot set the auth cookie: confirm JWT_SECRET is set and the browser
+  request includes credentials. JWT_EXPIRES_IN is optional and defaults to 7d.
+- GET /me returns 401 after login: confirm the browser/Postman retained the
+  authToken cookie and FRONTEND_URL matches the frontend origin.
+- Expired token documents disappear: confirm the TTL migration ran against the
+  same database selected by the server's MONGODB_URI.

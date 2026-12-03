@@ -1,0 +1,203 @@
+import mongoose from 'mongoose';
+
+export const PROPERTY_TYPES = [
+  'apartment',
+  'villa',
+  'house',
+  'penthouse',
+  'plot',
+  'commercial',
+];
+export const LISTING_TYPES = ['sale', 'rent'];
+export const PROPERTY_STAGES = ['draft', 'pending_review', 'active'];
+export const MAX_PROPERTY_IMAGES = 6;
+export const MAX_PROPERTY_PHOTOS = 20;
+const FURNISHING_TYPES = ['furnished', 'semi-furnished', 'unfurnished'];
+const requiresLegacyListingDetails = function () {
+  return this.stage !== 'draft' && !this.listingMode;
+};
+
+const propertyImageSchema = new mongoose.Schema(
+  {
+    url: { type: String, required: true },
+    publicId: { type: String, required: true },
+    uploadedAt: { type: Date, default: Date.now },
+  },
+  { _id: false },
+);
+
+const propertyPhotoSchema = new mongoose.Schema(
+  {
+    url: String,
+    thumbnailUrl: String,
+    cardUrl: String,
+    webpUrl: String,
+    publicId: String,
+    publicIds: {
+      type: [String],
+      default: [],
+    },
+    caption: String,
+    sortOrder: Number,
+    isCover: Boolean,
+  },
+);
+
+const propertySchema = new mongoose.Schema(
+  {
+    sellerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+      index: true,
+    },
+    title: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 120,
+    },
+    description: {
+      type: String,
+      required: requiresLegacyListingDetails,
+      trim: true,
+      maxlength: 5000,
+    },
+    propertyType: {
+      type: String,
+      required: true,
+      enum: PROPERTY_TYPES,
+    },
+    listingMode: {
+      type: String,
+      enum: LISTING_TYPES,
+    },
+    typeSpecific: {
+      type: mongoose.Schema.Types.Mixed,
+      default: {},
+    },
+    bedrooms: Number,
+    bathrooms: Number,
+    area: Number,
+    areaUnit: {
+      type: String,
+      enum: ['sqft', 'sqm'],
+      default: 'sqft',
+    },
+    furnishing: {
+      type: String,
+      enum: FURNISHING_TYPES,
+    },
+    salePrice: {
+      type: Number,
+      default: null,
+    },
+    rentAmount: {
+      type: Number,
+      default: null,
+    },
+    deposit: {
+      type: Number,
+      default: null,
+    },
+    maintenance: {
+      type: Number,
+      default: null,
+    },
+    rentPeriod: {
+      type: String,
+      enum: ['monthly', 'yearly'],
+      default: null,
+    },
+    amenities: {
+      type: [String],
+      default: [],
+    },
+    photos: {
+      type: [propertyPhotoSchema],
+      default: [],
+    },
+    address: String,
+    latitude: Number,
+    longitude: Number,
+    neighborhoodNotes: String,
+    wizardLastStep: {
+      type: Number,
+      default: 1,
+    },
+    listingType: {
+      type: String,
+      required: function () {
+        return this.stage !== 'draft';
+      },
+      enum: LISTING_TYPES,
+    },
+    agentName: {
+      type: String,
+      required: requiresLegacyListingDetails,
+      trim: true,
+      maxlength: 120,
+    },
+    price: {
+      type: Number,
+      required: requiresLegacyListingDetails,
+      min: 0,
+    },
+    location: {
+      type: String,
+      required: requiresLegacyListingDetails,
+      trim: true,
+      maxlength: 200,
+    },
+    stage: {
+      type: String,
+      required: true,
+      enum: PROPERTY_STAGES,
+      default: 'draft',
+      index: true,
+    },
+    submittedAt: {
+      type: Date,
+      default: null,
+    },
+    approvedAt: {
+      type: Date,
+      default: null,
+    },
+    approvedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    rejectionReason: {
+      type: String,
+      default: null,
+      trim: true,
+      maxlength: 500,
+    },
+    expiresAt: {
+      type: Date,
+      default: null,
+    },
+    expires_at: {
+      type: Date,
+      default: null,
+    },
+    images: {
+      type: [propertyImageSchema],
+      default: [],
+      validate: {
+        validator: (arr) => arr.length <= MAX_PROPERTY_IMAGES,
+        message: `A listing can have at most ${MAX_PROPERTY_IMAGES} images.`,
+      },
+    },
+  },
+  { timestamps: true },
+);
+
+propertySchema.index({ sellerId: 1, updatedAt: -1 });
+propertySchema.index({ stage: 1, listingType: 1, propertyType: 1 });
+
+const Property = mongoose.model('Property', propertySchema);
+
+export default Property;
