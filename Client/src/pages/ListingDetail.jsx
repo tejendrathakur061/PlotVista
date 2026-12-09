@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import {
   ArrowLeft,
+  Check,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
@@ -180,6 +181,8 @@ function DetailList({ rows }) {
 
 export default function ListingDetail() {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
   // The loaded id doubles as the loading flag, so the effect never sets state
   // synchronously: until the response for this id arrives we are loading.
   const [request, setRequest] = useState({
@@ -269,8 +272,15 @@ export default function ListingDetail() {
     <div className="min-h-screen bg-white">
       <Navbar />
       <main className="mx-auto max-w-6xl px-6 pb-24 pt-28 lg:px-10">
+        {/* Back returns to the exact search URL (filters, page, map view). */}
         <Link
           to="/search"
+          onClick={(event) => {
+            if (location.key && location.key !== 'default') {
+              event.preventDefault();
+              navigate(-1);
+            }
+          }}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-500 transition-colors hover:text-neutral-900"
         >
           <ArrowLeft size={15} aria-hidden="true" />
@@ -338,42 +348,86 @@ export default function ListingDetail() {
             <div className="mt-12 grid gap-12 lg:grid-cols-[minmax(0,1fr)_20rem]">
               <div className="space-y-10">
                 {listing.description && (
-                  <section>
-                    <h2 className="font-serif text-2xl font-semibold text-neutral-900">
+                  <section className="relative overflow-hidden rounded-3xl border border-neutral-200 bg-white p-6 pl-7 sm:p-8 sm:pl-9">
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-y-6 left-0 w-[3px] rounded-full bg-neutral-900"
+                    />
+                    <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-neutral-400">
                       About this home
-                    </h2>
-                    <p className="mt-3 whitespace-pre-wrap text-[15px] leading-7 text-neutral-600">
-                      {listing.description}
                     </p>
+                    <h2 className="mt-2 font-serif text-2xl font-semibold text-neutral-900">
+                      The space, in the owner's words
+                    </h2>
+                    <div className="mt-4 space-y-4">
+                      {listing.description
+                        .split(/\n\s*\n/)
+                        .filter((paragraph) => paragraph.trim())
+                        .map((paragraph, index) => (
+                          <p
+                            key={index}
+                            className={`whitespace-pre-wrap leading-7 ${
+                              index === 0
+                                ? 'text-[17px] text-neutral-700'
+                                : 'text-[15px] text-neutral-600'
+                            }`}
+                          >
+                            {paragraph.trim()}
+                          </p>
+                        ))}
+                    </div>
                   </section>
                 )}
 
                 {listing.neighborhoodNotes && (
-                  <section>
-                    <h2 className="font-serif text-2xl font-semibold text-neutral-900">
-                      The neighborhood
-                    </h2>
-                    <p className="mt-3 whitespace-pre-wrap text-[15px] leading-7 text-neutral-600">
-                      {listing.neighborhoodNotes}
-                    </p>
+                  <section className="relative overflow-hidden rounded-3xl bg-neutral-900 p-6 text-white sm:p-8">
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -right-14 -top-14 size-44 rounded-full bg-white/5"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -bottom-20 -left-10 size-52 rounded-full bg-white/[0.03]"
+                    />
+                    <div className="relative">
+                      <div className="flex items-center gap-2 text-neutral-400">
+                        <MapPin size={14} aria-hidden="true" />
+                        <p className="text-[11px] font-medium uppercase tracking-[0.18em]">
+                          {address || 'Local area'}
+                        </p>
+                      </div>
+                      <h2 className="mt-2 font-serif text-2xl font-semibold text-white">
+                        The neighborhood
+                      </h2>
+                      <p className="mt-4 whitespace-pre-wrap text-[15px] leading-7 text-neutral-300">
+                        {listing.neighborhoodNotes}
+                      </p>
+                    </div>
                   </section>
                 )}
 
                 {(listing.amenities || []).length > 0 && (
-                  <section>
-                    <h2 className="font-serif text-2xl font-semibold text-neutral-900">
-                      Amenities
-                    </h2>
-                    <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2.5 sm:grid-cols-3">
+                  <section className="rounded-3xl border border-neutral-200 bg-neutral-50/60 p-6 sm:p-8">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <h2 className="font-serif text-2xl font-semibold text-neutral-900">
+                        Amenities
+                      </h2>
+                      <span className="text-xs font-medium text-neutral-400">
+                        {listing.amenities.length} included
+                      </span>
+                    </div>
+                    <ul className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
                       {listing.amenities.map((amenity) => (
                         <li
                           key={amenity}
-                          className="flex items-center gap-2 text-sm text-neutral-600"
+                          className="flex items-center gap-2.5 rounded-xl border border-neutral-200/80 bg-white px-3.5 py-2.5 text-sm text-neutral-700 transition-colors hover:border-neutral-300"
                         >
                           <span
                             aria-hidden="true"
-                            className="size-1.5 rounded-full bg-neutral-300"
-                          />
+                            className="grid size-5 shrink-0 place-items-center rounded-full bg-neutral-900 text-white"
+                          >
+                            <Check size={12} strokeWidth={3} />
+                          </span>
                           {prettify(amenity)}
                         </li>
                       ))}

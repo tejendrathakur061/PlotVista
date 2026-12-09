@@ -7,16 +7,14 @@ import {
 } from '@/lib/listingFormat';
 import { prettify } from '@/lib/searchParams';
 
-export default function ListingResultCard({ listing }) {
+export default function ListingResultCard({ listing, onSelect, selected = false }) {
   const area = formatArea(listing.area, listing.areaUnit);
+  // On the search page a click moves the map; the detail link stays separate.
+  const selectable = typeof onSelect === 'function';
 
-  return (
-    <li className="group overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm transition-shadow hover:shadow-md">
-      <Link
-        to={`/listings/${listing.id}`}
-        className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2"
-      >
-        <div className="relative aspect-4/3 overflow-hidden bg-neutral-100">
+  const body = (
+    <>
+      <div className="relative aspect-4/3 overflow-hidden bg-neutral-100">
           {listing.coverPhotoUrl ? (
             <img
               src={listing.coverPhotoUrl}
@@ -39,7 +37,7 @@ export default function ListingResultCard({ listing }) {
           )}
         </div>
 
-        <div className="space-y-2 p-5">
+      <div className="space-y-2 p-5">
           <p className="font-serif text-xl font-semibold text-neutral-900">
             {formatListingPrice(listing.price, {
               mode: listing.listingMode,
@@ -81,7 +79,45 @@ export default function ListingResultCard({ listing }) {
             )}
           </div>
         </div>
-      </Link>
+    </>
+  );
+
+  return (
+    <li
+      className={`group overflow-hidden rounded-2xl border bg-white shadow-sm transition-shadow hover:shadow-md ${
+        selected
+          ? 'border-neutral-900 ring-1 ring-neutral-900'
+          : 'border-neutral-200'
+      }`}
+    >
+      {selectable ? (
+        <>
+          <button
+            type="button"
+            onClick={() => onSelect(listing)}
+            aria-pressed={selected}
+            aria-label={`Show ${listing.title} on the map`}
+            className="block w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-inset"
+          >
+            {body}
+          </button>
+          <div className="border-t border-neutral-100 px-5 py-3">
+            <Link
+              to={`/listings/${listing.id}`}
+              className="text-sm font-medium text-neutral-900 underline underline-offset-2"
+            >
+              View details
+            </Link>
+          </div>
+        </>
+      ) : (
+        <Link
+          to={`/listings/${listing.id}`}
+          className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2"
+        >
+          {body}
+        </Link>
+      )}
     </li>
   );
 }

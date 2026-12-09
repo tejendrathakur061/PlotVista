@@ -327,6 +327,140 @@ const activeListings = [
     daysAgo: 12,
     verified: true,
   },
+  // A city cluster: several Active listings inside Austin, close enough to
+  // cluster at city zoom and split into pins when zoomed in.
+  {
+    title: 'Barton Springs Bungalow',
+    description:
+      'A two-bedroom bungalow with a screened porch, a native garden, and a short walk to the springs.',
+    propertyType: 'house',
+    listingMode: 'sale',
+    salePrice: 685000,
+    bedrooms: 2,
+    bathrooms: 2,
+    area: 1450,
+    areaUnit: 'sqft',
+    furnishing: 'unfurnished',
+    amenities: ['garden', 'parking'],
+    address: '1105 Barton Hills Drive, Austin',
+    coordinates: [30.2585, -97.7708],
+    neighborhoodNotes: 'Quiet street under the greenbelt, with the springs a ten-minute walk away.',
+    photos: gallery('property-01.avif', 'property-04.avif'),
+    views: 17,
+    daysAgo: 6,
+    verified: true,
+  },
+  {
+    title: 'East Austin Studio',
+    description:
+      'A light studio with a polished concrete floor, a kitchenette, and a shared courtyard.',
+    propertyType: 'apartment',
+    listingMode: 'rent',
+    rentAmount: 1650,
+    rentPeriod: 'monthly',
+    deposit: 3300,
+    bedrooms: 1,
+    bathrooms: 1,
+    area: 560,
+    areaUnit: 'sqft',
+    furnishing: 'semi-furnished',
+    amenities: ['parking', 'security'],
+    address: '2408 East 6th Street, Austin',
+    coordinates: [30.2642, -97.7152],
+    neighborhoodNotes: 'Walk to the coffee shops and galleries on the east side.',
+    photos: gallery('compact-apartment.jpg', 'apartment-living.jpg'),
+    views: 11,
+    daysAgo: 9,
+    verified: true,
+  },
+  {
+    title: 'South Congress Loft',
+    description:
+      'A one-bedroom loft with tall windows, exposed brick, and a roof deck over the shops.',
+    propertyType: 'apartment',
+    listingMode: 'rent',
+    rentAmount: 2400,
+    rentPeriod: 'monthly',
+    deposit: 4800,
+    bedrooms: 1,
+    bathrooms: 1,
+    area: 840,
+    areaUnit: 'sqft',
+    furnishing: 'furnished',
+    amenities: ['elevator', 'balcony'],
+    address: '1512 South Congress Avenue, Austin',
+    coordinates: [30.2496, -97.7501],
+    neighborhoodNotes: 'Above the shops, with the bridge and the trail within walking distance.',
+    photos: gallery('apartment-living.jpg', 'penthouse-skyline.jpg'),
+    views: 26,
+    daysAgo: 4,
+    verified: true,
+  },
+  {
+    title: 'Hyde Park Cottage',
+    description:
+      'A small cottage with a bay window, a deep front porch, and a detached garage.',
+    propertyType: 'house',
+    listingMode: 'sale',
+    salePrice: 520000,
+    bedrooms: 2,
+    bathrooms: 1,
+    area: 1100,
+    areaUnit: 'sqft',
+    furnishing: 'unfurnished',
+    amenities: ['garden', 'parking'],
+    address: '4204 Avenue B, Austin',
+    coordinates: [30.3062, -97.7351],
+    neighborhoodNotes: 'Tree-lined avenue near the pool and the small shops on Duval.',
+    photos: gallery('property-04.avif', 'property-01.avif'),
+    views: 7,
+    daysAgo: 14,
+    verified: true,
+  },
+  {
+    title: 'Mueller Townhouse',
+    description:
+      'A three-bedroom townhouse with a garage, a private patio, and access to the park trails.',
+    propertyType: 'house',
+    listingMode: 'sale',
+    salePrice: 760000,
+    bedrooms: 3,
+    bathrooms: 3,
+    area: 1900,
+    areaUnit: 'sqft',
+    furnishing: 'semi-furnished',
+    amenities: ['parking', 'security', 'balcony'],
+    address: '1912 Aldrich Street, Austin',
+    coordinates: [30.298, -97.705],
+    neighborhoodNotes: 'A new street beside the park, the market, and the children’s museum.',
+    photos: gallery('property-06.avif', 'property-02.avif'),
+    views: 19,
+    daysAgo: 3,
+    verified: true,
+  },
+  {
+    title: 'Zilker Garden Flat',
+    description:
+      'A garden-level flat with a private entrance, a shaded patio, and a calm street near the park.',
+    propertyType: 'apartment',
+    listingMode: 'rent',
+    rentAmount: 1950,
+    rentPeriod: 'monthly',
+    deposit: 3900,
+    bedrooms: 2,
+    bathrooms: 1,
+    area: 900,
+    areaUnit: 'sqft',
+    furnishing: 'furnished',
+    amenities: ['garden', 'parking'],
+    address: '2506 Bluebonnet Lane, Austin',
+    coordinates: [30.2536, -97.7872],
+    neighborhoodNotes: 'Two blocks from the park entrance and the weekend market.',
+    photos: gallery('property-05.avif', 'compact-apartment.jpg'),
+    views: 13,
+    daysAgo: 7,
+    verified: true,
+  },
   {
     title: 'Quartz Penthouse',
     description:
@@ -361,7 +495,10 @@ const activeListings = [
 const hiddenListings = [
   {
     stage: 'draft',
-    title: 'Zephyr Draft Apartment',
+    // A real coordinate far from every Active listing, so a radius query proves
+    // that a Draft is hidden even when the area is right.
+    coordinates: [35.0, -110.0],
+    title: 'Zephyr Draft Abode',
     listingMode: 'sale',
     salePrice: 500000,
     propertyType: 'apartment',
@@ -374,6 +511,7 @@ const hiddenListings = [
   {
     stage: 'pending_review',
     title: 'Zephyr Review Villa',
+    coordinates: [35.01, -110.01],
     listingMode: 'rent',
     rentAmount: 3000,
     propertyType: 'villa',
@@ -386,6 +524,7 @@ const hiddenListings = [
   {
     stage: 'withdrawn',
     title: 'Zephyr Withdrawn House',
+    coordinates: [35.03, -110.02],
     listingMode: 'sale',
     salePrice: 800000,
     propertyType: 'house',
@@ -397,7 +536,8 @@ const hiddenListings = [
   },
   {
     stage: 'expired',
-    title: 'Zephyr Expired Penthouse',
+    coordinates: [35.02, -110.03],
+    title: 'Zephyr Expired Duplex',
     listingMode: 'sale',
     salePrice: 1500000,
     propertyType: 'penthouse',
@@ -410,6 +550,7 @@ const hiddenListings = [
   {
     stage: 'under_offer',
     title: 'Zephyr Offer Apartment',
+    coordinates: [35.04, -110.04],
     listingMode: 'sale',
     salePrice: 650000,
     propertyType: 'apartment',
@@ -422,6 +563,7 @@ const hiddenListings = [
   {
     stage: 'sold',
     title: 'Zephyr Sold Villa',
+    coordinates: [35.05, -110.05],
     listingMode: 'sale',
     salePrice: 2200000,
     propertyType: 'villa',
@@ -434,6 +576,7 @@ const hiddenListings = [
   {
     stage: 'rented',
     title: 'Zephyr Rented House',
+    coordinates: [35.06, -110.06],
     listingMode: 'rent',
     rentAmount: 2100,
     propertyType: 'house',
@@ -517,8 +660,19 @@ const toDocument = (listing, sellerId) => {
     amenities: listing.amenities || [],
     address: listing.address || `${listing.title} address`,
     location: listing.address || `${listing.title} address`,
-    latitude: coordinatesFor(listing.address)?.[0] ?? null,
-    longitude: coordinatesFor(listing.address)?.[1] ?? null,
+    latitude: listing.coordinates?.[0] ?? coordinatesFor(listing.address)?.[0] ?? null,
+    longitude:
+      listing.coordinates?.[1] ?? coordinatesFor(listing.address)?.[1] ?? null,
+    // insertMany skips the pre-save hook, so the 2dsphere point is set here.
+    geo: (() => {
+      const latitude =
+        listing.coordinates?.[0] ?? coordinatesFor(listing.address)?.[0];
+      const longitude =
+        listing.coordinates?.[1] ?? coordinatesFor(listing.address)?.[1];
+      return Number.isFinite(latitude) && Number.isFinite(longitude)
+        ? { type: 'Point', coordinates: [longitude, latitude] }
+        : undefined;
+    })(),
     neighborhoodNotes: listing.neighborhoodNotes || null,
     photos: listing.photos || [],
     views: listing.views ?? 0,

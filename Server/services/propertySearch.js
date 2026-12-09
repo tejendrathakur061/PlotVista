@@ -31,6 +31,8 @@ export const SEARCH_MODES = ['sale', 'rent'];
 export const SEARCH_FURNISHING = ['furnished', 'semi-furnished', 'unfurnished'];
 export const SEARCH_AREA_UNITS = ['sqft', 'sqm'];
 export const SEARCH_AGE_DAYS = [7, 30, 90];
+export const SEARCH_RADIUS_KM = [1, 2, 5, 10, 25, 50];
+const EARTH_RADIUS_KM = 6378.1;
 
 export const SEARCH_TEXT_FIELDS = [
   'title',
@@ -85,6 +87,55 @@ const readNumber = (value) => {
   if (typeof scalar === 'string' && scalar.trim() === '') return null;
   const number = Number(scalar);
   return Number.isFinite(number) && number >= 0 ? number : null;
+};
+
+/** Coordinates are signed, so the non-negative price reader cannot be used. */
+const readCoordinate = (value, limit) => {
+  const scalar = readScalar(value);
+  if (typeof scalar !== 'string' && typeof scalar !== 'number') return null;
+  if (typeof scalar === 'string' && scalar.trim() === '') return null;
+  const number = Number(scalar);
+  return Number.isFinite(number) && Math.abs(number) <= limit ? number : null;
+};
+
+const readLatitude = (value) => readCoordinate(value, 90);
+const readLongitude = (value) => readCoordinate(value, 180);
+
+/**
+ * Map viewport (bbox). Only a complete, in-range box is used; a partial box is
+ * ignored so a broken URL never narrows the search by accident. Inverted corners
+ * are normalized the same way price ranges are.
+ */
+const readBounds = (source) => {
+  const neLat = readLatitude(source.ne_lat);
+  const neLng = readLongitude(source.ne_lng);
+  const swLat = readLatitude(source.sw_lat);
+  const swLng = readLongitude(source.sw_lng);
+
+  if ([neLat, neLng, swLat, swLng].some((value) => value === null)) return null;
+
+  return {
+    neLat: Math.max(neLat, swLat),
+    neLng: Math.max(neLng, swLng),
+    swLat: Math.min(neLat, swLat),
+    swLng: Math.min(neLng, swLng),
+  };
+};
+
+/**
+ * Radius search: a center point plus one of the offered distances. Both parts
+ * are required, and the distance must be one the UI offers, so a hand-written
+ * URL cannot run an unbounded or fractional circle.
+ */
+const readRadius = (source) => {
+  const latitude = readLatitude(source.center_lat);
+  const longitude = readLongitude(source.center_lng);
+  const radiusKm = readNumber(source.radius_km);
+
+  if (latitude === null || longitude === null) return null;
+  if (radiusKm === null || !SEARCH_RADIUS_KM.includes(radiusKm)) return null;
+
+  return { latitude, longitude, radiusKm };
 };
 
 const readBoolean = (value) => {
@@ -172,6 +223,8 @@ export const parseSearchQuery = (query = {}, { now = new Date() } = {}) => {
     areaUnit,
     listedWithinDays,
     verifiedOnly: readBoolean(source.verified),
+    bounds: readBounds(source),
+    radius: readRadius(source),
     sort,
     page,
     now,
@@ -238,6 +291,28 @@ export const buildSearchFilter = (
   if (state.verifiedOnly) {
     conditions.push({ sellerId: { $in: approvedSellerIds || [] } });
   }
+  // Map viewport: the map drives the list, so the visible box narrows results.
+  // Listings with no coordinates drop out of a box search.
+  if (state.bounds) {
+    conditions.push({
+      latitude: { $gte: state.bounds.swLat, $lte: state.bounds.neLat },
+      longitude: { $gte: state.bounds.swLng, $lte: state.bounds.neLng },
+    });
+  }
+  // Radius search runs in the database against the 2dsphere index, not on the
+  // client. It combines with every other condition above.
+  if (state.radius) {
+    conditions.push({
+      geo: {
+        $geoWithin: {
+          $centerSphere: [
+            [state.radius.longitude, state.radius.latitude],
+            state.radius.radiusKm / EARTH_RADIUS_KM,
+          ],
+        },
+      },
+    });
+  }
 
   return conditions.length === 1 ? conditions[0] : { $and: conditions };
 };
@@ -300,6 +375,8 @@ export const SEARCH_CARD_FIELDS = {
   rentPeriod: 1,
   address: 1,
   location: 1,
+  latitude: 1,
+  longitude: 1,
   photos: 1,
   images: 1,
   views: 1,
@@ -344,6 +421,8 @@ export const toSearchCard = (property) => {
     areaUnit: property.areaUnit || 'sqft',
     furnishing: property.furnishing || null,
     address: property.address || property.location || null,
+    latitude: Number.isFinite(property.latitude) ? property.latitude : null,
+    longitude: Number.isFinite(property.longitude) ? property.longitude : null,
     coverPhotoUrl: coverPhotoUrl(property),
     views: Number.isFinite(property.views) ? property.views : 0,
     approvedAt: property.approvedAt || null,

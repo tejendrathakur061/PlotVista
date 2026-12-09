@@ -8,6 +8,7 @@ import userRoute from './routes/userRoutes.js';
 import propertyRoutes from './routes/propertyRoutes.js';
 import publicListingRoutes from './routes/publicListingRoutes.js';
 import geocodingRoutes from './routes/geocodingRoutes.js';
+import geoRoutes from './routes/geoRoutes.js';
 import devRoutes from './routes/devRoutes.js';
 import { startExpiryJob } from './jobs/expiryJob.js';
 import { startReminderJob } from './jobs/reminderJob.js';
@@ -30,6 +31,7 @@ app.get('/', (req, res) => {
 app.use('/api/auth', authRoute);
 app.use('/api/users', userRoute);
 app.use('/api/geocoding', geocodingRoutes);
+app.use('/api/geo', geoRoutes);
 app.use('/api/properties', propertyRoutes);
 app.use('/api/listings', publicListingRoutes);
 if (process.env.NODE_ENV !== 'production') {

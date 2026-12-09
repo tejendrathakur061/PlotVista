@@ -122,6 +122,19 @@ const propertySchema = new mongoose.Schema(
     address: String,
     latitude: Number,
     longitude: Number,
+    // GeoJSON twin of latitude/longitude, used by the Stage 8 radius search.
+    // Leaflet and the cards keep using the two numbers above.
+    geo: {
+      type: {
+        type: String,
+        enum: ['Point'],
+        default: 'Point',
+      },
+      coordinates: {
+        type: [Number],
+        default: undefined,
+      },
+    },
     neighborhoodNotes: String,
     wizardLastStep: {
       type: Number,
@@ -208,6 +221,8 @@ const propertySchema = new mongoose.Schema(
 
 propertySchema.index({ sellerId: 1, updatedAt: -1 });
 propertySchema.index({ stage: 1, listingType: 1, propertyType: 1 });
+// Radius search: $geoWithin needs a 2dsphere index on the GeoJSON field.
+propertySchema.index({ geo: '2dsphere' });
 // Stage 7 search: Mongo's built-in full-text index over the searchable text
 // fields. Title and description outrank address and neighbourhood notes.
 propertySchema.index(
@@ -226,6 +241,16 @@ propertySchema.index(
     },
   },
 );
+
+// Keep the GeoJSON twin in sync whenever coordinates are saved.
+propertySchema.pre('save', function syncGeo() {
+  if (Number.isFinite(this.latitude) && Number.isFinite(this.longitude)) {
+    this.geo = {
+      type: 'Point',
+      coordinates: [this.longitude, this.latitude],
+    };
+  }
+});
 
 const Property = mongoose.model('Property', propertySchema);
 

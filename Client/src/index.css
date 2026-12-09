@@ -137,3 +137,55 @@
   /* Reserved for the wordmark so the brand stays as designed. */
   --font-logo: 'Playfair Display', ui-serif, Georgia, serif;
 }
+/* Stage 8: marker cluster bubble (count comes from Leaflet.markercluster). */
+.pv-cluster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 2px solid #fff;
+  background-color: #171717;
+  color: #fff;
+  font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+  transition: transform 150ms ease;
+}
+
+.pv-cluster:hover {
+  transform: scale(1.06);
+}
+
+.pv-cluster span {
+  pointer-events: none;
+}
+
+/* Stage 8: the selected result's pin. */
+.pv-pin-selected {
+  background: transparent;
+  border: 0;
+}
+
+.pv-pin-selected .pv-pin-dot {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  border: 3px solid #fff;
+  background-color: #171717;
+  animation: pv-pin-pulse 1.6s ease-out infinite;
+}
+
+@keyframes pv-pin-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgb(23 23 23 / 0.45), 0 2px 8px rgb(0 0 0 / 0.35);
+  }
+  70% {
+    box-shadow: 0 0 0 12px rgb(23 23 23 / 0), 0 2px 8px rgb(0 0 0 / 0.35);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(23 23 23 / 0), 0 2px 8px rgb(0 0 0 / 0.35);
+  }
+}
