@@ -5,6 +5,7 @@ import VerifyEmail from '@/pages/VerifyEmail';
 import Home from '@/pages/Home';
 import ForgotPassword from '@/pages/ForgotPassword';
 import ResetPassword from '@/pages/ResetPassword';
+import RenewListing from '@/pages/RenewListing';
 import Profile from '@/pages/Profile';
 import NotFound from '@/pages/NotFound';
 import ProtectedRoute from '@/components/ProtectedRoute';
@@ -13,6 +14,8 @@ import Agents from '@/pages/Agents';
 import ListingWizard from '@/pages/ListingWizard/ListingWizard';
 import MyListings from '@/pages/MyListings';
 import AdminListings from '@/pages/AdminListings';
+import Search from '@/pages/Search';
+import ListingDetail from '@/pages/ListingDetail';
 
 export default function App() {
   return (
@@ -24,6 +27,9 @@ export default function App() {
           <Route path="/verify-email" element={<VerifyEmail />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/listings/:id/renew" element={<RenewListing />} />
+          <Route path="/search" element={<Search />} />
+          <Route path="/listings/:id" element={<ListingDetail />} />
           <Route element={<ProtectedRoute />}>
             <Route index element={<Home />} />
             <Route path="profile" element={<Profile />} />

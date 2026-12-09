@@ -6,7 +6,7 @@ export default function BrandLogo({ variant = "dark" }) {
 
   return (
     <Link to="/" className="inline-flex items-baseline">
-      <span className={`font-serif text-2xl font-semibold tracking-tight ${colorClass}`}>
+      <span className={`font-logo text-2xl font-semibold tracking-tight ${colorClass}`}>
         PlotVista<span className={dotClass}>.</span>
       </span>
     </Link>

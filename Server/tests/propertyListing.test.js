@@ -13,6 +13,15 @@ const [
   { default: User },
   { default: UserSession },
   { default: SellerVerification },
+  { default: PropertyTransition },
+  { DEFAULT_EXPIRY_DAYS },
+  {
+    canTransition,
+    getAdminAllowedActions,
+    getOwnerAllowedActions,
+    PROPERTY_TRANSITIONS,
+  },
+  { createRenewalToken },
   { AUTH_COOKIE_NAME },
   { signup },
   { default: transporter },
@@ -23,6 +32,10 @@ const [
   import('../models/User.js'),
   import('../models/UserSession.js'),
   import('../models/SellerVerification.js'),
+  import('../models/PropertyTransition.js'),
+  import('../config/listingLifecycle.js'),
+  import('../config/propertyLifecycle.js'),
+  import('../utils/renewalLink.js'),
   import('../utils/authCookie.js'),
   import('../controllers/authController.js'),
   import('../config/mailer.js'),
@@ -37,6 +50,7 @@ const originalPropertyFind = Property.find;
 const originalPropertyFindOne = Property.findOne;
 const originalPropertyFindOneAndUpdate = Property.findOneAndUpdate;
 const originalPropertyExists = Property.exists;
+const originalPropertyTransitionCreate = PropertyTransition.create;
 const originalSendMail = transporter.sendMail;
 
 const sellerId = '0123456789abcdef01234567';
@@ -49,6 +63,7 @@ let properties;
 let sellerVerification;
 let sentApprovalEmails;
 let failApprovalEmail;
+let transitions;
 
 const listingDetails = {
   title: 'Coastal home',
@@ -90,6 +105,17 @@ const request = async (method, path, body, role = 'seller') => {
   });
 };
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const assertFreshExpiry = (value) => {
+  assert.ok(value, 'expiry should be set');
+  const expected = Date.now() + DEFAULT_EXPIRY_DAYS * DAY_MS;
+  const delta = Math.abs(new Date(value).getTime() - expected);
+  assert.ok(
+    delta < 60 * 1000,
+    `expiry should be about ${DEFAULT_EXPIRY_DAYS} days out (delta ${delta}ms)`,
+  );
+};
+
 const closeServer = (server) =>
   new Promise((resolve, reject) => {
     server.close((error) => (error ? reject(error) : resolve()));
@@ -124,6 +150,12 @@ beforeEach(() => {
   properties = [];
   sentApprovalEmails = [];
   failApprovalEmail = false;
+  transitions = [];
+
+  PropertyTransition.create = async (record) => {
+    transitions.push(record);
+    return record;
+  };
 
   User.findOne = () => ({ select: async () => userRecord });
   User.findById = () => ({
@@ -182,8 +214,10 @@ beforeEach(() => {
       },
       lean: async () =>
         properties.filter((property) =>
-          Object.entries(query).every(
-            ([field, value]) => property[field] === value,
+          Object.entries(query).every(([field, value]) =>
+            value && typeof value === 'object' && Array.isArray(value.$in)
+              ? value.$in.includes(property[field])
+              : property[field] === value,
           ),
         ),
     };
@@ -201,6 +235,7 @@ after(async () => {
   Property.findOne = originalPropertyFindOne;
   Property.findOneAndUpdate = originalPropertyFindOneAndUpdate;
   Property.exists = originalPropertyExists;
+  PropertyTransition.create = originalPropertyTransitionCreate;
   transporter.sendMail = originalSendMail;
   await closeServer(appServer);
 });
@@ -560,7 +595,7 @@ test('draft PATCH saves Stage 4 details and clears type-specific data on type ch
   assert.equal(body.property.wizardLastStep, 4);
 });
 
-test('seller can withdraw an owned listing and cannot withdraw a draft again', async () => {
+test('seller can withdraw an active listing and cannot withdraw it twice', async () => {
   properties.push(
     makeProperty({
       _id: listingId,
@@ -578,15 +613,17 @@ test('seller can withdraw an owned listing and cannot withdraw a draft again', a
   const response = await request('POST', `/${listingId}/withdraw`);
   const body = await response.json();
   assert.equal(response.status, 200);
-  assert.equal(body.property.stage, 'draft');
-  assert.equal(body.property.submittedAt, null);
-  assert.equal(body.property.approvedAt, null);
-  assert.equal(body.property.approvedBy, null);
-  assert.equal(body.property.rejectionReason, null);
-  assert.equal(body.property.expiresAt, null);
+  assert.equal(body.property.stage, 'withdrawn');
+  assert.equal(properties[0].stage, 'withdrawn');
+  assert.deepEqual(
+    transitions.map((record) => [record.from, record.to, record.actor]),
+    [['active', 'withdrawn', sellerId]],
+  );
 
   const repeatedResponse = await request('POST', `/${listingId}/withdraw`);
   assert.equal(repeatedResponse.status, 409);
+  assert.match((await repeatedResponse.json()).message, /withdrawn/i);
+  assert.equal(transitions.length, 1);
 });
 
 test('active listings cannot be edited directly', async () => {
@@ -790,6 +827,642 @@ test('email failure leaves the listing active and reports notification status', 
   assert.equal(body.notificationSent, false);
   assert.match(body.message, /could not be sent/);
   assert.equal(sentApprovalEmails.length, 1);
+});
+
+test('AC1: an agent can withdraw an active listing', async () => {
+  properties.push(
+    makeProperty({
+      _id: listingId,
+      sellerId,
+      stage: 'active',
+      ...listingDetails,
+    }),
+  );
+
+  const response = await request('POST', `/${listingId}/withdraw`);
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(body.property.stage, 'withdrawn');
+  assert.deepEqual(transitions, [
+    {
+      propertyId: listingId,
+      from: 'active',
+      to: 'withdrawn',
+      actor: sellerId,
+    },
+  ]);
+});
+
+test('AC2: an agent cannot withdraw draft or pending listings', async () => {
+  const pendingId = 'aaaaaaaaaaaaaaaaaaaaaaaa';
+  properties.push(
+    makeProperty({
+      _id: listingId,
+      sellerId,
+      stage: 'draft',
+      ...listingDetails,
+    }),
+    makeProperty({
+      _id: pendingId,
+      sellerId,
+      stage: 'pending_review',
+      ...listingDetails,
+    }),
+  );
+
+  const draftResponse = await request('POST', `/${listingId}/withdraw`);
+  assert.equal(draftResponse.status, 409);
+  assert.match(
+    (await draftResponse.json()).message,
+    /"draft" to "withdrawn"/,
+  );
+
+  const pendingResponse = await request('POST', `/${pendingId}/withdraw`);
+  assert.equal(pendingResponse.status, 409);
+  assert.match(
+    (await pendingResponse.json()).message,
+    /"pending_review" to "withdrawn"/,
+  );
+
+  assert.equal(properties[0].stage, 'draft');
+  assert.equal(properties[1].stage, 'pending_review');
+  assert.equal(transitions.length, 0);
+});
+
+test('AC5: a disallowed transition is refused with a clear error', async () => {
+  properties.push(
+    makeProperty({
+      _id: listingId,
+      sellerId,
+      stage: 'active',
+      ...listingDetails,
+    }),
+  );
+
+  const soldResponse = await request(
+    'POST',
+    `/${listingId}/sold`,
+    undefined,
+    'admin',
+  );
+  assert.equal(soldResponse.status, 409);
+  assert.match(
+    (await soldResponse.json()).message,
+    /"active" to "sold"/,
+  );
+
+  const sellerUnderOffer = await request(
+    'POST',
+    `/${listingId}/under-offer`,
+    undefined,
+    'seller',
+  );
+  assert.equal(sellerUnderOffer.status, 403);
+
+  const sellerExpire = await request(
+    'POST',
+    `/${listingId}/expire`,
+    undefined,
+    'seller',
+  );
+  assert.equal(sellerExpire.status, 403);
+
+  assert.equal(properties[0].stage, 'active');
+  assert.equal(transitions.length, 0);
+});
+
+test('AC6: every stage change writes a transition record', async () => {
+  const created = await request('POST', '/drafts', listingDetails);
+  assert.equal(created.status, 201);
+  await request('POST', `/${listingId}/submit`, listingDetails);
+  await request('PATCH', `/${listingId}/approve`, undefined, 'admin');
+
+  assert.deepEqual(
+    transitions.map((record) => [record.from, record.to, record.actor]),
+    [
+      [null, 'draft', sellerId],
+      ['draft', 'pending_review', sellerId],
+      ['pending_review', 'active', sellerId],
+    ],
+  );
+});
+
+test('admin can move an active listing through under offer to sold', async () => {
+  properties.push(
+    makeProperty({
+      _id: listingId,
+      sellerId,
+      stage: 'active',
+      ...listingDetails,
+    }),
+  );
+
+  const underOffer = await request(
+    'POST',
+    `/${listingId}/under-offer`,
+    undefined,
+    'admin',
+  );
+  assert.equal(underOffer.status, 200);
+  assert.equal((await underOffer.json()).property.stage, 'under_offer');
+
+  const sold = await request('POST', `/${listingId}/sold`, undefined, 'admin');
+  assert.equal(sold.status, 200);
+  assert.equal((await sold.json()).property.stage, 'sold');
+
+  const repeat = await request('POST', `/${listingId}/sold`, undefined, 'admin');
+  assert.equal(repeat.status, 409);
+
+  assert.deepEqual(
+    transitions.map((record) => [record.from, record.to]),
+    [
+      ['active', 'under_offer'],
+      ['under_offer', 'sold'],
+    ],
+  );
+});
+
+test('withdrawn and expired listings can be reactivated by their owner', async () => {
+  const expiredId = 'bbbbbbbbbbbbbbbbbbbbbbbb';
+  properties.push(
+    makeProperty({
+      _id: listingId,
+      sellerId,
+      stage: 'withdrawn',
+      ...listingDetails,
+    }),
+    makeProperty({
+      _id: expiredId,
+      sellerId,
+      stage: 'expired',
+      ...listingDetails,
+    }),
+  );
+
+  const withdrawnResponse = await request(
+    'POST',
+    `/${listingId}/reactivate`,
+  );
+  assert.equal(withdrawnResponse.status, 200);
+  assert.equal(
+    (await withdrawnResponse.json()).property.stage,
+    'active',
+  );
+
+  const expiredResponse = await request('POST', `/${expiredId}/reactivate`);
+  assert.equal(expiredResponse.status, 200);
+  assert.equal((await expiredResponse.json()).property.stage, 'active');
+
+  assert.deepEqual(
+    transitions.map((record) => [record.from, record.to, record.actor]),
+    [
+      ['withdrawn', 'active', sellerId],
+      ['expired', 'active', sellerId],
+    ],
+  );
+});
+
+test('AC7: approving a pending listing stamps expires_at', async () => {
+  properties.push(
+    makeProperty({
+      _id: listingId,
+      sellerId,
+      stage: 'pending_review',
+      ...listingDetails,
+    }),
+  );
+
+  const response = await request(
+    'PATCH',
+    `/${listingId}/approve`,
+    undefined,
+    'admin',
+  );
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(body.property.stage, 'active');
+  assertFreshExpiry(body.property.expires_at);
+  assert.equal(properties[0].expires_at instanceof Date, true);
+});
+
+test('AC8: renewal from withdrawn or expired gets a fresh expiry', async () => {
+  const expiredId = 'cccccccccccccccccccccccc';
+  const oldExpiry = new Date('2020-01-01T00:00:00.000Z');
+  properties.push(
+    makeProperty({
+      _id: listingId,
+      sellerId,
+      stage: 'withdrawn',
+      expires_at: oldExpiry,
+      ...listingDetails,
+    }),
+    makeProperty({
+      _id: expiredId,
+      sellerId,
+      stage: 'expired',
+      expires_at: oldExpiry,
+      ...listingDetails,
+    }),
+  );
+
+  const withdrawn = await request('POST', `/${listingId}/reactivate`);
+  const withdrawnBody = await withdrawn.json();
+  assert.equal(withdrawn.status, 200);
+  assert.equal(withdrawnBody.property.stage, 'active');
+  assertFreshExpiry(withdrawnBody.property.expires_at);
+  assert.notEqual(
+    withdrawnBody.property.expires_at,
+    oldExpiry.toISOString(),
+  );
+
+  const expired = await request('POST', `/${expiredId}/reactivate`);
+  const expiredBody = await expired.json();
+  assert.equal(expired.status, 200);
+  assert.equal(expiredBody.property.stage, 'active');
+  assertFreshExpiry(expiredBody.property.expires_at);
+  assert.notEqual(expiredBody.property.expires_at, oldExpiry.toISOString());
+});
+
+test('AC17: renewal clears the reminder cycle', async () => {
+  const previousExpiry = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  properties.push(
+    makeProperty({
+      _id: listingId,
+      sellerId,
+      stage: 'expired',
+      expires_at: previousExpiry,
+      reminderSentForExpiresAt: previousExpiry,
+      ...listingDetails,
+    }),
+  );
+
+  const response = await request('POST', `/${listingId}/reactivate`);
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(body.property.stage, 'active');
+  assert.equal(properties[0].reminderSentForExpiresAt, null);
+  assert.notEqual(
+    new Date(properties[0].expires_at).getTime(),
+    previousExpiry.getTime(),
+  );
+});
+
+test('AC9: an already-active listing keeps its stored expiry', async () => {
+  const storedExpiry = new Date(Date.now() + 5 * DAY_MS);
+  properties.push(
+    makeProperty({
+      _id: listingId,
+      sellerId,
+      stage: 'active',
+      expires_at: storedExpiry,
+      ...listingDetails,
+    }),
+  );
+
+  await request('POST', `/${listingId}/under-offer`, undefined, 'admin');
+  const restored = await request(
+    'POST',
+    `/${listingId}/reactivate`,
+    undefined,
+    'admin',
+  );
+  const body = await restored.json();
+
+  assert.equal(restored.status, 200);
+  assert.equal(body.property.stage, 'active');
+  assert.equal(
+    new Date(body.property.expires_at).getTime(),
+    storedExpiry.getTime(),
+  );
+});
+
+test('AC20: listings expose stage-aware allowedActions derived from the rules', async () => {
+  const stages = [
+    'draft',
+    'pending_review',
+    'active',
+    'withdrawn',
+    'expired',
+    'under_offer',
+    'sold',
+    'rented',
+  ];
+  properties = stages.map((stage, index) =>
+    makeProperty({
+      _id: `${index}`.padStart(24, 'c'),
+      sellerId,
+      stage,
+      ...listingDetails,
+    }),
+  );
+
+  const response = await request('GET', '/me');
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(
+    Object.fromEntries(
+      body.properties.map((property) => [
+        property.stage,
+        property.allowedActions,
+      ]),
+    ),
+    {
+      draft: [],
+      pending_review: [],
+      active: ['Withdraw'],
+      withdrawn: ['Renew'],
+      expired: ['Renew'],
+      under_offer: [],
+      sold: [],
+      rented: [],
+    },
+  );
+});
+
+test('AC21: withdrawing refreshes the available actions to Renew', async () => {
+  properties.push(
+    makeProperty({
+      _id: listingId,
+      sellerId,
+      stage: 'active',
+      ...listingDetails,
+    }),
+  );
+
+  const withdrawn = await request('POST', `/${listingId}/withdraw`);
+  assert.equal(withdrawn.status, 200);
+
+  const refreshed = await request('GET', '/me');
+  const body = await refreshed.json();
+
+  assert.deepEqual(body.properties[0].allowedActions, ['Renew']);
+});
+
+test('AC22: only the actions advertised for a stage are accepted', async () => {
+  const pendingId = 'dddddddddddddddddddddddd';
+  properties.push(
+    makeProperty({
+      _id: listingId,
+      sellerId,
+      stage: 'active',
+      ...listingDetails,
+    }),
+    makeProperty({
+      _id: pendingId,
+      sellerId,
+      stage: 'pending_review',
+      ...listingDetails,
+    }),
+  );
+
+  // Renew is not advertised for Active.
+  const renewActive = await request('POST', `/${listingId}/reactivate`);
+  assert.equal(renewActive.status, 409);
+
+  // Withdraw is not advertised for Pending Review.
+  const withdrawPending = await request('POST', `/${pendingId}/withdraw`);
+  assert.equal(withdrawPending.status, 409);
+
+  assert.equal(properties[0].stage, 'active');
+  assert.equal(properties[1].stage, 'pending_review');
+});
+
+test('AC23: every advertised action maps to a central seller transition', async () => {
+  const stages = [
+    'draft',
+    'pending_review',
+    'active',
+    'withdrawn',
+    'expired',
+    'under_offer',
+    'sold',
+    'rented',
+  ];
+
+  for (const stage of stages) {
+    const actions = getOwnerAllowedActions(stage);
+    const expected = Object.entries(PROPERTY_TRANSITIONS[stage] ?? {})
+      .filter(
+        ([to, actors]) =>
+          actors.includes('seller') && ['active', 'withdrawn'].includes(to),
+      )
+      .map(([to]) => (to === 'active' ? 'Renew' : 'Withdraw'));
+    assert.deepEqual(actions, expected, `unexpected actions for ${stage}`);
+
+    for (const action of actions) {
+      const target = action === 'Withdraw' ? 'withdrawn' : 'active';
+      assert.equal(canTransition(stage, target, 'seller'), true);
+      assert.notEqual(target, stage);
+    }
+  }
+});
+
+test('AC24: admins see rule-derived actions for live listings', async () => {
+  properties.push(
+    makeProperty({
+      _id: listingId,
+      sellerId,
+      stage: 'active',
+      ...listingDetails,
+    }),
+    makeProperty({
+      _id: 'eeeeeeeeeeeeeeeeeeeeeeee',
+      sellerId,
+      stage: 'under_offer',
+      ...listingDetails,
+    }),
+    makeProperty({
+      _id: 'ffffffffffffffffffffffff',
+      sellerId,
+      stage: 'sold',
+      ...listingDetails,
+    }),
+  );
+
+  const response = await request('GET', '/admin/live', undefined, 'admin');
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(
+    Object.fromEntries(
+      body.properties.map((property) => [
+        property.stage,
+        property.allowedActions,
+      ]),
+    ),
+    {
+      active: ['Move to Under Offer'],
+      under_offer: ['Mark Sold', 'Mark Rented', 'Back to Active'],
+    },
+  );
+});
+
+test('AC25: Active offers no direct Sold/Rented action and the server refuses it', async () => {
+  properties.push(
+    makeProperty({
+      _id: listingId,
+      sellerId,
+      stage: 'active',
+      ...listingDetails,
+    }),
+  );
+
+  const listResponse = await request('GET', '/admin/live', undefined, 'admin');
+  const [listing] = (await listResponse.json()).properties;
+  assert.deepEqual(listing.allowedActions, ['Move to Under Offer']);
+
+  const sold = await request('POST', `/${listingId}/sold`, undefined, 'admin');
+  assert.equal(sold.status, 409);
+  assert.match((await sold.json()).message, /"active" to "sold"/);
+
+  const rented = await request(
+    'POST',
+    `/${listingId}/rented`,
+    undefined,
+    'admin',
+  );
+  assert.equal(rented.status, 409);
+  assert.equal(properties[0].stage, 'active');
+});
+
+test('AC26: an under-offer listing can be sold, rented, or returned to active', async () => {
+  const soldId = 'aaaaaaaaaaaaaaaaaaaaaaab';
+  const rentedId = 'aaaaaaaaaaaaaaaaaaaaaaac';
+  const activeId = 'aaaaaaaaaaaaaaaaaaaaaaad';
+  properties.push(
+    makeProperty({ _id: soldId, sellerId, stage: 'under_offer', ...listingDetails }),
+    makeProperty({ _id: rentedId, sellerId, stage: 'under_offer', ...listingDetails }),
+    makeProperty({ _id: activeId, sellerId, stage: 'under_offer', ...listingDetails }),
+  );
+
+  const sold = await request('POST', `/${soldId}/sold`, undefined, 'admin');
+  assert.equal(sold.status, 200);
+  assert.equal((await sold.json()).property.stage, 'sold');
+
+  const rented = await request('POST', `/${rentedId}/rented`, undefined, 'admin');
+  assert.equal(rented.status, 200);
+  assert.equal((await rented.json()).property.stage, 'rented');
+
+  const backToActive = await request(
+    'POST',
+    `/${activeId}/reactivate`,
+    undefined,
+    'admin',
+  );
+  assert.equal(backToActive.status, 200);
+  assert.equal((await backToActive.json()).property.stage, 'active');
+
+  assert.deepEqual(
+    transitions.map((record) => [record.from, record.to, record.actor]),
+    [
+      ['under_offer', 'sold', sellerId],
+      ['under_offer', 'rented', sellerId],
+      ['under_offer', 'active', sellerId],
+    ],
+  );
+});
+
+test('AC27: non-admins cannot read live listings or fire admin actions', async () => {
+  properties.push(
+    makeProperty({
+      _id: listingId,
+      sellerId,
+      stage: 'active',
+      ...listingDetails,
+    }),
+  );
+
+  const list = await request('GET', '/admin/live', undefined, 'seller');
+  assert.equal(list.status, 403);
+
+  const action = await request(
+    'POST',
+    `/${listingId}/under-offer`,
+    undefined,
+    'seller',
+  );
+  assert.equal(action.status, 403);
+  assert.equal(properties[0].stage, 'active');
+});
+
+test('AC18: a stale renewal link refuses cleanly without changing stage', async () => {
+  properties.push(
+    makeProperty({
+      _id: listingId,
+      sellerId,
+      stage: 'active',
+      expires_at: new Date(Date.now() + 30 * DAY_MS),
+      ...listingDetails,
+    }),
+  );
+  const token = createRenewalToken(listingId);
+
+  const preview = await request('GET', `/${listingId}/renew?token=${token}`);
+  const previewBody = await preview.json();
+  assert.equal(preview.status, 200);
+  assert.equal(previewBody.renewable, false);
+  assert.equal(previewBody.newExpiresAt, null);
+  assert.equal(previewBody.property.stage, 'active');
+
+  const response = await request(
+    'POST',
+    `/${listingId}/renew?token=${token}`,
+  );
+  assert.equal(response.status, 409);
+  assert.match((await response.json()).message, /not renewable/i);
+  assert.equal(properties[0].stage, 'active');
+  assert.equal(transitions.length, 0);
+
+  const invalidToken = await request(
+    'GET',
+    `/${listingId}/renew?token=not-a-real-token`,
+  );
+  assert.equal(invalidToken.status, 403);
+});
+
+test('AC19: a fresh renewal link renews once and shows a new expiry', async () => {
+  const previousExpiry = new Date(Date.now() - DAY_MS);
+  properties.push(
+    makeProperty({
+      _id: listingId,
+      sellerId,
+      stage: 'withdrawn',
+      expires_at: previousExpiry,
+      reminderSentForExpiresAt: previousExpiry,
+      ...listingDetails,
+    }),
+  );
+  const token = createRenewalToken(listingId);
+
+  const preview = await request('GET', `/${listingId}/renew?token=${token}`);
+  const previewBody = await preview.json();
+  assert.equal(preview.status, 200);
+  assert.equal(previewBody.renewable, true);
+  assertFreshExpiry(previewBody.newExpiresAt);
+
+  // Opening the page must not perform the transition.
+  assert.equal(properties[0].stage, 'withdrawn');
+  assert.equal(transitions.length, 0);
+
+  const response = await request('POST', `/${listingId}/renew?token=${token}`);
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(body.property.stage, 'active');
+  assertFreshExpiry(body.expires_at);
+  assert.equal(properties[0].reminderSentForExpiresAt, null);
+  assert.deepEqual(
+    transitions.map((record) => [record.from, record.to, record.actor]),
+    [['withdrawn', 'active', sellerId]],
+  );
+
+  const repeated = await request('POST', `/${listingId}/renew?token=${token}`);
+  assert.equal(repeated.status, 409);
+  assert.equal(transitions.length, 1);
 });
 
 test('public signup cannot create an admin account', async () => {

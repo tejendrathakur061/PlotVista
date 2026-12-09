@@ -3,11 +3,10 @@ import { Search, MapPin } from 'lucide-react';
 import heroImage from '@/assets/img 4.avif';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
-import PropertyCard from '@/components/shared/PropertyCard';
+import ListingResultCard from '@/components/search/ListingResultCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { properties } from '@/data/properties';
-import { useLocation, useOutletContext } from 'react-router';
+import { Link, useLocation, useNavigate, useOutletContext } from 'react-router';
 import SellerVerificationModal from '@/components/home/SellerVerificationModal';
 import api from '@/lib/api';
 
@@ -16,8 +15,32 @@ export default function Home() {
 
   const { user } = useOutletContext();
   const location = useLocation();
+  const navigate = useNavigate();
   const [showVerifyModal, setShowVerifyModal] = useState(false);
+  const [featured, setFeatured] = useState({ status: 'loading', listings: [] });
   const sellerVerificationPromptId = location.state?.sellerVerificationPromptId;
+
+  // Featured = the highest-priced live listings, straight from search.
+  useEffect(() => {
+    let active = true;
+
+    api
+      .get('/listings/search?sort=price_desc')
+      .then(({ data }) => {
+        if (!active) return;
+        setFeatured({
+          status: 'ready',
+          listings: (data.results || []).slice(0, 3),
+        });
+      })
+      .catch(() => {
+        if (active) setFeatured({ status: 'error', listings: [] });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (user?.role !== 'seller' || !sellerVerificationPromptId) return;
@@ -48,6 +71,12 @@ export default function Home() {
     };
   }, [user?.id, user?.role, sellerVerificationPromptId]);
 
+  const handleHeroSearch = (event) => {
+    event.preventDefault();
+    const value = query.trim();
+    navigate(value ? `/search?q=${encodeURIComponent(value)}` : '/search');
+  };
+
   return (
     <div className="min-h-screen bg-white">
       <Navbar />
@@ -75,21 +104,30 @@ export default function Home() {
           </p>
 
           {/* Search bar */}
-          <div className="mx-auto mt-10 flex max-w-xl flex-col gap-2 rounded-2xl bg-white/95 p-2 shadow-2xl backdrop-blur sm:flex-row">
+                    <form
+            onSubmit={handleHeroSearch}
+            role="search"
+            className="mx-auto mt-10 flex max-w-xl flex-col gap-2 rounded-2xl bg-white/95 p-2 shadow-2xl backdrop-blur sm:flex-row"
+          >
             <div className="flex flex-1 items-center gap-2 px-4">
-              <MapPin size={18} className="text-neutral-400" />
+              <MapPin size={18} className="text-neutral-400" aria-hidden="true" />
               <Input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
+                aria-label="Search all listings"
                 placeholder="City, neighborhood, or ZIP"
                 className="h-11 border-0 bg-transparent shadow-none focus-visible:ring-0"
               />
             </div>
-            <Button className="h-11 gap-2 rounded-xl bg-neutral-900 px-6 hover:bg-neutral-800">
-              <Search size={16} />
+
+            <Button
+              type="submit"
+              className="h-11 gap-2 rounded-xl bg-neutral-900 px-6 hover:bg-neutral-800"
+            >
+              <Search size={16} aria-hidden="true" />
               Search
             </Button>
-          </div>
+          </form>
         </div>
       </section>
 
@@ -98,22 +136,62 @@ export default function Home() {
         id="featured-listings"
         className="mx-auto max-w-7xl scroll-mt-24 px-6 py-20 lg:px-10"
       >
-        <div className="flex items-end justify-between">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs uppercase tracking-[0.2em] text-neutral-400">
-              Featured Listings
+              Top listings
             </p>
             <h2 className="mt-2 font-serif text-3xl font-semibold text-neutral-900">
-              Handpicked for you
+              The most exclusive homes
             </h2>
+            <p className="mt-2 text-sm text-neutral-500">
+              Ranked by asking price, updated live from every active listing.
+            </p>
           </div>
+          <Link
+            to="/search"
+            className="text-sm font-medium text-neutral-700 underline-offset-4 hover:text-neutral-900 hover:underline"
+          >
+            Browse all listings
+          </Link>
         </div>
 
-        <div className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-          {properties.map((property) => (
-            <PropertyCard key={property.id} property={property} />
-          ))}
-        </div>
+        {featured.status === 'loading' ? (
+          <div className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+            {[0, 1, 2].map((placeholder) => (
+              <div
+                key={placeholder}
+                className="overflow-hidden rounded-2xl border border-neutral-200"
+              >
+                <div className="aspect-4/3 animate-pulse bg-neutral-100" />
+                <div className="space-y-3 p-5">
+                  <div className="h-4 w-24 animate-pulse rounded bg-neutral-100" />
+                  <div className="h-4 w-3/4 animate-pulse rounded bg-neutral-100" />
+                  <div className="h-4 w-1/2 animate-pulse rounded bg-neutral-100" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : featured.status === 'error' ? (
+          <p className="mt-10 rounded-2xl border border-dashed border-neutral-300 px-6 py-10 text-center text-sm text-neutral-500">
+            Featured listings are unavailable right now.{' '}
+            <Link to="/search" className="font-medium text-neutral-900 underline">
+              Browse every listing
+            </Link>
+            .
+          </p>
+        ) : featured.listings.length === 0 ? (
+          <p className="mt-10 rounded-2xl border border-dashed border-neutral-300 px-6 py-10 text-center text-sm text-neutral-500">
+            No live listings yet. New homes appear here as soon as an agent
+            publishes them.
+          </p>
+        ) : (
+          <ul className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+            {featured.listings.map((listing) => (
+              <ListingResultCard key={listing.id} listing={listing} />
+            ))}
+          </ul>
+        )}
       </section>
       <SellerVerificationModal
         open={showVerifyModal}

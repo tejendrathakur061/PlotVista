@@ -1,4 +1,7 @@
 import mongoose from 'mongoose';
+import { PROPERTY_STAGES } from '../config/propertyLifecycle.js';
+
+export { PROPERTY_STAGES };
 
 export const PROPERTY_TYPES = [
   'apartment',
@@ -9,7 +12,6 @@ export const PROPERTY_TYPES = [
   'commercial',
 ];
 export const LISTING_TYPES = ['sale', 'rent'];
-export const PROPERTY_STAGES = ['draft', 'pending_review', 'active'];
 export const MAX_PROPERTY_IMAGES = 6;
 export const MAX_PROPERTY_PHOTOS = 20;
 const FURNISHING_TYPES = ['furnished', 'semi-furnished', 'unfurnished'];
@@ -183,6 +185,15 @@ const propertySchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    reminderSentForExpiresAt: {
+      type: Date,
+      default: null,
+    },
+    views: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
     images: {
       type: [propertyImageSchema],
       default: [],
@@ -197,6 +208,24 @@ const propertySchema = new mongoose.Schema(
 
 propertySchema.index({ sellerId: 1, updatedAt: -1 });
 propertySchema.index({ stage: 1, listingType: 1, propertyType: 1 });
+// Stage 7 search: Mongo's built-in full-text index over the searchable text
+// fields. Title and description outrank address and neighbourhood notes.
+propertySchema.index(
+  {
+    title: 'text',
+    description: 'text',
+    address: 'text',
+    neighborhoodNotes: 'text',
+  },
+  {
+    weights: {
+      title: 10,
+      description: 4,
+      address: 3,
+      neighborhoodNotes: 2,
+    },
+  },
+);
 
 const Property = mongoose.model('Property', propertySchema);
 

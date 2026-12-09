@@ -20,7 +20,7 @@ import { Button } from '@/components/ui/button';
 import api from '@/lib/api';
 
 const NAV_LINKS = [
-  { label: 'Explore', to: '/properties' },
+  { label: 'Explore', to: '/search' },
   { label: 'Advisors', to: '/agents' },
   { label: 'Journal', to: '/journal' },
 ];

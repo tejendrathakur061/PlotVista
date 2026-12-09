@@ -5,6 +5,15 @@ import User from '../models/User.js';
 import { AMENITIES } from '../config/amenities.js';
 import { sendPropertyApprovalEmail } from '../utils/sendPropertyApprovalEmail.js';
 import { getSellerVerificationStatus } from '../utils/sellerVerificationStatus.js';
+import {
+  canTransition,
+  describeTransition,
+  getAdminAllowedActions,
+  getOwnerAllowedActions,
+} from '../config/propertyLifecycle.js';
+import { recordPropertyTransition } from '../utils/recordPropertyTransition.js';
+import { DEFAULT_EXPIRY_DAYS } from '../config/listingLifecycle.js';
+import { verifyRenewalToken } from '../utils/renewalLink.js';
 
 const propertyTypeSet = new Set(PROPERTY_TYPES);
 const listingTypeSet = new Set(LISTING_TYPES);
@@ -86,6 +95,7 @@ const toPublic = (property) => ({
   approvedBy: property.approvedBy ? property.approvedBy.toString() : null,
   rejectionReason: property.rejectionReason,
   expiresAt: property.expiresAt,
+  expires_at: property.expires_at,
   images: (property.images || []).map((img) => ({
     url: img.url,
     publicId: img.publicId,
@@ -100,6 +110,20 @@ const toPublic = (property) => ({
         },
       }
     : {}),
+});
+
+/**
+ * Seller-facing listing shape. allowedActions is derived from the central
+ * transition rules, never from a hand-maintained button list.
+ */
+const toSellerListing = (property) => ({
+  ...toPublic(property),
+  allowedActions: getOwnerAllowedActions(property.stage),
+});
+
+const toAdminListing = (property) => ({
+  ...toPublic(property),
+  allowedActions: getAdminAllowedActions(property.stage),
 });
 
 const validateField = (field, value, clean, errors) => {
@@ -363,6 +387,87 @@ const validId = (id, res) => {
   return false;
 };
 
+/**
+ * AC9: expiry is stamped only when a listing enters Active. An already-Active
+ * listing keeps its stored expires_at when DEFAULT_EXPIRY_DAYS changes; there
+ * is deliberately no recalculation or migration.
+ */
+const computeActiveExpiry = () =>
+  new Date(Date.now() + DEFAULT_EXPIRY_DAYS * 24 * 60 * 60 * 1000);
+
+const ACTIVE_EXPIRY_RESET_SOURCES = new Set([
+  'pending_review',
+  'withdrawn',
+  'expired',
+]);
+
+const refuseTransition = (res, from, to) =>
+  res.status(409).json({
+    success: false,
+    message: `${describeTransition(from, to)} This transition is not allowed.`,
+  });
+
+/**
+ * Apply an admin- or system-driven stage transition, refusing anything the
+ * central transition table does not allow.
+ */
+const applyStageTransition = async (
+  req,
+  res,
+  { to, actor, requireOwner = false },
+) => {
+  if (!validId(req.params.id, res)) return;
+
+  try {
+    const property = await Property.findOne({ _id: req.params.id });
+    if (!property) {
+      return res.status(404).json({
+        success: false,
+        message: 'Listing not found.',
+      });
+    }
+
+    if (requireOwner && String(property.sellerId) !== String(req.user._id)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Only the listing owner can change this listing.',
+      });
+    }
+
+    const from = property.stage;
+    if (!canTransition(from, to, actor)) {
+      return refuseTransition(res, from, to);
+    }
+
+    // Renewals (Withdrawn/Expired -> Active) get a fresh expiry; moving back
+    // from Under Offer to Active is not a renewal, so it keeps its expiry.
+    if (to === 'active' && ACTIVE_EXPIRY_RESET_SOURCES.has(from)) {
+      property.expires_at = computeActiveExpiry();
+      // A renewal starts a fresh reminder cycle.
+      property.reminderSentForExpiresAt = null;
+    }
+
+    property.stage = to;
+    await property.save();
+    await recordPropertyTransition({
+      propertyId: property._id,
+      from,
+      to,
+      actor: actor === 'system' ? 'system' : req.user._id,
+    });
+
+    return res
+      .status(200)
+      .json({ success: true, property: toPublic(property) });
+  } catch (error) {
+    console.error('Listing stage transition failed:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to update the listing stage.',
+    });
+  }
+};
+
 const createListing = async (req, res, stage) => {
   if (!requireSeller(req, res)) return;
   const clean = validateListingPayload(req.body, res, { requireAll: true });
@@ -373,6 +478,12 @@ const createListing = async (req, res, stage) => {
       ...clean,
       sellerId: req.user._id,
       stage,
+    });
+    await recordPropertyTransition({
+      propertyId: property._id,
+      from: null,
+      to: stage,
+      actor: req.user._id,
     });
     return res
       .status(201)
@@ -399,6 +510,12 @@ export const createDraftProperty = async (req, res) => {
       ...clean,
       sellerId: req.user._id,
       stage: 'draft',
+    });
+    await recordPropertyTransition({
+      propertyId: property._id,
+      from: null,
+      to: 'draft',
+      actor: req.user._id,
     });
     return res
       .status(201)
@@ -514,10 +631,10 @@ export const submitMyDraft = async (req, res) => {
         message: 'Listing not found.',
       });
     }
-    if (property.stage !== 'draft') {
+    if (!canTransition(property.stage, 'pending_review', 'seller')) {
       return res.status(409).json({
         success: false,
-        message: 'Only draft listings can be submitted for review.',
+        message: `${describeTransition(property.stage, 'pending_review')} Only draft listings can be submitted for review.`,
       });
     }
 
@@ -571,6 +688,12 @@ export const submitMyDraft = async (req, res) => {
       }
     }
     await property.save();
+    await recordPropertyTransition({
+      propertyId: property._id,
+      from: 'draft',
+      to: 'pending_review',
+      actor: req.user._id,
+    });
     return res
       .status(200)
       .json({ success: true, property: toPublic(property) });
@@ -593,7 +716,7 @@ export const listMyProperties = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      properties: properties.map(toPublic),
+      properties: properties.map(toSellerListing),
     });
   } catch (error) {
     console.error('List properties failed:', error.message);
@@ -631,6 +754,150 @@ export const listPendingProperties = async (req, res) => {
   }
 };
 
+const INVALID_RENEWAL_LINK =
+  'This renewal link is invalid or has expired.';
+
+/**
+ * Public renewal preview for the emailed link. Read-only: it never performs a
+ * transition; the seller must confirm explicitly.
+ */
+export const getRenewalPreview = async (req, res) => {
+  if (!validId(req.params.id, res)) return;
+  if (!verifyRenewalToken(req.query?.token, req.params.id)) {
+    return res.status(403).json({
+      success: false,
+      message: INVALID_RENEWAL_LINK,
+    });
+  }
+
+  try {
+    const property = await Property.findOne({ _id: req.params.id }).lean();
+    if (!property) {
+      return res.status(404).json({
+        success: false,
+        message: 'Listing not found.',
+      });
+    }
+
+    const renewable = canTransition(property.stage, 'active', 'seller');
+
+    return res.status(200).json({
+      success: true,
+      property: {
+        id: property._id.toString(),
+        title: property.title,
+        stage: property.stage,
+        expires_at: property.expires_at,
+      },
+      renewable,
+      newExpiresAt: renewable ? computeActiveExpiry() : null,
+    });
+  } catch (error) {
+    console.error('Load renewal preview failed:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to load this renewal link.',
+    });
+  }
+};
+
+export const renewListingWithToken = async (req, res) => {
+  if (!validId(req.params.id, res)) return;
+  if (!verifyRenewalToken(req.query?.token, req.params.id)) {
+    return res.status(403).json({
+      success: false,
+      message: INVALID_RENEWAL_LINK,
+    });
+  }
+
+  try {
+    const property = await Property.findOne({ _id: req.params.id });
+    if (!property) {
+      return res.status(404).json({
+        success: false,
+        message: 'Listing not found.',
+      });
+    }
+
+    const from = property.stage;
+    if (!canTransition(from, 'active', 'seller')) {
+      return res.status(409).json({
+        success: false,
+        message: `This listing is not renewable because it is ${from.replaceAll('_', ' ')}.`,
+      });
+    }
+
+    // Actor here is the owner identified by the signed link, not an
+    // interactive session; only the winning conditional update records.
+    const updated = await Property.findOneAndUpdate(
+      { _id: req.params.id, stage: from },
+      {
+        $set: {
+          stage: 'active',
+          expires_at: computeActiveExpiry(),
+          reminderSentForExpiresAt: null,
+        },
+      },
+      { new: true, runValidators: true },
+    );
+
+    if (!updated) {
+      return res.status(409).json({
+        success: false,
+        message: 'This listing has already been renewed or changed.',
+      });
+    }
+
+    await recordPropertyTransition({
+      propertyId: updated._id,
+      from,
+      to: 'active',
+      actor: updated.sellerId,
+    });
+
+    return res.status(200).json({
+      success: true,
+      property: toPublic(updated),
+      expires_at: updated.expires_at,
+    });
+  } catch (error) {
+    console.error('Renew listing with token failed:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to renew this listing.',
+    });
+  }
+};
+
+export const listLiveAdminProperties = async (req, res) => {
+  if (req.user.role !== 'admin') {
+    return res.status(403).json({
+      success: false,
+      message: 'Only admins can review listings.',
+    });
+  }
+
+  try {
+    const properties = await Property.find({
+      stage: { $in: ['active', 'under_offer'] },
+    })
+      .sort({ updatedAt: -1 })
+      .populate('sellerId', 'name email')
+      .lean();
+
+    return res.status(200).json({
+      success: true,
+      properties: properties.map(toAdminListing),
+    });
+  } catch (error) {
+    console.error('List live admin properties failed:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to load live listings.',
+    });
+  }
+};
+
 export const approvePendingProperty = async (req, res) => {
   if (req.user.role !== 'admin') {
     return res.status(403).json({
@@ -649,6 +916,8 @@ export const approvePendingProperty = async (req, res) => {
           approvedAt: new Date(),
           approvedBy: req.user._id,
           rejectionReason: null,
+          expires_at: computeActiveExpiry(),
+          reminderSentForExpiresAt: null,
         },
       },
       { new: true, runValidators: true },
@@ -662,6 +931,13 @@ export const approvePendingProperty = async (req, res) => {
           : 'Listing not found.',
       });
     }
+
+    await recordPropertyTransition({
+      propertyId: property._id,
+      from: 'pending_review',
+      to: 'active',
+      actor: req.user._id,
+    });
 
     let notificationSent = false;
     try {
@@ -745,6 +1021,13 @@ export const rejectPendingProperty = async (req, res) => {
       });
     }
 
+    await recordPropertyTransition({
+      propertyId: property._id,
+      from: 'pending_review',
+      to: 'draft',
+      actor: req.user._id,
+    });
+
     return res.status(200).json({
       success: true,
       property: toPublic(property),
@@ -773,22 +1056,20 @@ export const withdrawMyListing = async (req, res) => {
         message: 'Listing not found.',
       });
     }
-    if (property.stage === 'draft') {
-      return res.status(409).json({
-        success: false,
-        message: 'Listing is already a draft.',
-      });
+    const from = property.stage;
+    if (!canTransition(from, 'withdrawn', 'seller')) {
+      return refuseTransition(res, from, 'withdrawn');
     }
 
-    Object.assign(property, {
-      stage: 'draft',
-      submittedAt: null,
-      approvedAt: null,
-      approvedBy: null,
-      rejectionReason: null,
-      expiresAt: null,
-    });
+    property.stage = 'withdrawn';
     await property.save();
+    await recordPropertyTransition({
+      propertyId: property._id,
+      from,
+      to: 'withdrawn',
+      actor: req.user._id,
+    });
+
     return res
       .status(200)
       .json({ success: true, property: toPublic(property) });
@@ -799,6 +1080,40 @@ export const withdrawMyListing = async (req, res) => {
       message: 'Unable to withdraw listing.',
     });
   }
+};
+
+export const markListingUnderOffer = (req, res) =>
+  applyStageTransition(req, res, { to: 'under_offer', actor: 'admin' });
+
+export const markListingSold = (req, res) =>
+  applyStageTransition(req, res, { to: 'sold', actor: 'admin' });
+
+export const markListingRented = (req, res) =>
+  applyStageTransition(req, res, { to: 'rented', actor: 'admin' });
+
+export const expireListing = (req, res) =>
+  applyStageTransition(req, res, { to: 'expired', actor: 'system' });
+
+export const reactivateListing = (req, res) => {
+  const actor =
+    req.user.role === 'admin'
+      ? 'admin'
+      : req.user.role === 'seller'
+        ? 'seller'
+        : null;
+
+  if (!actor) {
+    return res.status(403).json({
+      success: false,
+      message: 'Only the listing owner or an admin can reactivate a listing.',
+    });
+  }
+
+  return applyStageTransition(req, res, {
+    to: 'active',
+    actor,
+    requireOwner: actor === 'seller',
+  });
 };
 
 export const getMyProperty = async (req, res) => {
@@ -819,7 +1134,7 @@ export const getMyProperty = async (req, res) => {
 
     return res
       .status(200)
-      .json({ success: true, property: toPublic(property) });
+      .json({ success: true, property: toSellerListing(property) });
   } catch (error) {
     console.error('Get property failed:', error.message);
     return res.status(500).json({

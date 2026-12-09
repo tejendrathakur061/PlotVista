@@ -20,3 +20,5 @@ pnpm-debug.log*
 # Local tooling and OS files
 .DS_Store
 Thumbs.db
+STAGE_6_TESTING.txt
+STAGE_7_NOTES.txt

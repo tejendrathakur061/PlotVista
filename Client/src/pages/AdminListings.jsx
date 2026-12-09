@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useOutletContext } from 'react-router';
 import { Check, MapPin, RefreshCw, ShieldCheck, X } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
@@ -15,6 +15,20 @@ const formatPrice = (price) =>
     maximumFractionDigits: 0,
   }).format(price);
 
+// The server derives which actions a stage allows; this maps the label to its
+// existing central-transition endpoint.
+const LIVE_ACTION_ENDPOINTS = {
+  'Move to Under Offer': 'under-offer',
+  'Mark Sold': 'sold',
+  'Mark Rented': 'rented',
+  'Back to Active': 'reactivate',
+};
+
+const LIVE_STATUS_LABELS = {
+  active: 'Active',
+  under_offer: 'Under offer',
+};
+
 export default function AdminListings() {
   const { user } = useOutletContext();
   const { showToast } = useToast();
@@ -24,6 +38,12 @@ export default function AdminListings() {
   const [refreshing, setRefreshing] = useState(false);
   const [approvingId, setApprovingId] = useState('');
   const [pendingApproval, setPendingApproval] = useState(null);
+  const [liveProperties, setLiveProperties] = useState([]);
+  const [liveLoading, setLiveLoading] = useState(true);
+  const [liveError, setLiveError] = useState('');
+  const [pendingStageChange, setPendingStageChange] = useState(null);
+  const [stageChangeLoading, setStageChangeLoading] = useState(false);
+  const [stageActionErrors, setStageActionErrors] = useState({});
 
   const loadPending = async () => {
     try {
@@ -44,6 +64,26 @@ export default function AdminListings() {
       setRefreshing(false);
     }
   };
+
+  const loadLive = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLiveLoading(true);
+    try {
+      const { data } = await api.get('/properties/admin/live');
+      if (!Array.isArray(data.properties)) {
+        throw new Error('The server returned an invalid listings response.');
+      }
+      setLiveProperties(data.properties);
+      setLiveError('');
+    } catch (requestError) {
+      setLiveError(
+        requestError.response?.data?.message ||
+          requestError.message ||
+          'Unable to load live listings.',
+      );
+    } finally {
+      if (!silent) setLiveLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (user?.role !== 'admin') return undefined;
@@ -71,10 +111,11 @@ export default function AdminListings() {
       }
     };
     fetchPending();
+    loadLive();
     return () => {
       active = false;
     };
-  }, [user?.role]);
+  }, [user?.role, loadLive]);
 
   useEffect(() => {
     if (!pendingApproval || approvingId) return undefined;
@@ -126,6 +167,38 @@ export default function AdminListings() {
     }
   };
 
+  const handleStageChange = async () => {
+    if (!pendingStageChange || stageChangeLoading) return;
+    const { property, action } = pendingStageChange;
+    const endpoint = LIVE_ACTION_ENDPOINTS[action];
+    if (!endpoint) return;
+
+    setStageChangeLoading(true);
+    setStageActionErrors((current) => ({ ...current, [property.id]: '' }));
+
+    try {
+      await api.post(`/properties/${property.id}/${endpoint}`);
+      setPendingStageChange(null);
+      await loadLive({ silent: true });
+      showToast({
+        type: 'success',
+        title: `${action} successful`,
+        description: `${property.title} moved to the ${action === 'Move to Under Offer' ? 'under offer' : action === 'Back to Active' ? 'active' : action === 'Mark Sold' ? 'sold' : 'rented'} stage.`,
+      });
+    } catch (requestError) {
+      setStageActionErrors((current) => ({
+        ...current,
+        [property.id]:
+          requestError.response?.data?.message ||
+          requestError.message ||
+          'Unable to change this listing stage.',
+      }));
+      setPendingStageChange(null);
+    } finally {
+      setStageChangeLoading(false);
+    }
+  };
+
   if (user?.role !== 'admin') return <Navigate to="/" replace />;
 
   return (
@@ -151,6 +224,7 @@ export default function AdminListings() {
             onClick={() => {
               setRefreshing(true);
               loadPending();
+              loadLive();
             }}
             className="h-10 gap-2 rounded-full px-4"
           >
@@ -306,6 +380,128 @@ export default function AdminListings() {
             })}
           </ul>
         )}
+
+        <section className="mt-16" aria-labelledby="live-listings-heading">
+          <header className="mb-6 space-y-2">
+            <p className="text-xs uppercase tracking-[0.2em] text-neutral-400">
+              Live pipeline
+            </p>
+            <h2
+              id="live-listings-heading"
+              className="font-serif text-2xl font-semibold text-neutral-900"
+            >
+              Active and under offer
+            </h2>
+            <p className="text-sm text-neutral-500">
+              Move active listings under offer, then record the outcome. Sold
+              and rented are only available from Under Offer.
+            </p>
+          </header>
+
+          {liveLoading ? (
+            <p className="py-8 text-center text-sm text-neutral-500">
+              Loading live listings...
+            </p>
+          ) : liveError ? (
+            <div
+              className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"
+              role="alert"
+            >
+              <p>{liveError}</p>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => loadLive()}
+                className="mt-3"
+              >
+                Try again
+              </Button>
+            </div>
+          ) : liveProperties.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-neutral-300 px-6 py-10 text-center text-sm text-neutral-500">
+              No active or under-offer listings right now.
+            </p>
+          ) : (
+            <ul className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+              {liveProperties.map((property) => {
+                const photos = getPropertyDisplayPhotos(property);
+                const cover = photos[0];
+                const actions = Array.isArray(property.allowedActions)
+                  ? property.allowedActions
+                  : [];
+                return (
+                  <li
+                    key={property.id}
+                    className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm"
+                  >
+                    <div className="relative aspect-16/10 bg-neutral-100">
+                      {cover?.url ? (
+                        <img
+                          src={cover.url}
+                          alt={property.title ? `${property.title} cover` : ''}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center text-sm text-neutral-400">
+                          No listing photos
+                        </div>
+                      )}
+                      <span className="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1 text-xs font-medium text-neutral-900">
+                        {LIVE_STATUS_LABELS[property.stage] || property.stage}
+                      </span>
+                    </div>
+                    <div className="space-y-3 p-5">
+                      <div>
+                        <h3 className="line-clamp-1 font-serif text-xl font-semibold text-neutral-900">
+                          {property.title}
+                        </h3>
+                        <p className="mt-1 flex items-center gap-1 text-sm text-neutral-500">
+                          <MapPin size={14} aria-hidden="true" />
+                          <span className="truncate">{property.location}</span>
+                        </p>
+                      </div>
+                      <p className="font-medium text-neutral-900">
+                        {formatPrice(property.price)}
+                      </p>
+                      <p className="text-xs text-neutral-500">
+                        Seller: {property.seller?.name || 'Unknown seller'}
+                      </p>
+                      {actions.length > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                          {actions.map((action) => (
+                            <button
+                              key={action}
+                              type="button"
+                              onClick={() =>
+                                setPendingStageChange({ property, action })
+                              }
+                              disabled={Boolean(stageChangeLoading)}
+                              className={`inline-flex h-9 items-center justify-center rounded-full px-4 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                                action === 'Move to Under Offer'
+                                  ? 'bg-neutral-900 text-white hover:bg-neutral-800'
+                                  : 'border border-neutral-300 text-neutral-800 hover:bg-neutral-50'
+                              }`}
+                            >
+                              {action}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {stageActionErrors[property.id] && (
+                        <p
+                          role="alert"
+                          className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800"
+                        >
+                          {stageActionErrors[property.id]}
+                        </p>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
       </main>
       <Footer />
       {pendingApproval && (
@@ -387,6 +583,71 @@ export default function AdminListings() {
                   {approvingId ? 'Approving...' : 'Approve & publish'}
                 </Button>
               </div>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {pendingStageChange && (
+        <div
+          className="fixed inset-0 z-70 flex items-center justify-center bg-neutral-950/55 p-4 backdrop-blur-sm"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !stageChangeLoading) {
+              setPendingStageChange(null);
+            }
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="stage-change-title"
+            className="w-full max-w-md overflow-hidden rounded-3xl border border-white/70 bg-white shadow-2xl shadow-black/20"
+          >
+            <div className="px-6 pt-6 sm:px-8">
+              <p className="text-xs font-medium uppercase tracking-[0.18em] text-neutral-400">
+                Confirm stage change
+              </p>
+              <h2
+                id="stage-change-title"
+                className="mt-4 font-serif text-2xl font-semibold text-neutral-900"
+              >
+                {pendingStageChange.action}?
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-neutral-600">
+                {pendingStageChange.property.title} will move from{' '}
+                {LIVE_STATUS_LABELS[pendingStageChange.property.stage] ||
+                  pendingStageChange.property.stage}{' '}
+                to its next stage.
+              </p>
+            </div>
+            <div className="flex flex-col-reverse gap-3 px-6 py-6 sm:flex-row sm:justify-end sm:px-8">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setPendingStageChange(null)}
+                disabled={stageChangeLoading}
+                className="h-11 gap-2 rounded-full border-neutral-200 px-5"
+              >
+                <X size={15} aria-hidden="true" />
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                onClick={handleStageChange}
+                disabled={stageChangeLoading}
+                className="h-11 gap-2 rounded-full bg-neutral-900 px-6 hover:bg-neutral-800"
+              >
+                {stageChangeLoading ? (
+                  <RefreshCw
+                    size={15}
+                    className="animate-spin"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Check size={16} aria-hidden="true" />
+                )}
+                {stageChangeLoading ? 'Updating...' : 'Confirm'}
+              </Button>
             </div>
           </section>
         </div>

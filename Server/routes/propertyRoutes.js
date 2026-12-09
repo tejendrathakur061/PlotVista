@@ -8,10 +8,18 @@ import {
   approvePendingProperty,
   createDraftProperty,
   createProperty,
+  expireListing,
   getMyProperty,
+  getRenewalPreview,
   listMyProperties,
+  listLiveAdminProperties,
   listPendingProperties,
+  markListingRented,
+  markListingSold,
+  markListingUnderOffer,
+  reactivateListing,
   rejectPendingProperty,
+  renewListingWithToken,
   saveMyPropertyAsDraft,
   submitMyDraft,
   updateMyProperty,
@@ -34,6 +42,9 @@ router.post('/', authenticate, createProperty);
 router.post('/drafts', authenticate, createDraftProperty);
 router.get('/me', authenticate, listMyProperties);
 router.get('/admin/pending', authenticate, requireAdmin, listPendingProperties);
+router.get('/admin/live', authenticate, requireAdmin, listLiveAdminProperties);
+router.get('/:id/renew', getRenewalPreview);
+router.post('/:id/renew', renewListingWithToken);
 router.patch(
   '/:id/approve',
   authenticate,
@@ -42,6 +53,16 @@ router.patch(
 );
 router.post('/:id/reject', authenticate, rejectPendingProperty);
 router.post('/:id/withdraw', authenticate, withdrawMyListing);
+router.post(
+  '/:id/under-offer',
+  authenticate,
+  requireAdmin,
+  markListingUnderOffer,
+);
+router.post('/:id/sold', authenticate, requireAdmin, markListingSold);
+router.post('/:id/rented', authenticate, requireAdmin, markListingRented);
+router.post('/:id/expire', authenticate, requireAdmin, expireListing);
+router.post('/:id/reactivate', authenticate, reactivateListing);
 router.patch(
   '/:id/draft',
   authenticate,
