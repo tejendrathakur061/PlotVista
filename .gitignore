@@ -25,7 +25,8 @@ STAGE_7_NOTES.txt
 STAGE_4_IMPLEMENTATION.txt
 PLOTVISTA_PROJECT_HANDOFF.txt
 
-# Local QA screenshots
+# Local QA screenshots and stage-only notes
 docs/qa/*.png
 docs/stage8/*.png
 docs/stage9/*.png
+docs/stage9/*.md
