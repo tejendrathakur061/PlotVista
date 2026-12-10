@@ -13,6 +13,7 @@ import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import ListingMap from '@/components/listing/ListingMap';
 import api from '@/lib/api';
+import { recordListingView } from '@/lib/recentlyViewed';
 import {
   formatArea,
   formatListingPrice,
@@ -203,6 +204,8 @@ export default function ListingDetail() {
       .then(({ data }) => {
         if (active) {
           setRequest({ id, listing: data.listing, error: '', notFound: false });
+          // Recent means "opened the listing", so it is recorded here only.
+          recordListingView(id);
         }
       })
       .catch((requestError) => {

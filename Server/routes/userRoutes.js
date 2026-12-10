@@ -1,5 +1,6 @@
 import express from 'express';
 import { authenticate } from '../middlewares/authenticate.js';
+import { requireAdmin } from '../middlewares/requireAdmin.js';
 import { processAvatarFile } from '../middlewares/avatarUpload.js';
 import { processSellerDocument } from '../middlewares/sellerDocumentUpload.js';
 
@@ -11,7 +12,15 @@ import {
   uploadAvatar,
 } from '../controllers/userController.js';
 import {
+  clearRecentlyViewed,
+  listRecentlyViewed,
+  mergeRecentlyViewed,
+  recordRecentlyViewed,
+} from '../controllers/recentlyViewedController.js';
+import {
+  decideSellerVerification,
   getMySellerVerification,
+  listSellerVerifications,
   submitMySellerVerification,
   updateMySellerVerification,
 } from '../controllers/sellerVerificationController.js';
@@ -22,7 +31,30 @@ router.patch('/me/profile', authenticate, updateProfile);
 router.get('/me/sessions', authenticate, listSessions);
 router.post('/me/sessions/revoke-others', authenticate, revokeOtherSessions);
 router.delete('/me/sessions/:sessionId', authenticate, revokeSession);
+router.get('/me/recently-viewed', authenticate, listRecentlyViewed);
+router.post(
+  '/me/recently-viewed/merge',
+  authenticate,
+  mergeRecentlyViewed,
+);
+router.post(
+  '/me/recently-viewed/:id',
+  authenticate,
+  recordRecentlyViewed,
+);
+router.delete(
+  '/me/recently-viewed',
+  authenticate,
+  clearRecentlyViewed,
+);
 router.post('/me/avatar', authenticate, processAvatarFile, uploadAvatar);
+router.get('/admin/seller-verifications', authenticate, requireAdmin, listSellerVerifications);
+router.patch(
+  '/admin/seller-verifications/:id',
+  authenticate,
+  requireAdmin,
+  decideSellerVerification,
+);
 router.get('/me/seller-verification', authenticate, getMySellerVerification);
 router.post(
   '/me/seller-verification',

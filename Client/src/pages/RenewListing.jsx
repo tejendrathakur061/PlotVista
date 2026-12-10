@@ -153,9 +153,9 @@ export default function RenewListing() {
                 Renew this listing?
               </h1>
               <p className="text-sm text-neutral-500">
-                {listing.title} is{' '}
-                {listing.stage === 'expired' ? 'expired' : 'withdrawn'}. Renewing
-                makes it active for buyers again with a fresh expiry date.
+                {listing.stage === 'active'
+                  ? `${listing.title} is still active. Renewing now gives it a fresh expiry date.`
+                  : `${listing.title} is ${listing.stage === 'expired' ? 'expired' : 'withdrawn'}. Renewing makes it active for buyers again with a fresh expiry date.`}
               </p>
             </div>
 
@@ -174,7 +174,9 @@ export default function RenewListing() {
               </div>
               {listing.expires_at && (
                 <div className="flex items-center justify-between gap-4">
-                  <dt className="text-neutral-500">Previous expiry</dt>
+                  <dt className="text-neutral-500">
+                    {listing.stage === 'active' ? 'Current expiry' : 'Previous expiry'}
+                  </dt>
                   <dd className="text-right text-neutral-900">
                     {formatDate(listing.expires_at)}
                   </dd>

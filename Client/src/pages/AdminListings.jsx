@@ -335,6 +335,40 @@ export default function AdminListings() {
                     </div>
                   </dl>
 
+                  <div className="space-y-2 rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-sm">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`rounded-full px-3 py-1 text-xs font-medium ${
+                          Number(property.completenessScore) >= 80
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-amber-50 text-amber-700'
+                        }`}
+                      >
+                        Completeness: {Number(property.completenessScore) || 0}%
+                      </span>
+                      {property.profanityFlagged ? (
+                        <span className="rounded-full bg-red-50 px-3 py-1 text-xs font-medium text-red-700">
+                          Profanity flagged
+                          {property.profanityReason
+                            ? `: ${property.profanityReason}`
+                            : ''}
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-600">
+                          No flagged words
+                        </span>
+                      )}
+                    </div>
+                    {Array.isArray(property.completenessMissing) &&
+                    property.completenessMissing.length > 0 ? (
+                      <p className="text-neutral-600">
+                        Missing: {property.completenessMissing.join(', ')}
+                      </p>
+                    ) : (
+                      <p className="text-neutral-600">All listing details present.</p>
+                    )}
+                  </div>
+
                   <div>
                     <h3 className="text-sm font-medium text-neutral-900">
                       Description

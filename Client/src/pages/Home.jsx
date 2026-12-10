@@ -6,14 +6,17 @@ import Footer from '@/components/layout/Footer';
 import ListingResultCard from '@/components/search/ListingResultCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Link, useLocation, useNavigate, useOutletContext } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
+import { useAuth } from '@/components/AuthProvider';
 import SellerVerificationModal from '@/components/home/SellerVerificationModal';
+import RecentlyViewedStrip from '@/components/home/RecentlyViewedStrip';
 import api from '@/lib/api';
 
 export default function Home() {
   const [query, setQuery] = useState('');
 
-  const { user } = useOutletContext();
+  // The home page is public, so the user can be null.
+  const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [showVerifyModal, setShowVerifyModal] = useState(false);
@@ -130,6 +133,9 @@ export default function Home() {
           </form>
         </div>
       </section>
+
+      {/* RECENTLY VIEWED (hidden when the list is empty) */}
+      <RecentlyViewedStrip user={user} />
 
       {/* FEATURED LISTINGS */}
       <section

@@ -6,6 +6,7 @@ import {
   uploadAvatarToCloudinary,
 } from '../services/avatarService.js';
 import User from '../models/User.js';
+import { readableDeviceName } from '../utils/deviceInfo.js';
 
 const USERNAME_CHANGE_COOLDOWN_MS = 14 * 24 * 60 * 60 * 1000;
 
@@ -266,7 +267,7 @@ export const listSessions = async (req, res) => {
       success: true,
       sessions: sessions.map((session) => ({
         id: session._id,
-        deviceName: session.deviceName,
+        deviceName: readableDeviceName(session.deviceName),
         createdAt: session.createdAt,
         lastSeenAt: session.lastSeenAt,
         isCurrent: session._id.toString() === req.session._id.toString(),

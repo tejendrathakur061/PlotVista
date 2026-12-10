@@ -64,6 +64,11 @@ export default function Step7Review({
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [successOpen, setSuccessOpen] = useState(false);
   const { blocking, warnings } = getMissingListingFields(formState);
+  const completeness = Math.max(0, Math.min(100, Number(formState.completenessScore) || 0));
+  const completenessMissing = Array.isArray(formState.completenessMissing)
+    ? formState.completenessMissing
+    : [];
+  const completenessMet = completeness >= 80;
   const propertyFields =
     PROPERTY_TYPE_CONFIG[formState.propertyType]?.fields || [];
   const typeSpecificRows = Object.entries(formState.typeSpecific || {}).map(
@@ -96,7 +101,9 @@ export default function Step7Review({
     verificationLoading ||
     Boolean(verificationError) ||
     !isApproved ||
-    blocking.length > 0;
+    blocking.length > 0 ||
+    !completenessMet ||
+    Boolean(formState.profanityFlagged);
 
   const viewListings = useCallback(() => {
     setSuccessOpen(false);
@@ -238,6 +245,74 @@ export default function Step7Review({
           />
         </SummarySection>
       </div>
+
+      <section
+        className="space-y-3 rounded-xl border border-neutral-200 p-4 sm:p-5"
+        aria-labelledby="completeness-heading"
+      >
+        <div className="flex items-center justify-between gap-4">
+          <h2
+            id="completeness-heading"
+            className="text-sm font-medium text-neutral-900"
+          >
+            Listing completeness
+          </h2>
+          <span
+            className={`rounded-full px-3 py-1 text-xs font-medium ${
+              completenessMet
+                ? 'bg-emerald-50 text-emerald-700'
+                : 'bg-amber-50 text-amber-700'
+            }`}
+          >
+            {completeness}%
+          </span>
+        </div>
+        <div
+          className="h-2 w-full overflow-hidden rounded-full bg-neutral-100"
+          role="progressbar"
+          aria-valuenow={completeness}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="Listing completeness"
+        >
+          <div
+            className={`h-full rounded-full ${
+              completenessMet ? 'bg-emerald-500' : 'bg-amber-500'
+            }`}
+            style={{ width: `${completeness}%` }}
+          />
+        </div>
+        {completenessMissing.length > 0 ? (
+          <div>
+            <p className="text-sm text-neutral-600">
+              {completenessMet
+                ? 'Suggested additions:'
+                : 'Reach 80% to submit. Still missing:'}
+            </p>
+            <ul className="mt-2 list-inside list-disc text-sm text-neutral-700">
+              {completenessMissing.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <p className="text-sm text-neutral-600">
+            All listing details are present.
+          </p>
+        )}
+      </section>
+
+      {formState.profanityFlagged && (
+        <div
+          className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"
+          role="alert"
+        >
+          <p className="font-medium">This listing contains flagged content.</p>
+          <p className="mt-1">
+            Remove these words to submit: {formState.profanityReason || 'see the title, description or notes'}.
+          </p>
+        </div>
+      )}
 
       {blocking.length > 0 && (
         <div

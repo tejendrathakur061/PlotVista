@@ -46,6 +46,10 @@ const INITIAL_FORM_STATE = {
   neighborhoodNotes: '',
   wizardLastStep: 1,
   stage: 'draft',
+  completenessScore: 0,
+  completenessMissing: [],
+  profanityFlagged: false,
+  profanityReason: null,
 };
 
 const formReducer = (state, action) => {
@@ -90,6 +94,18 @@ const parseCoordinate = (value, minimum, maximum) => {
     : null;
 };
 
+/** Server-computed quality fields, copied into the form after each save. */
+const qualityFrom = (property) => ({
+  completenessScore: Number.isFinite(property?.completenessScore)
+    ? property.completenessScore
+    : 0,
+  completenessMissing: Array.isArray(property?.completenessMissing)
+    ? property.completenessMissing
+    : [],
+  profanityFlagged: Boolean(property?.profanityFlagged),
+  profanityReason: property?.profanityReason || null,
+});
+
 const formStateFromProperty = (property) => ({
   ...INITIAL_FORM_STATE,
   title: property.title || '',
@@ -119,6 +135,7 @@ const formStateFromProperty = (property) => ({
   neighborhoodNotes: property.neighborhoodNotes || '',
   wizardLastStep: clampStep(property.wizardLastStep),
   stage: property.stage || 'draft',
+  ...qualityFrom(property),
 });
 
 const stepTitles = {
@@ -301,6 +318,7 @@ export default function ListingWizard() {
           description: formState.description,
           pricingModeChanged: false,
           stage: savedProperty?.stage || 'draft',
+          ...qualityFrom(savedProperty),
         },
       });
       setListingId(nextId);
@@ -329,14 +347,14 @@ export default function ListingWizard() {
     setSaveError('');
 
     try {
-      await api.patch(`/properties/${listingId}/draft`, {
+      const { data } = await api.patch(`/properties/${listingId}/draft`, {
         typeSpecific: formState.typeSpecific || {},
         wizardLastStep: 3,
       });
       setCurrentStep(3);
       dispatch({
         type: 'save',
-        value: { wizardLastStep: 3 },
+        value: { wizardLastStep: 3, ...qualityFrom(data?.property) },
       });
     } catch (error) {
       setSaveError(
@@ -372,8 +390,11 @@ export default function ListingWizard() {
     setSaveError('');
 
     try {
-      await api.patch(`/properties/${listingId}/draft`, payload);
-      dispatch({ type: 'save', value: payload });
+      const { data } = await api.patch(`/properties/${listingId}/draft`, payload);
+      dispatch({
+        type: 'save',
+        value: { ...payload, ...qualityFrom(data?.property) },
+      });
       setCurrentStep(4);
     } catch (error) {
       setSaveError(
@@ -406,8 +427,11 @@ export default function ListingWizard() {
     setSaveError('');
 
     try {
-      await api.patch(`/properties/${listingId}/draft`, payload);
-      dispatch({ type: 'save', value: payload });
+      const { data } = await api.patch(`/properties/${listingId}/draft`, payload);
+      dispatch({
+        type: 'save',
+        value: { ...payload, ...qualityFrom(data?.property) },
+      });
       setCurrentStep(5);
     } catch (error) {
       setSaveError(
@@ -427,12 +451,12 @@ export default function ListingWizard() {
     setSaveError('');
 
     try {
-      await api.patch(`/properties/${listingId}/draft`, {
+      const { data } = await api.patch(`/properties/${listingId}/draft`, {
         wizardLastStep: 6,
       });
       dispatch({
         type: 'save',
-        value: { wizardLastStep: 6 },
+        value: { wizardLastStep: 6, ...qualityFrom(data?.property) },
       });
       setCurrentStep(6);
     } catch (error) {
@@ -483,8 +507,11 @@ export default function ListingWizard() {
     };
 
     try {
-      await api.patch(`/properties/${listingId}/draft`, payload);
-      dispatch({ type: 'save', value: payload });
+      const { data } = await api.patch(`/properties/${listingId}/draft`, payload);
+      dispatch({
+        type: 'save',
+        value: { ...payload, ...qualityFrom(data?.property) },
+      });
       setCurrentStep(7);
     } catch (error) {
       setSaveError(

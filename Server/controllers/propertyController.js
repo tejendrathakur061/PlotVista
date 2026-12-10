@@ -12,8 +12,16 @@ import {
   getOwnerAllowedActions,
 } from '../config/propertyLifecycle.js';
 import { recordPropertyTransition } from '../utils/recordPropertyTransition.js';
-import { DEFAULT_EXPIRY_DAYS } from '../config/listingLifecycle.js';
+import {
+  DEFAULT_EXPIRY_DAYS,
+  REMINDER_LEAD_DAYS,
+} from '../config/listingLifecycle.js';
 import { verifyRenewalToken } from '../utils/renewalLink.js';
+import {
+  COMPLETENESS_THRESHOLD,
+  calculateCompleteness,
+} from '../services/completeness.js';
+import { scanListing } from '../services/profanity.js';
 
 const propertyTypeSet = new Set(PROPERTY_TYPES);
 const listingTypeSet = new Set(LISTING_TYPES);
@@ -51,9 +59,18 @@ const draftOnlyFields = [
 const draftFields = new Set([...listingFields, ...draftOnlyFields]);
 const rentFields = ['rentAmount', 'rentPeriod', 'deposit', 'maintenance'];
 
-const toPublic = (property) => ({
+const toPublic = (property) => {
+  // The stored score is recalculated on every save. Reading it back through the
+  // same service also covers records saved before Stage 5 existed.
+  const completeness = calculateCompleteness(property);
+
+  return {
   id: property._id.toString(),
   title: property.title,
+  completenessScore: completeness.score,
+  completenessMissing: completeness.missing,
+  profanityFlagged: Boolean(property.profanityFlagged),
+  profanityReason: property.profanityReason || null,
   description: property.description,
   propertyType: property.propertyType,
   listingMode: property.listingMode,
@@ -110,7 +127,8 @@ const toPublic = (property) => ({
         },
       }
     : {}),
-});
+  };
+};
 
 /**
  * Seller-facing listing shape. allowedActions is derived from the central
@@ -369,6 +387,24 @@ const validateDraftPayload = (
   return clean;
 };
 
+/**
+ * Stage 5: one place fills the stored quality fields. Call it right before a
+ * draft (or a submission) is saved, so the stored score always matches the
+ * current text.
+ */
+const applyListingQuality = (property) => {
+  const { score } = calculateCompleteness(property);
+  const scan = scanListing(property);
+
+  property.completenessScore = score;
+  property.profanityFlagged = scan.flagged;
+  property.profanityReason = scan.matches.length
+    ? scan.matches.join(', ')
+    : null;
+
+  return { score, scan };
+};
+
 const requireSeller = (req, res) => {
   if (req.user.role === 'seller') return true;
   res.status(403).json({
@@ -394,6 +430,15 @@ const validId = (id, res) => {
  */
 const computeActiveExpiry = () =>
   new Date(Date.now() + DEFAULT_EXPIRY_DAYS * 24 * 60 * 60 * 1000);
+
+/**
+ * True when an Active listing is close enough to expiry that the emailed
+ * renewal link must work (the reminder goes out REMINDER_LEAD_DAYS early).
+ */
+const insideReminderWindow = (expiresAt) =>
+  expiresAt instanceof Date &&
+  Number.isFinite(expiresAt.getTime()) &&
+  expiresAt.getTime() - Date.now() <= REMINDER_LEAD_DAYS * 24 * 60 * 60 * 1000;
 
 const ACTIVE_EXPIRY_RESET_SOURCES = new Set([
   'pending_review',
@@ -468,6 +513,38 @@ const applyStageTransition = async (
   }
 };
 
+/**
+ * Stage 2 gate: the one place that turns a verification record into the 403
+ * message. Submit and direct create both use it, so the rule exists once.
+ * Returns null when the seller is approved.
+ */
+const sellerVerificationMessage = (verification) => {
+  const status = getSellerVerificationStatus(verification);
+  if (status === 'approved') return null;
+  if (status === 'pending') {
+    return 'Your seller verification is pending admin review. You cannot publish listings yet.';
+  }
+  if (status === 'rejected') {
+    return `Your seller verification is rejected: ${verification.rejectionReason || 'please re-submit with valid documents.'}`;
+  }
+  return 'Your seller verification is not submitted. Complete seller verification before publishing listings.';
+};
+
+/**
+ * Load the caller's verification and refuse with 403 when it is not approved.
+ * Returns true when the caller may continue.
+ */
+const requireApprovedSeller = async (req, res, { suffix = '' } = {}) => {
+  const verification = await SellerVerification.findOne({
+    userId: req.user._id,
+  });
+  const message = sellerVerificationMessage(verification);
+  if (!message) return true;
+
+  res.status(403).json({ success: false, message: `${message}${suffix}` });
+  return false;
+};
+
 const createListing = async (req, res, stage) => {
   if (!requireSeller(req, res)) return;
   const clean = validateListingPayload(req.body, res, { requireAll: true });
@@ -497,8 +574,17 @@ const createListing = async (req, res, stage) => {
   }
 };
 
-export const createProperty = (req, res) =>
-  createListing(req, res, 'pending_review');
+export const createProperty = async (req, res) => {
+  // A listing created here goes straight to Pending Review, so it needs the
+  // same approval gate as a manual submit. Drafts stay open to any seller.
+  if (!requireSeller(req, res)) return;
+  const approved = await requireApprovedSeller(req, res, {
+    suffix: ' Submit a listing from a draft after approval.',
+  });
+  if (!approved) return;
+
+  return createListing(req, res, 'pending_review');
+};
 
 export const createDraftProperty = async (req, res) => {
   if (!requireSeller(req, res)) return;
@@ -506,11 +592,13 @@ export const createDraftProperty = async (req, res) => {
   if (!clean) return;
 
   try {
-    const property = await Property.create({
+    const draft = {
       ...clean,
       sellerId: req.user._id,
       stage: 'draft',
-    });
+    };
+    applyListingQuality(draft);
+    const property = await Property.create(draft);
     await recordPropertyTransition({
       propertyId: property._id,
       from: null,
@@ -556,6 +644,7 @@ export const updateMyProperty = async (req, res) => {
     }
 
     Object.assign(property, clean);
+    applyListingQuality(property);
     await property.save();
     return res
       .status(200)
@@ -584,6 +673,7 @@ export const saveMyPropertyAsDraft = async (req, res) => {
     }
 
     Object.assign(property, clean);
+    applyListingQuality(property);
     await property.save();
     return res
       .status(200)
@@ -600,21 +690,8 @@ export const saveMyPropertyAsDraft = async (req, res) => {
 export const submitMyDraft = async (req, res) => {
   if (!requireSeller(req, res)) return;
   try {
-    const verification = await SellerVerification.findOne({
-      userId: req.user._id,
-    });
-    const verificationStatus = getSellerVerificationStatus(verification);
-    if (verificationStatus !== 'approved') {
-      return res.status(403).json({
-        success: false,
-        message:
-          verificationStatus === 'pending'
-            ? 'Your seller verification is pending admin review. You cannot submit listings yet.'
-            : verificationStatus === 'rejected'
-              ? `Your seller verification was rejected: ${verification.rejectionReason || 'please re-submit with valid documents.'}`
-              : 'Please complete seller verification before submitting listings.',
-      });
-    }
+    const approved = await requireApprovedSeller(req, res);
+    if (!approved) return;
 
     if (!validId(req.params.id, res)) return;
 
@@ -638,39 +715,27 @@ export const submitMyDraft = async (req, res) => {
       });
     }
 
-    if (property.listingMode) {
-      const missingFields = [];
-      if (typeof property.title !== 'string' || !property.title.trim()) {
-        missingFields.push('title');
-      }
-      if (!propertyTypeSet.has(property.propertyType)) {
-        missingFields.push('property type');
-      }
-      if (!listingTypeSet.has(property.listingMode)) {
-        missingFields.push('listing mode');
-      }
-      const stage4Price =
-        property.listingMode === 'sale'
-          ? property.salePrice
-          : property.rentAmount;
-      if (
-        !Number.isFinite(stage4Price) ||
-        stage4Price < 0
-      ) {
-        missingFields.push(
-          property.listingMode === 'sale' ? 'sale price' : 'rent amount',
-        );
-      }
+    Object.assign(property, clean);
+    const { score, scan } = applyListingQuality(property);
 
-      if (missingFields.length > 0) {
-        return res.status(400).json({
-          success: false,
-          message: `Missing required listing fields: ${missingFields.join(', ')}.`,
-        });
-      }
+    if (score < COMPLETENESS_THRESHOLD) {
+      return res.status(400).json({
+        success: false,
+        message: 'Incomplete listing',
+        missing: calculateCompleteness(property).missing,
+        completenessScore: score,
+      });
     }
 
-    Object.assign(property, clean, {
+    if (scan.flagged) {
+      return res.status(400).json({
+        success: false,
+        message: 'Listing contains flagged content',
+        reason: scan.matches,
+      });
+    }
+
+    Object.assign(property, {
       stage: 'pending_review',
       submittedAt: new Date(),
       approvedAt: null,
@@ -779,7 +844,12 @@ export const getRenewalPreview = async (req, res) => {
       });
     }
 
-    const renewable = canTransition(property.stage, 'active', 'seller');
+    // The reminder email is sent a week before expiry, so an Active listing
+    // inside that window must also be renewable: it only moves expires_at
+    // forward. An older link stays inert until the listing is due.
+    const renewable =
+      canTransition(property.stage, 'active', 'seller') ||
+      (property.stage === 'active' && insideReminderWindow(property.expires_at));
 
     return res.status(200).json({
       success: true,
@@ -820,7 +890,9 @@ export const renewListingWithToken = async (req, res) => {
     }
 
     const from = property.stage;
-    if (!canTransition(from, 'active', 'seller')) {
+    const isEarlyRenewal =
+      from === 'active' && insideReminderWindow(property.expires_at);
+    if (!isEarlyRenewal && !canTransition(from, 'active', 'seller')) {
       return res.status(409).json({
         success: false,
         message: `This listing is not renewable because it is ${from.replaceAll('_', ' ')}.`,
@@ -848,12 +920,16 @@ export const renewListingWithToken = async (req, res) => {
       });
     }
 
-    await recordPropertyTransition({
-      propertyId: updated._id,
-      from,
-      to: 'active',
-      actor: updated.sellerId,
-    });
+    // An early renewal keeps the listing Active, so there is no stage
+    // transition to record.
+    if (!isEarlyRenewal) {
+      await recordPropertyTransition({
+        propertyId: updated._id,
+        from,
+        to: 'active',
+        actor: updated.sellerId,
+      });
+    }
 
     return res.status(200).json({
       success: true,

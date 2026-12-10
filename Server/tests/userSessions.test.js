@@ -181,6 +181,20 @@ test('lists active sessions and marks the current device', async () => {
   assert.equal(body.sessions[0].deviceName, 'Chrome on Windows');
 });
 
+test('an old session saved as Unknown device reads as Browser on this device', async () => {
+  sessions[1].deviceName = 'Unknown device';
+  sessions[2].deviceName = '';
+
+  const response = await makeRequest('/api/users/me/sessions');
+  const body = await response.json();
+  const names = body.sessions.map((session) => session.deviceName);
+
+  assert.equal(response.status, 200);
+  assert.ok(names.includes('Browser on this device'));
+  assert.ok(!names.includes('Unknown device'));
+  assert.ok(!names.includes(''));
+});
+
 test('revokes a selected device without ending the current session', async () => {
   const response = await makeRequest(
     `/api/users/me/sessions/${otherSessionId}`,

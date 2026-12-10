@@ -185,6 +185,50 @@ export const getPublicListing = async (req, res) => {
   }
 };
 
+/**
+ * GET /api/listings/recent?ids=a,b,c
+ *
+ * Public cards for a guest's local recently-viewed ids. Only Active listings
+ * are returned, in the order the ids were asked for. A stale id drops out.
+ */
+export const recentListings = async (req, res) => {
+  const raw = Array.isArray(req.query.ids)
+    ? req.query.ids.join(',')
+    : String(req.query.ids || '');
+
+  const ids = [...new Set(raw.split(',').map((id) => id.trim()))]
+    .filter((id) => mongoose.isValidObjectId(id))
+    .slice(0, 20);
+
+  if (ids.length === 0) {
+    return res.status(200).json({ success: true, results: [] });
+  }
+
+  try {
+    const documents = await Property.find({
+      _id: { $in: ids },
+      stage: 'active',
+    })
+      .select(SEARCH_CARD_FIELDS)
+      .lean();
+
+    const byId = new Map(
+      documents.map((document) => [String(document._id), toSearchCard(document)]),
+    );
+
+    return res.status(200).json({
+      success: true,
+      results: ids.map((id) => byId.get(id)).filter(Boolean),
+    });
+  } catch (error) {
+    console.error('Load recent listings failed:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to load recent listings.',
+    });
+  }
+};
+
 /** Only the resolved search state is echoed; tokens/now stay internal. */
 function publicState(state) {
   const { tokens, now, ...rest } = state;

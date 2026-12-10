@@ -212,6 +212,124 @@ export const submitMySellerVerification = async (req, res) => {
   }
 };
 
+/**
+ * GET /api/users/admin/seller-verifications
+ * Admin queue. `?status=pending|approved|rejected` narrows the list.
+ */
+export const listSellerVerifications = async (req, res) => {
+  const allowed = ['pending', 'approved', 'rejected'];
+  const status = allowed.includes(req.query?.status) ? req.query.status : '';
+
+  try {
+    const rows = await SellerVerification.find(status ? { status } : {})
+      .sort({ createdAt: 1 })
+      .populate('userId', 'name email userName')
+      .lean();
+
+    return res.status(200).json({
+      success: true,
+      items: rows.map((row) => ({
+        id: String(row._id),
+        agent: {
+          id: row.userId?._id ? String(row.userId._id) : null,
+          name: row.userId?.name || 'Unknown agent',
+          email: row.userId?.email || null,
+          userName: row.userId?.userName || null,
+        },
+        license: row.license,
+        agencyName: row.agencyName,
+        documentType: row.documentType,
+        documentUrl: row.documentUrl,
+        status: getSellerVerificationStatus(row),
+        rejectionReason: row.rejectionReason || null,
+        submittedAt: row.createdAt,
+        reviewedAt: row.reviewedAt || null,
+        verifiedAt: row.verifiedAt || null,
+      })),
+    });
+  } catch (error) {
+    console.error('Failed to load seller verifications:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to load agent verifications.',
+    });
+  }
+};
+
+/**
+ * PATCH /api/users/admin/seller-verifications/:id
+ * Body: { decision: 'approve' | 'reject', reason?: string }
+ * One decision per submission; only a pending verification can be decided.
+ */
+export const decideSellerVerification = async (req, res) => {
+  const { decision, reason } = req.body || {};
+
+  if (!['approve', 'reject'].includes(decision)) {
+    return res.status(400).json({
+      success: false,
+      message: 'Decision must be approve or reject.',
+    });
+  }
+
+  const rejectionReason =
+    typeof reason === 'string' ? reason.trim() : '';
+  if (decision === 'reject' && (!rejectionReason || rejectionReason.length > 500)) {
+    return res.status(400).json({
+      success: false,
+      message: 'A rejection reason is required (500 characters or fewer).',
+    });
+  }
+
+  if (!req.params.id || !req.params.id.match(/^[a-f\d]{24}$/i)) {
+    return res.status(400).json({
+      success: false,
+      message: 'A valid verification id is required.',
+    });
+  }
+
+  try {
+    const verification = await SellerVerification.findById(req.params.id);
+    if (!verification) {
+      return res
+        .status(404)
+        .json({ success: false, message: 'Verification not found.' });
+    }
+
+    if (getSellerVerificationStatus(verification) !== 'pending') {
+      return res.status(409).json({
+        success: false,
+        message: 'Only a pending verification can be decided.',
+      });
+    }
+
+    const now = new Date();
+    verification.status = decision === 'approve' ? 'approved' : 'rejected';
+    verification.isVerified = decision === 'approve';
+    verification.verifiedAt = decision === 'approve' ? now : null;
+    verification.rejectionReason =
+      decision === 'reject' ? rejectionReason : null;
+    verification.reviewedAt = now;
+    verification.reviewedBy = req.user._id;
+    await verification.save();
+
+    return res.status(200).json({
+      success: true,
+      verification: {
+        id: String(verification._id),
+        status: getSellerVerificationStatus(verification),
+        rejectionReason: verification.rejectionReason,
+        reviewedAt: verification.reviewedAt,
+      },
+    });
+  } catch (error) {
+    console.error('Seller verification decision failed:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to save the decision.',
+    });
+  }
+};
+
 export const updateMySellerVerification = async (req, res) => {
   if (req.user.role !== 'seller') {
     return res.status(403).json({
@@ -262,9 +380,14 @@ export const updateMySellerVerification = async (req, res) => {
       uploaded = uploadResult.uploaded;
     }
 
+    // A resubmission goes back into the admin queue.
     Object.assign(verification, details, {
       isVerified: false,
       verifiedAt: null,
+      status: 'pending',
+      rejectionReason: null,
+      reviewedAt: null,
+      reviewedBy: null,
     });
     if (uploaded) {
       verification.documentUrl = uploaded.secure_url;

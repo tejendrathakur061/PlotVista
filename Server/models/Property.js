@@ -207,6 +207,22 @@ const propertySchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    // Stage 5 quality fields. The score is recalculated on every draft save;
+    // the flags come from the profanity scan and are shown to admins.
+    completenessScore: {
+      type: Number,
+      default: 0,
+      min: 0,
+      max: 100,
+    },
+    profanityFlagged: {
+      type: Boolean,
+      default: false,
+    },
+    profanityReason: {
+      type: String,
+      default: null,
+    },
     images: {
       type: [propertyImageSchema],
       default: [],
@@ -242,13 +258,17 @@ propertySchema.index(
   },
 );
 
-// Keep the GeoJSON twin in sync whenever coordinates are saved.
+// Keep the GeoJSON twin in sync whenever coordinates are saved. A draft saved
+// before the location step has no point yet; the field is removed so the
+// 2dsphere index skips it instead of rejecting the save.
 propertySchema.pre('save', function syncGeo() {
   if (Number.isFinite(this.latitude) && Number.isFinite(this.longitude)) {
     this.geo = {
       type: 'Point',
       coordinates: [this.longitude, this.latitude],
     };
+  } else {
+    this.geo = undefined;
   }
 });
 

@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import BrandLogo from '@/components/shared/BrandLogo';
+import { useAuth } from '@/components/AuthProvider';
 import { Button } from '@/components/ui/button';
 import api from '@/lib/api';
 
@@ -27,8 +28,11 @@ const NAV_LINKS = [
 
 export default function Navbar() {
   const outletContext = useOutletContext();
-  const user = outletContext?.user;
-  const setUser = outletContext?.setUser;
+  const auth = useAuth();
+  // Protected pages pass the user through the outlet; public pages use the
+  // shared auth state.
+  const user = outletContext?.user ?? auth.user;
+  const setUser = outletContext?.setUser ?? auth.setUser;
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -292,6 +296,18 @@ export default function Navbar() {
                           </Link>
                         </li>
                       )}
+                      {user.role === 'admin' && (
+                        <li>
+                          <Link
+                            to="/admin/agents"
+                            role="menuitem"
+                            className="flex items-center gap-2 px-4 py-2 text-sm text-neutral-700 transition-colors hover:bg-neutral-50"
+                          >
+                            <ShieldCheck size={16} aria-hidden="true" />
+                            Agent approvals
+                          </Link>
+                        </li>
+                      )}
                       {user.role === 'seller' && (
                         <li>
                           <Link
@@ -372,6 +388,20 @@ export default function Navbar() {
                 }
               >
                 Review listings
+              </NavLink>
+            )}
+            {user.role === 'admin' && (
+              <NavLink
+                to="/admin/agents"
+                className={({ isActive }) =>
+                  `block rounded-lg px-3 py-2 text-sm font-medium ${
+                    isActive
+                      ? 'bg-neutral-100 text-neutral-900'
+                      : 'text-neutral-700 hover:bg-neutral-50'
+                  }`
+                }
+              >
+                Agent approvals
               </NavLink>
             )}
             {user.role === 'seller' && (

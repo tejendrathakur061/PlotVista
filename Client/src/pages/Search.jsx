@@ -17,7 +17,6 @@ import AddressSearchBox from '@/components/search/AddressSearchBox';
 // Lazy so a failure to load the map code is caught by the boundary below.
 const SearchMap = lazy(() => import('@/components/search/SearchMap'));
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import api from '@/lib/api';
 import {
   PAGE_SIZE,
@@ -76,7 +75,9 @@ export default function Search() {
     error: '',
   });
   const [refreshToken, setRefreshToken] = useState(0);
-  const queryRef = useRef(null);
+  // Text of the one search bar, kept outside React state so a submit always
+  // reads the latest typed text.
+  const queryRef = useRef(state.q);
 
   // Compare the in-flight key to the current one instead of setting a loading
   // flag inside the effect, which would cause a cascading render.
@@ -181,6 +182,10 @@ export default function Search() {
     });
 
   useEffect(() => {
+    queryRef.current = state.q;
+  }, [state.q]);
+
+  useEffect(() => {
     let active = true;
     const controller = new AbortController();
 
@@ -247,20 +252,23 @@ export default function Search() {
           role="search"
           onSubmit={(event) => {
             event.preventDefault();
-            updateFilters({ q: (queryRef.current?.value || '').trim() });
+            updateFilters({ q: (queryRef.current || '').trim() });
           }}
           className="mt-8 flex flex-col gap-2 rounded-2xl border border-neutral-200 bg-white p-2 shadow-sm sm:flex-row"
         >
-          <div className="flex flex-1 items-center gap-3 px-3">
-            <SearchIcon size={18} className="text-neutral-400" aria-hidden="true" />
-            <Input
+          <div className="relative flex flex-1 items-center">
+            <AddressSearchBox
               // Remount when the URL query changes (back/forward, shared link).
               key={state.q}
-              ref={queryRef}
-              defaultValue={state.q}
-              placeholder="Title, description, address, or neighborhood notes"
-              aria-label="Search listings"
-              className="h-11 border-0 bg-transparent shadow-none focus-visible:ring-0"
+              bare
+              className="flex-1"
+              initialValue={state.q}
+              onTextChange={(text) => {
+                queryRef.current = text;
+              }}
+              onSelect={handleAddressSelect}
+              ariaLabel="Search listings or a place"
+              placeholder="Search a title, address, or place"
             />
           </div>
           <div className="flex gap-2">
@@ -283,7 +291,7 @@ export default function Search() {
           </div>
         </form>
 
-        <div className="mt-10 grid gap-8 lg:grid-cols-[17rem_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(0,1fr)_24rem]">
+        <div className="mt-10 grid gap-8 lg:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)_21rem]">
           <aside
             className={`${filtersOpen ? 'block' : 'hidden'} order-1 lg:order-none lg:block`}
             aria-label="Search filters"
@@ -419,11 +427,12 @@ export default function Search() {
               </div>
             ) : (
               <>
-                <ul className="mt-6 grid gap-6 sm:grid-cols-2">
+                <ul className="mt-6 flex flex-col gap-4">
                   {results.map((listing) => (
                     <ListingResultCard
                       key={listing.id}
                       listing={listing}
+                      variant="row"
                       selected={focus?.id === listing.id}
                       onSelect={(picked) =>
                         focusCamera({
@@ -472,18 +481,6 @@ export default function Search() {
 
           {/* Map follows the current results. Below xl it sits above the list. */}
           <div className="order-2 lg:order-none lg:col-span-2 xl:col-span-1 xl:sticky xl:top-24 xl:self-start">
-            <div className="mb-3 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
-              <h2 className="text-sm font-semibold text-neutral-900">
-                Find a place
-              </h2>
-              <div className="mt-3">
-                <AddressSearchBox
-                  onSelect={handleAddressSelect}
-                  placeholder="Search a city, area, or address"
-                />
-              </div>
-            </div>
-
             <div className="mb-3 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="text-sm font-semibold text-neutral-900">

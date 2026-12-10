@@ -6,11 +6,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AuthLayout from '@/components/layout/AuthLayout';
+import { useAuth } from '@/components/AuthProvider';
 import { useToast } from '@/components/shared/useToast';
 import api from '@/lib/api';
 
 export default function Login() {
   const navigate = useNavigate();
+  const { refresh: refreshAuth } = useAuth();
   const { showToast, dismissToast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -62,6 +64,7 @@ export default function Login() {
         title: 'Welcome back',
         description: 'You are signed in successfully.',
       });
+      await refreshAuth();
       navigate('/', {
         replace: true,
         state: { sellerVerificationPromptId: Date.now() },

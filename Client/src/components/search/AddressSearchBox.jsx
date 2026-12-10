@@ -14,8 +14,16 @@ import api from '@/lib/api';
 const MIN_QUERY_LENGTH = 3;
 const DEBOUNCE_MS = 300;
 
-export default function AddressSearchBox({ onSelect, placeholder }) {
-  const [value, setValue] = useState('');
+export default function AddressSearchBox({
+  onSelect,
+  placeholder,
+  initialValue = '',
+  onTextChange,
+  bare = false,
+  ariaLabel = 'Search a place to centre the map',
+  className = '',
+}) {
+  const [value, setValue] = useState(initialValue);
   const [results, setResults] = useState([]);
   const [status, setStatus] = useState('idle'); // idle | loading | ready | empty | error
   const [error, setError] = useState('');
@@ -89,6 +97,7 @@ export default function AddressSearchBox({ onSelect, placeholder }) {
   const choose = (result) => {
     chosenRef.current = result.address;
     setValue(result.address);
+    onTextChange?.(result.address);
     setOpen(false);
     setResults([]);
     setStatus('idle');
@@ -124,10 +133,10 @@ export default function AddressSearchBox({ onSelect, placeholder }) {
   const showPanel = open && value.trim().length >= MIN_QUERY_LENGTH;
 
   return (
-    <div className="relative">
+    <div className={`relative ${className}`}>
       <div className="relative">
         <SearchIcon
-          size={16}
+          size={bare ? 18 : 16}
           className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
           aria-hidden="true"
         />
@@ -140,13 +149,18 @@ export default function AddressSearchBox({ onSelect, placeholder }) {
           value={value}
           onChange={(event) => {
             setValue(event.target.value);
+            onTextChange?.(event.target.value);
             setOpen(true);
           }}
           onFocus={() => setOpen(true)}
           onKeyDown={handleKeyDown}
           placeholder={placeholder || 'Search a city, area, or address'}
-          aria-label="Search a place to centre the map"
-          className="h-10 rounded-xl pl-9 pr-9"
+          aria-label={ariaLabel}
+          className={
+            bare
+              ? 'h-11 border-0 bg-transparent pl-10 pr-9 shadow-none focus-visible:ring-0'
+              : 'h-10 rounded-xl pl-9 pr-9'
+          }
         />
         {status === 'loading' && (
           <LoaderCircle

@@ -694,7 +694,7 @@ export default function Profile() {
                     </span>
                     <div className="min-w-0 space-y-1">
                       <p className="font-medium text-neutral-900">
-                        {session.deviceName || 'Unknown device'}
+                        {session.deviceName || 'Browser on this device'}
                         {session.isCurrent && (
                           <span className="ml-2 inline-flex rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-600">
                             This device

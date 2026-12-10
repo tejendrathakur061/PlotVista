@@ -75,6 +75,23 @@ const listingDetails = {
   location: 'Malibu',
 };
 
+/** Complete listing used by every test that expects a successful submit. */
+const completeListing = {
+  ...listingDetails,
+  listingMode: 'sale',
+  salePrice: 2500000,
+  photos: [{ url: 'https://cdn.test/photo.jpg', isCover: true }],
+  address: 'Malibu, California',
+  latitude: 34.0259,
+  longitude: -118.7798,
+  bedrooms: 4,
+  bathrooms: 3,
+  area: 2400,
+  furnishing: 'furnished',
+  amenities: ['parking'],
+  neighborhoodNotes: 'Steps from the beach.',
+};
+
 const makeProperty = (propertiesToSet) => ({
   _id: propertiesToSet._id || listingId,
   images: [],
@@ -268,7 +285,7 @@ test('drafts save as draft and seller submission moves a draft to pending', asyn
   const createdResponse = await request(
     'POST',
     '/drafts',
-    listingDetails,
+    completeListing,
   );
   const createdBody = await createdResponse.json();
   assert.equal(createdResponse.status, 201);
@@ -277,7 +294,7 @@ test('drafts save as draft and seller submission moves a draft to pending', asyn
   const submitResponse = await request(
     'POST',
     `/${listingId}/submit`,
-    { ...listingDetails, title: 'Updated coastal home' },
+    { title: 'Updated coastal home' },
   );
   const submitBody = await submitResponse.json();
 
@@ -289,11 +306,7 @@ test('drafts save as draft and seller submission moves a draft to pending', asyn
   assert.equal(submitBody.property.approvedBy, null);
   assert.equal(submitBody.property.rejectionReason, null);
 
-  const repeatedSubmit = await request(
-    'POST',
-    `/${listingId}/submit`,
-    listingDetails,
-  );
+  const repeatedSubmit = await request('POST', `/${listingId}/submit`, {});
   assert.equal(repeatedSubmit.status, 409);
 });
 
@@ -364,10 +377,10 @@ test('Stage 4 submissions populate legacy listing fields and allow optional deta
 
 test('Stage 4 draft submission derives legacy sale fields', async () => {
   const draft = makeProperty({
+    ...completeListing,
     sellerId,
     stage: 'draft',
     title: 'Stage 4 home',
-    description: '',
     propertyType: 'apartment',
     listingMode: 'sale',
     salePrice: 250000,
@@ -400,7 +413,8 @@ test('Stage 4 submission rejects a missing price without changing the draft', as
   const body = await response.json();
 
   assert.equal(response.status, 400);
-  assert.match(body.message, /sale price/);
+  assert.equal(body.message, 'Incomplete listing');
+  assert.ok(body.missing.includes('Sale price missing'));
   assert.equal(draft.stage, 'draft');
   assert.equal(draft.saved, undefined);
 });
@@ -439,9 +453,55 @@ test('seller verification is required before validating a draft submission', asy
   assert.equal(draft.stage, 'draft');
 });
 
+test('a rejected agent cannot create a listing that goes to review', async () => {
+  sellerVerification = {
+    status: 'rejected',
+    rejectionReason: 'ID document expired.',
+  };
+
+  const response = await request('POST', '/', listingDetails);
+  const body = await response.json();
+
+  assert.equal(response.status, 403);
+  assert.match(body.message, /rejected/i);
+  assert.match(body.message, /ID document expired/);
+  assert.match(body.message, /Submit a listing from a draft after approval/);
+  assert.equal(properties.length, 0);
+  assert.equal(transitions.length, 0);
+});
+
+test('a pending agent cannot create a listing that goes to review', async () => {
+  sellerVerification = { status: 'pending' };
+
+  const response = await request('POST', '/', listingDetails);
+  const body = await response.json();
+
+  assert.equal(response.status, 403);
+  assert.match(body.message, /pending/i);
+  assert.match(body.message, /Submit a listing from a draft after approval/);
+  assert.equal(properties.length, 0);
+
+  // Drafts stay open while the agent waits for approval.
+  const draft = await request('POST', '/drafts', listingDetails);
+  assert.equal(draft.status, 201);
+  assert.equal((await draft.json()).property.stage, 'draft');
+});
+
+test('an approved agent can still create a listing that goes to review', async () => {
+  sellerVerification = { status: 'approved' };
+
+  const response = await request('POST', '/', listingDetails);
+  const body = await response.json();
+
+  assert.equal(response.status, 201);
+  assert.equal(body.property.stage, 'pending_review');
+  assert.equal(properties.length, 1);
+});
+
 test('a verified seller can submit when the legacy status field is pending', async () => {
   sellerVerification = { status: 'pending', isVerified: true };
   const draft = makeProperty({
+    ...completeListing,
     sellerId,
     stage: 'draft',
     title: 'Verified seller draft',
@@ -933,9 +993,9 @@ test('AC5: a disallowed transition is refused with a clear error', async () => {
 });
 
 test('AC6: every stage change writes a transition record', async () => {
-  const created = await request('POST', '/drafts', listingDetails);
+  const created = await request('POST', '/drafts', completeListing);
   assert.equal(created.status, 201);
-  await request('POST', `/${listingId}/submit`, listingDetails);
+  await request('POST', `/${listingId}/submit`, {});
   await request('PATCH', `/${listingId}/approve`, undefined, 'admin');
 
   assert.deepEqual(
@@ -1422,6 +1482,36 @@ test('AC18: a stale renewal link refuses cleanly without changing stage', async 
     `/${listingId}/renew?token=not-a-real-token`,
   );
   assert.equal(invalidToken.status, 403);
+});
+
+test('AC18b: an active listing inside the reminder window renews in one click', async () => {
+  const nearExpiry = new Date(Date.now() + 2 * DAY_MS);
+  properties.push(
+    makeProperty({
+      _id: listingId,
+      sellerId,
+      stage: 'active',
+      expires_at: nearExpiry,
+      reminderSentForExpiresAt: nearExpiry,
+      ...listingDetails,
+    }),
+  );
+  const token = createRenewalToken(listingId);
+
+  const preview = await request('GET', `/${listingId}/renew?token=${token}`);
+  const previewBody = await preview.json();
+  assert.equal(preview.status, 200);
+  assert.equal(previewBody.renewable, true);
+  assertFreshExpiry(previewBody.newExpiresAt);
+
+  const response = await request('POST', `/${listingId}/renew?token=${token}`);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.property.stage, 'active');
+  assertFreshExpiry(body.expires_at);
+  assert.equal(properties[0].reminderSentForExpiresAt, null);
+  // An early renewal keeps the stage, so it records no transition.
+  assert.equal(transitions.length, 0);
 });
 
 test('AC19: a fresh renewal link renews once and shows a new expiry', async () => {
