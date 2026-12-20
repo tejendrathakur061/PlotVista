@@ -10,6 +10,7 @@ import 'leaflet/dist/leaflet.css';
 import useDebouncedBounds from '@/hooks/useDebouncedBounds';
 import { buildPins } from '@/lib/searchPins';
 import { formatArea, formatListingPrice } from '@/lib/listingFormat';
+import { useCurrency } from '@/components/CurrencyProvider';
 import {
   boundsKey,
   mapViewKey,
@@ -269,11 +270,13 @@ const escapeHtml = (value) =>
   );
 
 /** Same content as before clustering; Leaflet wants a string here. */
-const popupHtml = (listing) => {
+const popupHtml = (listing, displayCurrency = 'USD') => {
   const price = escapeHtml(
     formatListingPrice(listing.price, {
       mode: listing.listingMode,
       rentPeriod: listing.rentPeriod,
+      fromCurrency: listing.currency || 'USD',
+      toCurrency: displayCurrency,
     }),
   );
   const area = formatArea(listing.area, listing.areaUnit);
@@ -327,6 +330,7 @@ const clusterIcon = (cluster) => {
  * same zoom always produce the same clusters.
  */
 function ClusteredPins({ pins, selectedId }) {
+  const { currency: displayCurrency } = useCurrency();
   const map = useMap();
   const navigate = useNavigate();
   const markersRef = useRef(new Map());
@@ -347,7 +351,7 @@ function ClusteredPins({ pins, selectedId }) {
         title: listing.title,
         alt: listing.title,
       });
-      marker.bindPopup(popupHtml(listing), {
+      marker.bindPopup(popupHtml(listing, displayCurrency), {
         maxWidth: 260,
         minWidth: 200,
       });
@@ -379,7 +383,7 @@ function ClusteredPins({ pins, selectedId }) {
       markersRef.current = new Map();
       map.removeLayer(group);
     };
-  }, [map, navigate, pins]);
+  }, [map, navigate, pins, displayCurrency]);
 
   // Selecting a card swaps that pin's icon; every other pin keeps the default.
   useEffect(() => {

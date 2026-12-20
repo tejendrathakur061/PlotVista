@@ -2,6 +2,9 @@
 
 # 🏛️ PlotVista
 
+## 🗺️ Architecture & System Flow
+Complete Phase 1–3 flow (Mermaid diagrams + state machines): [ARCHITECTURE.md](./ARCHITECTURE.md)
+
 ### *Curated Living. Quiet Luxury. Real Connections.*
 
 A premium real-estate discovery and advisory platform that connects discerning buyers with distinctive homes — and helps sellers present their properties with care and discretion.

@@ -95,10 +95,10 @@ export default function AdminAgents() {
   return (
     <div className="min-h-screen bg-white">
       <Navbar />
-      <main className="mx-auto max-w-5xl px-6 pb-24 pt-28 lg:px-10">
+      <main id="main-content" className="mx-auto max-w-5xl px-6 pb-24 pt-28 lg:px-10">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-neutral-400">
+            <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">
               Admin
             </p>
             <h1 className="mt-2 font-serif text-4xl font-semibold text-neutral-900">
@@ -171,7 +171,7 @@ export default function AdminAgents() {
                     <p className="mt-2 text-sm text-neutral-600">
                       {item.agencyName} · License {item.license}
                     </p>
-                    <p className="text-xs text-neutral-400">
+                    <p className="text-xs text-neutral-500">
                       Submitted {formatDate(item.submittedAt)}
                     </p>
                   </div>
@@ -231,7 +231,7 @@ export default function AdminAgents() {
                       type="button"
                       onClick={() => decide(item, 'approve')}
                       disabled={busyId === item.id}
-                      className="h-9 gap-2 rounded-full bg-neutral-900 px-4 hover:bg-neutral-800"
+                      className="h-9 gap-2 rounded-full bg-sky-600 px-4 hover:bg-sky-700"
                     >
                       <ShieldCheck size={15} aria-hidden="true" />
                       {busyId === item.id ? 'Saving…' : 'Approve agent'}

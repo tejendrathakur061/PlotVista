@@ -402,7 +402,7 @@ export default function SellerVerificationSection() {
             <Button
               type="submit"
               disabled={submitting}
-              className="h-11 rounded-full bg-neutral-900 px-6 hover:bg-neutral-800"
+              className="h-11 rounded-full bg-sky-600 px-6 hover:bg-sky-700"
             >
               {submitting
                 ? editing

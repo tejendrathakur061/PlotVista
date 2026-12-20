@@ -1,4 +1,5 @@
 import express from 'express';
+import { optionalAuthenticate } from '../middlewares/authenticate.js';
 import {
   getPublicListing,
   recentListings,
@@ -8,9 +9,9 @@ import {
 const router = express.Router();
 
 // Public buyer-facing endpoints: no authentication, Active listings only.
-router.get('/search', searchListings);
+router.get('/search', optionalAuthenticate, searchListings);
 // Before /:id so "recent" is not read as a listing id.
 router.get('/recent', recentListings);
-router.get('/:id', getPublicListing);
+router.get('/:id', optionalAuthenticate, getPublicListing);
 
 export default router;

@@ -44,6 +44,7 @@ export default function AdminListings() {
   const [pendingStageChange, setPendingStageChange] = useState(null);
   const [stageChangeLoading, setStageChangeLoading] = useState(false);
   const [stageActionErrors, setStageActionErrors] = useState({});
+  const [scamOnly, setScamOnly] = useState(false);
 
   const loadPending = async () => {
     try {
@@ -204,10 +205,10 @@ export default function AdminListings() {
   return (
     <div className="min-h-screen bg-white">
       <Navbar />
-      <main className="mx-auto max-w-7xl px-6 pb-20 pt-32 lg:px-10">
+      <main id="main-content" className="mx-auto max-w-7xl px-6 pb-20 pt-32 lg:px-10">
         <header className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-2">
-            <p className="text-xs uppercase tracking-[0.2em] text-neutral-400">
+            <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">
               Admin workspace
             </p>
             <h1 className="font-serif text-4xl font-semibold text-neutral-900">
@@ -259,7 +260,7 @@ export default function AdminListings() {
               Try again
             </Button>
           </div>
-        ) : properties.length === 0 ? (
+        ) : (scamOnly ? properties.filter((p) => p.scamFlagged) : properties).length === 0 ? (
           <div className="rounded-2xl border border-dashed border-neutral-300 px-6 py-16 text-center">
             <h2 className="font-serif text-2xl font-semibold text-neutral-900">
               No pending listings
@@ -269,8 +270,22 @@ export default function AdminListings() {
             </p>
           </div>
         ) : (
+          <>
+          <div className="mb-4 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setScamOnly((v) => !v)}
+              className={`rounded-full border px-4 py-1.5 text-xs font-medium transition-colors ${
+                scamOnly
+                  ? 'border-amber-300 bg-amber-50 text-amber-800'
+                  : 'border-neutral-300 text-neutral-700 hover:bg-neutral-50'
+              }`}
+            >
+              {scamOnly ? 'Showing scam-flagged only' : 'Flagged by scam heuristics'}
+            </button>
+          </div>
           <ul className="space-y-6">
-            {properties.map((property) => {
+            {(scamOnly ? properties.filter((p) => p.scamFlagged) : properties).map((property) => {
               const photos = getPropertyDisplayPhotos(property);
               return (
                 <li
@@ -358,6 +373,18 @@ export default function AdminListings() {
                           No flagged words
                         </span>
                       )}
+                      {property.scamFlagged ? (
+                        <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800">
+                          Scam flagged
+                          {property.scamFlagReason
+                            ? `: ${property.scamFlagReason}`
+                            : ''}
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-600">
+                          Not scam-flagged
+                        </span>
+                      )}
                     </div>
                     {Array.isArray(property.completenessMissing) &&
                     property.completenessMissing.length > 0 ? (
@@ -383,7 +410,7 @@ export default function AdminListings() {
                       type="button"
                       onClick={() => setPendingApproval(property)}
                       disabled={approvingId !== ''}
-                      className="h-10 gap-2 rounded-full bg-neutral-900 px-5 hover:bg-neutral-800"
+                      className="h-10 gap-2 rounded-full bg-sky-600 px-5 hover:bg-sky-700"
                     >
                       <Check size={16} aria-hidden="true" />
                       {approvingId === property.id
@@ -404,7 +431,7 @@ export default function AdminListings() {
                       />
                     ))
                   ) : (
-                    <div className="col-span-2 flex aspect-4/3 w-full items-center justify-center rounded-xl bg-neutral-100 text-sm text-neutral-400">
+                    <div className="col-span-2 flex aspect-4/3 w-full items-center justify-center rounded-xl bg-neutral-100 text-sm text-neutral-500">
                       No listing photos
                     </div>
                   )}
@@ -413,11 +440,12 @@ export default function AdminListings() {
               );
             })}
           </ul>
+          </>
         )}
 
         <section className="mt-16" aria-labelledby="live-listings-heading">
           <header className="mb-6 space-y-2">
-            <p className="text-xs uppercase tracking-[0.2em] text-neutral-400">
+            <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">
               Live pipeline
             </p>
             <h2
@@ -476,7 +504,7 @@ export default function AdminListings() {
                           className="h-full w-full object-cover"
                         />
                       ) : (
-                        <div className="flex h-full items-center justify-center text-sm text-neutral-400">
+                        <div className="flex h-full items-center justify-center text-sm text-neutral-500">
                           No listing photos
                         </div>
                       )}
@@ -512,7 +540,7 @@ export default function AdminListings() {
                               disabled={Boolean(stageChangeLoading)}
                               className={`inline-flex h-9 items-center justify-center rounded-full px-4 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
                                 action === 'Move to Under Offer'
-                                  ? 'bg-neutral-900 text-white hover:bg-neutral-800'
+                                  ? 'bg-sky-600 text-white hover:bg-sky-700'
                                   : 'border border-neutral-300 text-neutral-800 hover:bg-neutral-50'
                               }`}
                             >
@@ -603,7 +631,7 @@ export default function AdminListings() {
                   type="button"
                   onClick={handleApprove}
                   disabled={Boolean(approvingId)}
-                  className="h-11 gap-2 rounded-full bg-neutral-900 px-6 hover:bg-neutral-800"
+                  className="h-11 gap-2 rounded-full bg-sky-600 px-6 hover:bg-sky-700"
                 >
                   {approvingId ? (
                     <RefreshCw
@@ -638,7 +666,7 @@ export default function AdminListings() {
             className="w-full max-w-md overflow-hidden rounded-3xl border border-white/70 bg-white shadow-2xl shadow-black/20"
           >
             <div className="px-6 pt-6 sm:px-8">
-              <p className="text-xs font-medium uppercase tracking-[0.18em] text-neutral-400">
+              <p className="text-xs font-medium uppercase tracking-[0.18em] text-neutral-500">
                 Confirm stage change
               </p>
               <h2
@@ -669,7 +697,7 @@ export default function AdminListings() {
                 type="button"
                 onClick={handleStageChange}
                 disabled={stageChangeLoading}
-                className="h-11 gap-2 rounded-full bg-neutral-900 px-6 hover:bg-neutral-800"
+                className="h-11 gap-2 rounded-full bg-sky-600 px-6 hover:bg-sky-700"
               >
                 {stageChangeLoading ? (
                   <RefreshCw

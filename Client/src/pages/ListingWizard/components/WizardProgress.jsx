@@ -18,7 +18,7 @@ export default function WizardProgress({ currentStep }) {
         aria-label={`Step ${step} of 7`}
       >
         <div
-          className="h-full rounded-full bg-neutral-900 transition-[width]"
+          className="h-full rounded-full bg-sky-600 transition-[width]"
           style={{ width: `${(step / 7) * 100}%` }}
         />
       </div>

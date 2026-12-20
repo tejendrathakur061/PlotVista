@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { MAX_PROPERTY_PHOTOS } from '../models/Property.js';
+import { MEDIA_LIMITS } from '../config/mediaLimits.js';
 import { createPropertyPhotoVariants } from '../services/propertyPhotoSharp.js';
 import {
   destroyPropertyPhotoAssets,
@@ -16,8 +17,12 @@ const getPhotoPublicIds = (photo) => [
   ].filter(Boolean)),
 ];
 
+const categoryOf = (photo) =>
+  photo?.category === 'floorplan' ? 'floorplan' : 'photo';
+
 const toPublicPhoto = (photo) => ({
   id: photo._id?.toString(),
+  category: categoryOf(photo),
   url: photo.url,
   thumbnailUrl: photo.thumbnailUrl,
   cardUrl: photo.cardUrl,
@@ -34,9 +39,23 @@ const ensureCover = (photos) => {
   if (photos.length === 0 || photos.some((photo) => photo.isCover)) {
     return false;
   }
-  photos[0].isCover = true;
+  const firstPhoto = photos.find(
+    (photo) => categoryOf(photo) === 'photo',
+  );
+  if (!firstPhoto) return false;
+  firstPhoto.isCover = true;
   return true;
 };
+
+const CATEGORY_ORDER = { photo: 0, floorplan: 1 };
+const sortPropertyPhotos = (photos) =>
+  [...photos].sort((a, b) => {
+    const categoryComparison =
+      (CATEGORY_ORDER[categoryOf(a)] ?? 9) -
+      (CATEGORY_ORDER[categoryOf(b)] ?? 9);
+    if (categoryComparison !== 0) return categoryComparison;
+    return (a?.sortOrder ?? 0) - (b?.sortOrder ?? 0);
+  });
 
 export const uploadMyPropertyPhoto = async (req, res) => {
   if (req.user.role !== 'seller') {
@@ -53,10 +72,31 @@ export const uploadMyPropertyPhoto = async (req, res) => {
   }
 
   const property = req.property;
-  if (property.photos.length >= MAX_PROPERTY_PHOTOS) {
+  const requestedCategory = req.body?.category;
+  const category =
+    requestedCategory === undefined || requestedCategory === null || requestedCategory === ''
+      ? 'photo'
+      : requestedCategory;
+  if (category !== 'photo' && category !== 'floorplan') {
     return res.status(400).json({
       success: false,
-      message: `A listing can have at most ${MAX_PROPERTY_PHOTOS} photos.`,
+      message: 'Category must be either photo or floorplan.',
+    });
+  }
+  const maxCount =
+    category === 'floorplan'
+      ? MEDIA_LIMITS.floorPlanMaxCount
+      : MAX_PROPERTY_PHOTOS;
+  const currentCount = property.photos.filter(
+    (photo) => categoryOf(photo) === category,
+  ).length;
+  if (currentCount >= maxCount) {
+    return res.status(400).json({
+      success: false,
+      message:
+        category === 'floorplan'
+          ? `A listing can have at most ${MEDIA_LIMITS.floorPlanMaxCount} floor plans.`
+          : `A listing can have at most ${MAX_PROPERTY_PHOTOS} photos.`,
     });
   }
 
@@ -94,6 +134,7 @@ export const uploadMyPropertyPhoto = async (req, res) => {
   const publicIds = Object.values(uploaded).map((variant) => variant.publicId);
   const photo = {
     _id: new mongoose.Types.ObjectId(),
+    category,
     url: uploaded.full.url,
     thumbnailUrl: uploaded.thumbnail.url,
     cardUrl: uploaded.card.url,
@@ -101,12 +142,13 @@ export const uploadMyPropertyPhoto = async (req, res) => {
     publicId: uploaded.full.publicId,
     publicIds,
     caption: '',
-    sortOrder: property.photos.length,
+    sortOrder: currentCount,
     isCover: false,
   };
   const originalPhotos = [...property.photos];
   const originalCovers = property.photos.map((item) => item.isCover);
   property.photos.push(photo);
+  property.photos = sortPropertyPhotos(property.photos);
   const autoCoverSet = ensureCover(property.photos);
 
   try {
@@ -165,8 +207,11 @@ export const deleteMyPropertyPhoto = async (req, res) => {
   const originalCovers = property.photos.map((photo) => photo.isCover);
   const originalOrder = property.photos.map((photo) => photo.sortOrder);
   const [photo] = property.photos.splice(photoIndex, 1);
-  property.photos.forEach((item, index) => {
-    item.sortOrder = index;
+  const counters = { photo: 0, floorplan: 0 };
+  property.photos = sortPropertyPhotos(property.photos);
+  property.photos.forEach((item) => {
+    const category = categoryOf(item);
+    item.sortOrder = counters[category]++;
   });
   const autoCoverSet = ensureCover(property.photos);
 
@@ -210,31 +255,69 @@ export const reorderMyPropertyPhotos = async (req, res) => {
     });
   }
 
-  const { orderedIds } = req.body || {};
+  const { orderedIds, category: requestedCategory } = req.body || {};
   const photos = req.property.photos;
-  const photoIds = photos.map((photo) => photo._id?.toString());
+  if (requestedCategory !== undefined && requestedCategory !== null && requestedCategory !== '' &&
+      requestedCategory !== 'photo' && requestedCategory !== 'floorplan') {
+    return res.status(400).json({
+      success: false,
+      message: 'Category must be either photo or floorplan.',
+    });
+  }
+
+  const orderedEntries = Array.isArray(orderedIds)
+    ? orderedIds.map((id) => photos.find((photo) => photo._id?.toString() === id))
+    : [];
   if (
     !Array.isArray(orderedIds) ||
-    orderedIds.length !== photoIds.length ||
-    new Set(orderedIds).size !== photoIds.length ||
-    orderedIds.some((id) => !photoIds.includes(id))
+    orderedEntries.some((photo) => !photo) ||
+    new Set(orderedIds).size !== orderedIds.length
   ) {
     return res.status(400).json({
       success: false,
-      message: 'orderedIds must contain each listing photo ID exactly once.',
+      message: 'orderedIds must contain valid listing media IDs.',
+    });
+  }
+
+  const inferredCategories = new Set(orderedEntries.map((photo) => categoryOf(photo)));
+  if (inferredCategories.size !== 1) {
+    return res.status(400).json({
+      success: false,
+      message: 'orderedIds must contain media from a single category.',
+    });
+  }
+  const targetCategory =
+    requestedCategory || [...inferredCategories][0];
+  if (requestedCategory && requestedCategory !== [...inferredCategories][0]) {
+    return res.status(400).json({
+      success: false,
+      message: 'orderedIds do not match the requested category.',
+    });
+  }
+
+  const targetPhotos = photos.filter(
+    (photo) => categoryOf(photo) === targetCategory,
+  );
+  const targetIds = targetPhotos.map((photo) => photo._id?.toString());
+  if (
+    orderedIds.length !== targetIds.length ||
+    !targetIds.every((id) => orderedIds.includes(id))
+  ) {
+    return res.status(400).json({
+      success: false,
+      message:
+        'orderedIds must contain each listing media ID for the selected category exactly once.',
     });
   }
 
   const originalPhotos = [...photos];
   const originalOrder = photos.map((photo) => photo.sortOrder);
   const originalCovers = photos.map((photo) => photo.isCover);
-  const reorderedPhotos = orderedIds.map((id) =>
-    photos.find((photo) => photo._id.toString() === id),
-  );
-  reorderedPhotos.forEach((photo, index) => {
+
+  orderedEntries.forEach((photo, index) => {
     photo.sortOrder = index;
   });
-  req.property.photos = reorderedPhotos;
+  req.property.photos = sortPropertyPhotos(req.property.photos);
   const autoCoverSet = ensureCover(req.property.photos);
 
   try {
@@ -294,6 +377,16 @@ export const updateMyPropertyPhoto = async (req, res) => {
     return res.status(400).json({
       success: false,
       message: 'Photo caption must be a string.',
+    });
+  }
+  if (
+    Object.hasOwn(body, 'caption') &&
+    typeof body.caption === 'string' &&
+    body.caption.length > 300
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: 'Photo caption must be 300 characters or fewer.',
     });
   }
   if (Object.hasOwn(body, 'isCover') && typeof body.isCover !== 'boolean') {

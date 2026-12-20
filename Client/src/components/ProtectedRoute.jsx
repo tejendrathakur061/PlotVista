@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Navigate, Outlet } from 'react-router';
 import { Button } from '@/components/ui/button';
 import api from '@/lib/api';
+import Seo from '@/components/shared/Seo';
 
 export default function ProtectedRoute() {
   const [status, setStatus] = useState('checking');
@@ -35,7 +36,7 @@ export default function ProtectedRoute() {
 
   if (status === 'checking') {
     return (
-      <main className="flex min-h-screen items-center justify-center">
+      <main id="main-content" className="flex min-h-screen items-center justify-center">
         <p role="status">Checking your session...</p>
       </main>
     );
@@ -47,7 +48,7 @@ export default function ProtectedRoute() {
 
   if (status === 'error') {
     return (
-      <main className="flex min-h-screen items-center justify-center px-6">
+      <main id="main-content" className="flex min-h-screen items-center justify-center px-6">
         <div className="space-y-4 text-center">
           <p role="alert">
             Could not verify your session. Check that the backend is running
@@ -67,5 +68,14 @@ export default function ProtectedRoute() {
     );
   }
 
-  return <Outlet context={{ user, setUser }} />;
+  return (
+    <>
+      <Seo
+        title="Private area — PropVista"
+        description="Private area."
+        robots="noindex, nofollow"
+      />
+      <Outlet context={{ user, setUser }} />
+    </>
+  );
 }

@@ -1,0 +1,1 @@
+export { useComparison } from '@/components/shared/ComparisonProvider';

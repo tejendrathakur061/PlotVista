@@ -73,7 +73,7 @@ export default function ForgotPassword() {
 
           <Button
             type="submit"
-            className="h-11 w-full bg-neutral-900 hover:bg-neutral-800"
+            className="h-11 w-full bg-sky-600 hover:bg-sky-700"
             disabled={loading || Boolean(sentMessage)}
           >
             {loading ? 'Sending...' : 'Send reset link'}

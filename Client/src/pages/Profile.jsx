@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, LogOut, Monitor, Save } from 'lucide-react';
+import { Camera, Copy, Download, LogOut, Monitor, Save, Shield } from 'lucide-react';
 import { useNavigate, useOutletContext } from 'react-router';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import SellerVerificationSection from '@/components/profile/SellerVerificationSection';
 import { useToast } from '@/components/shared/useToast';
+import { useFeatureFlag } from '@/components/FeatureFlagsProvider';
 import api from '@/lib/api';
 
 const MAX_AVATAR_SIZE = 5 * 1024 * 1024;
@@ -32,12 +33,21 @@ const hasProfileChanges = (form, user) => {
   const preferences = user.preferences || {};
   const optionalNumber = (value) =>
     value === '' || value == null ? null : Number(value);
+  const arrayEqual = (a, b) =>
+    JSON.stringify([...(a || [])].sort()) === JSON.stringify([...(b || [])].sort());
 
   return (
     form.location.trim() !== (preferences.location || '') ||
+    (form.listingMode || '') !== (preferences.listingMode || '') ||
     optionalNumber(form.minPrice) !== (preferences.minPrice ?? null) ||
     optionalNumber(form.maxPrice) !== (preferences.maxPrice ?? null) ||
-    optionalNumber(form.minBeds) !== (preferences.minBeds ?? null)
+    optionalNumber(form.minBeds) !== (preferences.minBeds ?? null) ||
+    optionalNumber(form.minBaths) !== (preferences.minBaths ?? null) ||
+    optionalNumber(form.minArea) !== (preferences.minArea ?? null) ||
+    optionalNumber(form.maxArea) !== (preferences.maxArea ?? null) ||
+    !arrayEqual(form.propertyTypes, preferences.propertyTypes) ||
+    !arrayEqual(form.furnishing, preferences.furnishing) ||
+    !arrayEqual(form.amenities, preferences.amenities)
   );
 };
 
@@ -45,13 +55,33 @@ export default function Profile() {
   const { user, setUser } = useOutletContext();
   const navigate = useNavigate();
   const { showToast, dismissToast } = useToast();
+  const googleEnabled = useFeatureFlag('enable_google_oauth');
+  const twoFactorEnabledFlag = useFeatureFlag('enable_2fa');
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('google_linked') === '1') {
+      showToast({
+        type: 'success',
+        title: 'Google account linked',
+        description: 'Your Google account is now linked.',
+      });
+    }
+  }, [showToast]);
   const [form, setForm] = useState({
     name: user.name || '',
     userName: user.userName || '',
     location: user.preferences?.location || '',
+    listingMode: user.preferences?.listingMode || '',
     minPrice: user.preferences?.minPrice ?? '',
     maxPrice: user.preferences?.maxPrice ?? '',
     minBeds: user.preferences?.minBeds ?? '',
+    minBaths: user.preferences?.minBaths ?? '',
+    minArea: user.preferences?.minArea ?? '',
+    maxArea: user.preferences?.maxArea ?? '',
+    propertyTypes: user.preferences?.propertyTypes || [],
+    furnishing: user.preferences?.furnishing || [],
+    amenities: user.preferences?.amenities || [],
   });
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -65,6 +95,16 @@ export default function Profile() {
   const [sessions, setSessions] = useState([]);
   const [sessionsLoading, setSessionsLoading] = useState(true);
   const [sessionsError, setSessionsError] = useState('');
+  const [blockedUsers, setBlockedUsers] = useState([]);
+  const [blocksLoading, setBlocksLoading] = useState(true);
+  const [twoFactorSetup, setTwoFactorSetup] = useState(null);
+  const [twoFactorCode, setTwoFactorCode] = useState('');
+  const [twoFactorLoading, setTwoFactorLoading] = useState(false);
+  const [twoFactorVerifying, setTwoFactorVerifying] = useState(false);
+  const [disableTwoFactorOpen, setDisableTwoFactorOpen] = useState(false);
+  const [disablePassword, setDisablePassword] = useState('');
+  const [disableCode, setDisableCode] = useState('');
+  const [disableLoading, setDisableLoading] = useState(false);
   const [sessionAction, setSessionAction] = useState('');
   const cropViewportRef = useRef(null);
   const dragStartRef = useRef(null);
@@ -120,6 +160,23 @@ export default function Profile() {
   }, []);
 
   useEffect(() => {
+    let active = true;
+    api
+      .get('/blocks/me')
+      .then(({ data }) => {
+        if (!active) return;
+        setBlockedUsers(Array.isArray(data.blocks) ? data.blocks : []);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setBlocksLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
     if (!window.location.hash) return;
     const id = window.location.hash.slice(1);
     const timer = setTimeout(() => {
@@ -148,9 +205,16 @@ export default function Profile() {
     if (user.role === 'buyer') {
       profile.preferences = {
         location: form.location,
+        listingMode: form.listingMode,
         minPrice: form.minPrice === '' ? null : Number(form.minPrice),
         maxPrice: form.maxPrice === '' ? null : Number(form.maxPrice),
         minBeds: form.minBeds === '' ? null : Number(form.minBeds),
+        minBaths: form.minBaths === '' ? null : Number(form.minBaths),
+        minArea: form.minArea === '' ? null : Number(form.minArea),
+        maxArea: form.maxArea === '' ? null : Number(form.maxArea),
+        propertyTypes: form.propertyTypes,
+        furnishing: form.furnishing,
+        amenities: form.amenities,
       };
     }
 
@@ -434,6 +498,144 @@ export default function Profile() {
     }
   };
 
+  const handleUnblock = async (userId) => {
+    try {
+      await api.delete(`/blocks/${userId}`);
+      setBlockedUsers((current) =>
+        current.filter((block) => {
+          const id =
+            block.blockedUserId?._id || block.blockedUserId || block.blockedUserId;
+          return String(id) !== String(userId);
+        }),
+      );
+      showToast({
+        type: 'success',
+        title: 'Unblocked',
+        description: 'Their listings will appear in your search again.',
+      });
+    } catch (requestError) {
+      showToast({
+        type: 'error',
+        title: 'Could not unblock',
+        description:
+          requestError.response?.data?.message ||
+          requestError.message ||
+          'Unable to unblock this user.',
+      });
+    }
+  };
+
+  const handleEnableTwoFactor = async () => {
+    setTwoFactorLoading(true);
+    dismissToast();
+    try {
+      const { data } = await api.post('/auth/2fa/setup');
+      setTwoFactorSetup(data);
+      setTwoFactorCode('');
+    } catch (requestError) {
+      showToast({
+        type: 'error',
+        title: 'Could not start 2FA setup',
+        description:
+          requestError.response?.data?.message ||
+          requestError.message ||
+          'Unable to set up two-factor authentication.',
+      });
+    } finally {
+      setTwoFactorLoading(false);
+    }
+  };
+
+  const handleVerifyTwoFactor = async (event) => {
+    event.preventDefault();
+    if (!twoFactorSetup || !/^\d{6}$/.test(twoFactorCode.trim())) return;
+    setTwoFactorVerifying(true);
+    dismissToast();
+    try {
+      await api.post('/auth/2fa/verify', { code: twoFactorCode.trim() });
+      setUser((currentUser) => ({
+        ...currentUser,
+        twoFactorEnabled: true,
+        recoveryCodesRemaining: twoFactorSetup.recoveryCodes?.length || 8,
+      }));
+      showToast({
+        type: 'success',
+        title: 'Two-factor authentication enabled',
+        description: 'Save your recovery codes now.',
+      });
+    } catch (requestError) {
+      showToast({
+        type: 'error',
+        title: 'Could not verify code',
+        description:
+          requestError.response?.data?.message ||
+          requestError.message ||
+          'Unable to verify your 2FA code.',
+      });
+    } finally {
+      setTwoFactorVerifying(false);
+    }
+  };
+
+  const handleCopyText = async (text, title) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast({ type: 'success', title, description: 'Copied to clipboard.' });
+    } catch {
+      showToast({ type: 'error', title: 'Could not copy', description: 'Copy failed.' });
+    }
+  };
+
+  const handleDownloadRecoveryCodes = () => {
+    if (!twoFactorSetup?.recoveryCodes?.length) return;
+    const content = twoFactorSetup.recoveryCodes.join('\n');
+    const blob = new Blob([content], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'plotvista-recovery-codes.txt';
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleDisableTwoFactor = async (event) => {
+    event.preventDefault();
+    if (!disablePassword || !/^\d{6}$/.test(disableCode.trim())) return;
+    setDisableLoading(true);
+    dismissToast();
+    try {
+      await api.post('/auth/2fa/disable', {
+        password: disablePassword,
+        code: disableCode.trim(),
+      });
+      setUser((currentUser) => ({
+        ...currentUser,
+        twoFactorEnabled: false,
+        recoveryCodesRemaining: 0,
+      }));
+      setDisableTwoFactorOpen(false);
+      setDisablePassword('');
+      setDisableCode('');
+      setTwoFactorSetup(null);
+      showToast({
+        type: 'success',
+        title: 'Two-factor authentication disabled',
+        description: 'Your account no longer requires a 2FA code.',
+      });
+    } catch (requestError) {
+      showToast({
+        type: 'error',
+        title: 'Could not disable 2FA',
+        description:
+          requestError.response?.data?.message ||
+          requestError.message ||
+          'Unable to disable two-factor authentication.',
+      });
+    } finally {
+      setDisableLoading(false);
+    }
+  };
+
   const initials =
     user.name
       ?.trim()
@@ -447,9 +649,9 @@ export default function Profile() {
   return (
     <div className="min-h-screen bg-white">
       <Navbar />
-      <main className="mx-auto max-w-5xl px-6 pb-20 pt-32 lg:px-10">
+      <main id="main-content" className="mx-auto max-w-5xl px-6 pb-20 pt-32 lg:px-10">
         <div className="mb-10 space-y-2">
-          <p className="text-xs uppercase tracking-[0.2em] text-neutral-400">
+          <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">
             Account
           </p>
           <h1 className="font-serif text-4xl font-semibold text-neutral-900">
@@ -553,7 +755,7 @@ export default function Profile() {
                 <Label htmlFor="profile-role">Account type</Label>
                 <Input
                   id="profile-role"
-                  value={user.role === 'buyer' ? 'Buyer' : 'Seller'}
+                  value={user.role === 'buyer' ? 'Buyer' : user.role === 'seller' ? 'Seller' : 'Admin'}
                   readOnly
                   className="h-11 bg-neutral-50 capitalize text-neutral-500"
                 />
@@ -584,6 +786,20 @@ export default function Profile() {
                     placeholder="City, neighborhood, or ZIP"
                     className="h-11 bg-white"
                   />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="listing-mode">Listing type</Label>
+                  <select
+                    id="listing-mode"
+                    name="listingMode"
+                    value={form.listingMode}
+                    onChange={updateForm}
+                    className="h-11 w-full rounded-md border border-neutral-200 bg-white px-3 text-sm"
+                  >
+                    <option value="">Any</option>
+                    <option value="sale">Buy</option>
+                    <option value="rent">Rent</option>
+                  </select>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="minimum-budget">Minimum budget ($)</Label>
@@ -625,6 +841,115 @@ export default function Profile() {
                     className="h-11 bg-white"
                   />
                 </div>
+                <div className="space-y-2">
+                  <Label htmlFor="minimum-bathrooms">Minimum bathrooms</Label>
+                  <Input
+                    id="minimum-bathrooms"
+                    name="minBaths"
+                    type="number"
+                    min="0"
+                    max="20"
+                    step="1"
+                    value={form.minBaths}
+                    onChange={updateForm}
+                    className="h-11 bg-white"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="minimum-area">Minimum area (sq ft)</Label>
+                  <Input
+                    id="minimum-area"
+                    name="minArea"
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={form.minArea}
+                    onChange={updateForm}
+                    className="h-11 bg-white"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="maximum-area">Maximum area (sq ft)</Label>
+                  <Input
+                    id="maximum-area"
+                    name="maxArea"
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={form.maxArea}
+                    onChange={updateForm}
+                    className="h-11 bg-white"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Property types</Label>
+                <div className="flex flex-wrap gap-2">
+                  {['apartment', 'villa', 'house', 'penthouse', 'plot', 'commercial'].map((type) => (
+                    <label key={type} className="inline-flex items-center gap-2 rounded-full border border-neutral-200 px-3 py-1.5 text-sm capitalize">
+                      <input
+                        type="checkbox"
+                        checked={form.propertyTypes.includes(type)}
+                        onChange={(e) => {
+                          setForm((current) => ({
+                            ...current,
+                            propertyTypes: e.target.checked
+                              ? [...current.propertyTypes, type]
+                              : current.propertyTypes.filter((t) => t !== type),
+                          }));
+                        }}
+                      />
+                      {type}
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Furnishing</Label>
+                <div className="flex flex-wrap gap-2">
+                  {['furnished', 'semi-furnished', 'unfurnished'].map((f) => (
+                    <label key={f} className="inline-flex items-center gap-2 rounded-full border border-neutral-200 px-3 py-1.5 text-sm capitalize">
+                      <input
+                        type="checkbox"
+                        checked={form.furnishing.includes(f)}
+                        onChange={(e) => {
+                          setForm((current) => ({
+                            ...current,
+                            furnishing: e.target.checked
+                              ? [...current.furnishing, f]
+                              : current.furnishing.filter((x) => x !== f),
+                          }));
+                        }}
+                      />
+                      {f}
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Amenities</Label>
+                <div className="flex flex-wrap gap-2">
+                  {['pool', 'gym', 'parking', 'security', 'elevator', 'balcony', 'garden', 'power-backup', 'water-supply', 'cctv'].map((a) => (
+                    <label key={a} className="inline-flex items-center gap-2 rounded-full border border-neutral-200 px-3 py-1.5 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={form.amenities.includes(a)}
+                        onChange={(e) => {
+                          setForm((current) => ({
+                            ...current,
+                            amenities: e.target.checked
+                              ? [...current.amenities, a]
+                              : current.amenities.filter((x) => x !== a),
+                          }));
+                        }}
+                      />
+                      {a}
+                    </label>
+                  ))}
+                </div>
               </div>
             </section>
           )}
@@ -633,7 +958,7 @@ export default function Profile() {
             <Button
               type="submit"
               disabled={saving || !hasProfileChanges(form, user)}
-              className="h-11 gap-2 rounded-full bg-neutral-900 px-6 hover:bg-neutral-800"
+              className="h-11 gap-2 rounded-full bg-sky-600 px-6 hover:bg-sky-700"
             >
               <Save size={16} aria-hidden="true" />
               {saving ? 'Saving changes...' : 'Save changes'}
@@ -646,6 +971,183 @@ export default function Profile() {
             <SellerVerificationSection />
           </div>
         )}
+
+        <section className="mt-8 space-y-6 rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              <h2 className="font-serif text-2xl font-semibold text-neutral-900">
+                Account security
+              </h2>
+              <p className="text-sm text-neutral-500">
+                Manage Google sign-in and two-factor authentication.
+              </p>
+            </div>
+            {(user.authProvider === 'google' || user.authProvider === 'both') && (
+              <span className="inline-flex rounded-full bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-700">
+                Signed in with Google
+              </span>
+            )}
+          </div>
+
+          {user.authProvider === 'password' && googleEnabled && (
+            <div>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  window.location.href = `/api/auth/google/start?link=1&returnTo=${encodeURIComponent(
+                    '/profile',
+                  )}`;
+                }}
+                className="h-11"
+              >
+                Link Google account
+              </Button>
+            </div>
+          )}
+
+          {twoFactorEnabledFlag && (
+          <>
+          <div className="space-y-1">
+            <h2 className="font-serif text-2xl font-semibold text-neutral-900">
+              Two-factor authentication
+            </h2>
+            <p className="text-sm text-neutral-500">
+              Add a second step when you sign in.
+            </p>
+          </div>
+
+          {!user.twoFactorEnabled ? (
+            <div className="space-y-4">
+              {!twoFactorSetup ? (
+                <Button
+                  type="button"
+                  onClick={handleEnableTwoFactor}
+                  disabled={twoFactorLoading}
+                  className="h-11 bg-sky-600 hover:bg-sky-700"
+                >
+                  <Shield size={16} className="mr-2" aria-hidden="true" />
+                  {twoFactorLoading ? 'Starting setup...' : 'Enable two-factor authentication'}
+                </Button>
+              ) : (
+                <div className="space-y-6">
+                  <div className="flex justify-center rounded-2xl bg-white p-4">
+                    <img
+                      src={twoFactorSetup.qrDataUrl}
+                      alt="Two-factor QR code"
+                      className="h-48 w-48"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Secret key</Label>
+                    <div className="flex gap-2">
+                      <Input
+                        readOnly
+                        value={twoFactorSetup.secret}
+                        className="h-11 bg-neutral-50 font-mono text-sm"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() =>
+                          handleCopyText(twoFactorSetup.secret, 'Secret copied')
+                        }
+                      >
+                        <Copy size={16} aria-hidden="true" />
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <p className="text-sm font-medium text-neutral-900">
+                      Recovery codes
+                    </p>
+                    <p className="text-sm text-amber-700">
+                      Save these codes now. You won't see them again.
+                    </p>
+                    <div className="grid gap-2 rounded-2xl border border-neutral-200 bg-neutral-50 p-4 font-mono text-sm sm:grid-cols-2">
+                      {twoFactorSetup.recoveryCodes.map((code) => (
+                        <div key={code}>{code}</div>
+                      ))}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() =>
+                          handleCopyText(
+                            twoFactorSetup.recoveryCodes.join('\n'),
+                            'Recovery codes copied',
+                          )
+                        }
+                      >
+                        <Copy size={16} className="mr-2" aria-hidden="true" />
+                        Copy all
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={handleDownloadRecoveryCodes}
+                      >
+                        <Download size={16} className="mr-2" aria-hidden="true" />
+                        Download
+                      </Button>
+                    </div>
+                  </div>
+
+                  <form onSubmit={handleVerifyTwoFactor} className="space-y-3">
+                    <div className="space-y-2">
+                      <Label htmlFor="two-factor-verify-code">
+                        Enter a code from your app
+                      </Label>
+                      <Input
+                        id="two-factor-verify-code"
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        value={twoFactorCode}
+                        onChange={(event) => setTwoFactorCode(event.target.value)}
+                        className="h-11 bg-white text-center font-mono tracking-[0.3em]"
+                        placeholder="123456"
+                      />
+                    </div>
+                    <Button
+                      type="submit"
+                      disabled={
+                        twoFactorVerifying || !/^\d{6}$/.test(twoFactorCode.trim())
+                      }
+                      className="h-11 bg-sky-600 hover:bg-sky-700"
+                    >
+                      {twoFactorVerifying ? 'Verifying...' : 'Verify and enable'}
+                    </Button>
+                  </form>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <p className="text-sm text-neutral-700">
+                Two-factor authentication is enabled.{' '}
+                {typeof user.recoveryCodesRemaining === 'number' && (
+                  <span>
+                    {user.recoveryCodesRemaining} of 8 recovery codes remaining.
+                  </span>
+                )}
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setDisableTwoFactorOpen(true)}
+                className="h-11"
+              >
+                Disable two-factor authentication
+              </Button>
+            </div>
+          )}
+          </>
+          )}
+        </section>
 
         <section className="mt-8 space-y-6 rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -737,6 +1239,51 @@ export default function Profile() {
           )}
         </section>
 
+        <section className="mt-8 space-y-6 rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8">
+          <div className="space-y-1">
+            <h2 className="font-serif text-2xl font-semibold text-neutral-900">
+              Blocked users
+            </h2>
+            <p className="text-sm text-neutral-500">
+              {blocksLoading
+                ? 'Loading blocked users...'
+                : `${blockedUsers.length} blocked user${blockedUsers.length === 1 ? '' : 's'}.`}
+            </p>
+          </div>
+          {!blocksLoading && blockedUsers.length === 0 && (
+            <p className="text-sm text-neutral-500">No blocked users.</p>
+          )}
+          {!blocksLoading && blockedUsers.length > 0 && (
+            <ul className="divide-y divide-neutral-100 border-t border-neutral-100">
+              {blockedUsers.map((block) => {
+                const user = block.blockedUserId || {};
+                const id = user._id || user.id || block.blockedUserId;
+                const name = user.name || user.userName || 'User';
+                return (
+                  <li
+                    key={block._id || id}
+                    className="flex items-center justify-between gap-4 py-4"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-medium text-neutral-900">{name}</p>
+                      {user.email && (
+                        <p className="text-sm text-neutral-500">{user.email}</p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleUnblock(id)}
+                      className="inline-flex h-9 items-center rounded-full border border-neutral-300 px-4 text-sm font-medium text-neutral-800 transition-colors hover:bg-neutral-50"
+                    >
+                      Unblock
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
         {cropDialogOpen && cropImage && (
           <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
             <section
@@ -807,7 +1354,7 @@ export default function Profile() {
                   type="button"
                   disabled={uploading}
                   onClick={handleCropAndUpload}
-                  className="bg-neutral-900 hover:bg-neutral-800"
+                  className="bg-sky-600 hover:bg-sky-700"
                 >
                   {uploading ? 'Uploading...' : 'Crop and upload'}
                 </Button>
@@ -815,6 +1362,81 @@ export default function Profile() {
             </section>
           </div>
         )}
+      {disableTwoFactorOpen && (
+        <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="disable-2fa-title"
+            className="w-full max-w-md space-y-5 rounded-2xl border border-neutral-200 bg-white p-6 shadow-2xl"
+          >
+            <div className="space-y-1">
+              <h2
+                id="disable-2fa-title"
+                className="font-serif text-2xl font-semibold text-neutral-900"
+              >
+                Disable two-factor authentication
+              </h2>
+              <p className="text-sm text-neutral-500">
+                Enter your current password and a 2FA code.
+              </p>
+            </div>
+
+            <form onSubmit={handleDisableTwoFactor} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="disable-password">Current password</Label>
+                <Input
+                  id="disable-password"
+                  type="password"
+                  value={disablePassword}
+                  onChange={(event) => setDisablePassword(event.target.value)}
+                  className="h-11 bg-white"
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="disable-code">Authentication code</Label>
+                <Input
+                  id="disable-code"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={disableCode}
+                  onChange={(event) => setDisableCode(event.target.value)}
+                  className="h-11 bg-white text-center font-mono tracking-[0.3em]"
+                  placeholder="123456"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setDisableTwoFactorOpen(false);
+                    setDisablePassword('');
+                    setDisableCode('');
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={
+                    disableLoading ||
+                    !disablePassword ||
+                    !/^\d{6}$/.test(disableCode.trim())
+                  }
+                  className="bg-sky-600 hover:bg-sky-700"
+                >
+                  {disableLoading ? 'Disabling...' : 'Disable'}
+                </Button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+
       </main>
       <Footer />
     </div>

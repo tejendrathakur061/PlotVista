@@ -8,8 +8,16 @@ cloudinary.config({
 });
 
 export const isCloudinaryConfigured = () => {
-  const { cloud_name, api_key, api_secret } = cloudinary.config();
-  return Boolean(cloud_name && api_key && api_secret);
+  const config = cloudinary.config();
+  if (config.cloud_name && config.api_key && config.api_secret) return true;
+  if (config.cloud_name === '' || config.api_key === '' || config.api_secret === '') {
+    return false;
+  }
+  return Boolean(
+    process.env.CLOUDINARY_CLOUD_NAME &&
+      process.env.CLOUDINARY_API_KEY &&
+      process.env.CLOUDINARY_API_SECRET,
+  );
 };
 
 

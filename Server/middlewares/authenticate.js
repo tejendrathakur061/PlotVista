@@ -9,6 +9,33 @@ import { generateAuthToken } from '../utils/token.js';
 const SESSION_ACTIVITY_INTERVAL_MS = 5 * 60 * 1000;
 const DEFAULT_SESSION_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
 
+export const optionalAuthenticate = async (req, res, next) => {
+  const token = req.cookies?.[AUTH_COOKIE_NAME];
+  if (!token || !process.env.JWT_SECRET) {
+    return next();
+  }
+  let payload;
+  try {
+    payload = jwt.verify(token, process.env.JWT_SECRET);
+  } catch {
+    return next();
+  }
+  if (!payload || typeof payload !== 'object' || !payload.id) {
+    return next();
+  }
+  try {
+    const user = await User.findOne({
+      _id: payload.id,
+      isVerified: true,
+      deleted: { $ne: true },
+    }).select('_id role accountStatus statusExpiresAt');
+    if (user) req.user = user;
+  } catch {
+    // ignore; treat as anonymous
+  }
+  return next();
+};
+
 export const authenticate = async (req, res, next) => {
   const token = req.cookies?.[AUTH_COOKIE_NAME];
 
@@ -49,8 +76,8 @@ export const authenticate = async (req, res, next) => {
       _id: payload.id,
       isVerified: true,
       deleted: { $ne: true },
-    }).select(
-      'name userName userNameChangedAt email role isVerified avatarUrl avatarPublicId preferences',
+    }    ).select(
+      'name userName userNameChangedAt email role isVerified avatarUrl avatarPublicId preferences emailNotificationsEnabled accountStatus statusExpiresAt statusReason twoFactorEnabled twoFactorRecoveryCodes authProvider',
     );
   } catch (error) {
     console.error('Authentication lookup error:', error);

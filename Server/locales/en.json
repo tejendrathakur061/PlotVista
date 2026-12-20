@@ -1,0 +1,24 @@
+{
+  "error": {
+    "listing": {
+      "not_found": "Listing not found.",
+      "unable_to_load": "Unable to load this listing.",
+      "unable_to_search": "Unable to search listings."
+    },
+    "user": {
+      "not_found": "User not found."
+    },
+    "auth": {
+      "invalid_credentials": "Invalid credentials",
+      "unauthorized": "Unauthorized",
+      "forbidden": "Forbidden"
+    },
+    "validation": {
+      "failed": "Validation failed"
+    },
+    "server": {
+      "error": "Something went wrong"
+    },
+    "not_found": "Not found"
+  }
+}

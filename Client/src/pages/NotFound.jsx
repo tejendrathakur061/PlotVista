@@ -18,14 +18,14 @@ export default function NotFound() {
       </header>
 
       {/* Centered content */}
-      <main className="relative flex flex-1 items-center justify-center overflow-hidden px-6">
+      <main id="main-content" className="relative flex flex-1 items-center justify-center overflow-hidden px-6">
         {/* Subtle oversized background 404 */}
         <span className="pointer-events-none absolute select-none font-serif text-[28rem] font-semibold leading-none text-neutral-200/60">
           404
         </span>
 
         <div className="relative z-10 max-w-md text-center">
-          <p className="text-xs uppercase tracking-[0.3em] text-neutral-400">
+          <p className="text-xs uppercase tracking-[0.3em] text-neutral-500">
             Page not found
           </p>
 
@@ -42,7 +42,7 @@ export default function NotFound() {
 
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link to="/">
-              <Button className="h-11 gap-2 rounded-full bg-neutral-900 px-6 hover:bg-neutral-800">
+              <Button className="h-11 gap-2 rounded-full bg-sky-600 px-6 hover:bg-sky-700">
                 <ArrowLeft size={16} />
                 Back to home
               </Button>
@@ -60,7 +60,7 @@ export default function NotFound() {
       </main>
 
       {/* Footer caption */}
-      <footer className="px-6 py-6 text-center text-xs text-neutral-400">
+      <footer className="px-6 py-6 text-center text-xs text-neutral-500">
         © {new Date().getFullYear()} PlotVista. All rights reserved.
       </footer>
     </div>

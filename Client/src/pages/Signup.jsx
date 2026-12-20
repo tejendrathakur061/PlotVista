@@ -6,11 +6,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AuthLayout from '@/components/layout/AuthLayout';
+import Seo from '@/components/shared/Seo';
 import { useToast } from '@/components/shared/useToast';
+import { useFeatureFlag } from '@/components/FeatureFlagsProvider';
 import api from '@/lib/api';
 
 export default function Signup() {
   const { showToast, dismissToast } = useToast();
+  const googleEnabled = useFeatureFlag('enable_google_oauth');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState('');
@@ -55,7 +58,9 @@ export default function Signup() {
   };
 
   return (
-    <AuthLayout
+    <>
+      <Seo title="Sign up — PropVista" description="Create your PropVista account." />
+      <AuthLayout
       image={authImage}
       headline="Step into a world of curated elegance."
       caption="Join thousands discovering their next chapter."
@@ -174,12 +179,37 @@ export default function Signup() {
 
           <Button
             type="submit"
-            className="h-11 w-full bg-neutral-900 hover:bg-neutral-800"
+            className="h-11 w-full bg-sky-600 hover:bg-sky-700"
             disabled={loading || Boolean(success)}
           >
             {loading ? 'Creating account...' : 'Create account'}
           </Button>
         </form>
+
+        {googleEnabled && (
+        <div className="space-y-4">
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t border-neutral-200" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-white px-2 text-neutral-500">
+                or continue with email
+              </span>
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 w-full bg-white"
+            onClick={() => {
+              window.location.href = '/api/auth/google/start';
+            }}
+          >
+            Sign up with Google
+          </Button>
+        </div>
+        )}
 
         {modalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
@@ -204,7 +234,7 @@ export default function Signup() {
 
               <Button
                 type="button"
-                className="h-11 w-full bg-neutral-900 hover:bg-neutral-800"
+                className="h-11 w-full bg-sky-600 hover:bg-sky-700"
                 onClick={() => setModalOpen(false)}
               >
                 Done
@@ -225,5 +255,6 @@ export default function Signup() {
         </p>
       </div>
     </AuthLayout>
+    </>
   );
 }

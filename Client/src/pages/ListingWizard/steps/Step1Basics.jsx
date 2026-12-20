@@ -55,7 +55,7 @@ export default function Step1Basics({
           disabled={disabled}
           onChange={(event) => onChange('description', event.target.value)}
           placeholder="Share what makes this property special."
-          className="w-full resize-y rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-700 focus:ring-2 focus:ring-neutral-200 disabled:cursor-not-allowed disabled:bg-neutral-100"
+          className="w-full resize-y rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-500 focus:border-neutral-700 focus:ring-2 focus:ring-neutral-200 disabled:cursor-not-allowed disabled:bg-neutral-100"
         />
       </div>
 
@@ -90,7 +90,7 @@ export default function Step1Basics({
               key={mode.value}
               className={`flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-sm transition ${
                 formState.listingMode === mode.value
-                  ? 'border-neutral-900 bg-neutral-50'
+                  ? 'border-sky-600 bg-sky-50'
                   : 'border-neutral-300 bg-white'
               } ${disabled ? 'cursor-not-allowed opacity-60' : ''}`}
             >

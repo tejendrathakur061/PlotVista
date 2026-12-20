@@ -21,7 +21,7 @@ export default function PropertyCard({ property }) {
           <p className="font-serif text-xl font-semibold text-neutral-900">
             {property.price}
           </p>
-          <p className="text-xs text-neutral-400">{property.area} sqft</p>
+          <p className="text-xs text-neutral-500">{property.area} sqft</p>
         </div>
         <h3 className="font-medium text-neutral-800">{property.title}</h3>
         <p className="flex items-center gap-1.5 text-sm text-neutral-500">

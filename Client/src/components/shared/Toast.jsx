@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { Link } from 'react-router';
 import { AlertCircle, CheckCircle2, X } from 'lucide-react';
 
 export default function Toast({ toast, onClose }) {
@@ -38,12 +39,21 @@ export default function Toast({ toast, onClose }) {
           <p className="mt-1 text-sm leading-5 text-neutral-600">
             {toast.description}
           </p>
+          {toast.action?.to && (
+            <Link
+              to={toast.action.to}
+              onClick={onClose}
+              className="mt-2 inline-block text-sm font-medium text-neutral-900 underline underline-offset-2 hover:text-neutral-600"
+            >
+              {toast.action.label || 'View'}
+            </Link>
+          )}
         </div>
         <button
           type="button"
           onClick={onClose}
           aria-label="Dismiss notification"
-          className="rounded-full p-1 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400"
+          className="rounded-full p-1 text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400"
         >
           <X size={16} aria-hidden="true" />
         </button>

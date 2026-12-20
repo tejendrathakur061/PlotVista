@@ -7,6 +7,7 @@ import {
 } from '../services/avatarService.js';
 import User from '../models/User.js';
 import { readableDeviceName } from '../utils/deviceInfo.js';
+import { sendError } from '../lib/i18n.js';
 
 const USERNAME_CHANGE_COOLDOWN_MS = 14 * 24 * 60 * 60 * 1000;
 
@@ -228,6 +229,8 @@ export const updateProfile = async (req, res) => {
         isVerified: savedUser.isVerified,
         avatarUrl: savedUser.avatarUrl,
         preferences: savedUser.preferences,
+        preferredLanguage: savedUser.preferredLanguage || 'en',
+        preferredCurrency: savedUser.preferredCurrency || 'USD',
       },
     });
   } catch (error) {
@@ -404,4 +407,73 @@ export const uploadAvatar = async (req, res) => {
   }
 
   return res.status(200).json({ avatarUrl: uploadedAvatar.secure_url });
+};
+
+export const updateLanguage = async (req, res) => {
+  const language = req.body?.language;
+  if (typeof language !== 'string' || !['en', 'hi'].includes(language)) {
+    return sendError(res, 400, 'error.validation.failed');
+  }
+
+  try {
+    req.user.preferredLanguage = language;
+    await req.user.save();
+    return res.status(200).json({
+      success: true,
+      user: {
+        id: req.user._id,
+        name: req.user.name,
+        userName: req.user.userName,
+        email: req.user.email,
+        role: req.user.role,
+        isVerified: req.user.isVerified,
+        avatarUrl: req.user.avatarUrl,
+        preferences: req.user.preferences,
+        preferredLanguage: req.user.preferredLanguage,
+      },
+    });
+  } catch (error) {
+    console.error('Language update failed:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to save language preference.',
+    });
+  }
+};
+
+export const updateCurrency = async (req, res) => {
+  const currency = req.body?.currency;
+  const supported = ['USD', 'INR', 'EUR', 'GBP'];
+  if (typeof currency !== 'string' || !supported.includes(currency)) {
+    return res.status(400).json({
+      success: false,
+      message: 'Unsupported currency.',
+    });
+  }
+
+  try {
+    req.user.preferredCurrency = currency;
+    await req.user.save();
+    return res.status(200).json({
+      success: true,
+      user: {
+        id: req.user._id,
+        name: req.user.name,
+        userName: req.user.userName,
+        email: req.user.email,
+        role: req.user.role,
+        isVerified: req.user.isVerified,
+        avatarUrl: req.user.avatarUrl,
+        preferences: req.user.preferences,
+        preferredLanguage: req.user.preferredLanguage || 'en',
+        preferredCurrency: req.user.preferredCurrency,
+      },
+    });
+  } catch (error) {
+    console.error('Currency update failed:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to save currency preference.',
+    });
+  }
 };

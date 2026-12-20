@@ -1,5 +1,6 @@
 import Property, { PROPERTY_TYPES } from '../models/Property.js';
 import { AMENITIES } from '../config/amenities.js';
+import { isListingVerified } from './completeness.js';
 
 /**
  * Stage 7 public search: the single place that turns URL query parameters into
@@ -237,7 +238,7 @@ export const parseSearchQuery = (query = {}, { now = new Date() } = {}) => {
  */
 export const buildSearchFilter = (
   state,
-  { approvedSellerIds = null } = {},
+  { approvedSellerIds = null, excludedSellerIds = null } = {},
 ) => {
   const conditions = [{ stage: 'active' }];
 
@@ -290,6 +291,9 @@ export const buildSearchFilter = (
   }
   if (state.verifiedOnly) {
     conditions.push({ sellerId: { $in: approvedSellerIds || [] } });
+  }
+  if (Array.isArray(excludedSellerIds) && excludedSellerIds.length > 0) {
+    conditions.push({ sellerId: { $nin: excludedSellerIds } });
   }
   // Map viewport: the map drives the list, so the visible box narrows results.
   // Listings with no coordinates drop out of a box search.
@@ -360,6 +364,9 @@ export const buildSearchSort = (state, { prefixFallback = false } = {}) => {
 };
 
 export const SEARCH_CARD_FIELDS = {
+  sellerId: 1,
+  completenessScore: 1,
+  profanityFlagged: 1,
   title: 1,
   propertyType: 1,
   listingMode: 1,
@@ -424,6 +431,9 @@ export const toSearchCard = (property) => {
     latitude: Number.isFinite(property.latitude) ? property.latitude : null,
     longitude: Number.isFinite(property.longitude) ? property.longitude : null,
     coverPhotoUrl: coverPhotoUrl(property),
+    agentId: property.sellerId ? String(property.sellerId) : null,
+    isVerifiedAgent: Boolean(property.isVerifiedAgent),
+    isVerifiedListing: isListingVerified(property),
     views: Number.isFinite(property.views) ? property.views : 0,
     approvedAt: property.approvedAt || null,
     createdAt: property.createdAt || null,

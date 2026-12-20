@@ -1,0 +1,7 @@
+export const EDIT_WINDOW_MINUTES = 5;
+export const MESSAGE_EDIT_WINDOW_MS = EDIT_WINDOW_MINUTES * 60 * 1000;
+
+export default {
+  EDIT_WINDOW_MINUTES,
+  MESSAGE_EDIT_WINDOW_MS,
+};

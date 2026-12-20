@@ -8,6 +8,8 @@ import {
   listSessions,
   revokeOtherSessions,
   revokeSession,
+  updateCurrency,
+  updateLanguage,
   updateProfile,
   uploadAvatar,
 } from '../controllers/userController.js';
@@ -28,6 +30,8 @@ import {
 const router = express.Router();
 
 router.patch('/me/profile', authenticate, updateProfile);
+router.patch('/me/language', authenticate, updateLanguage);
+router.patch('/me/currency', authenticate, updateCurrency);
 router.get('/me/sessions', authenticate, listSessions);
 router.post('/me/sessions/revoke-others', authenticate, revokeOtherSessions);
 router.delete('/me/sessions/:sessionId', authenticate, revokeSession);

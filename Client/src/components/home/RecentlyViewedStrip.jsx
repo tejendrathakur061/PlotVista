@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { ImageOff } from 'lucide-react';
 import api from '@/lib/api';
 import { formatListingPrice } from '@/lib/listingFormat';
+import { useCurrency } from '@/components/CurrencyProvider';
 import { clearRecentlyViewed, readRecentlyViewed } from '@/lib/recentlyViewed';
 
 /**
@@ -14,6 +15,7 @@ import { clearRecentlyViewed, readRecentlyViewed } from '@/lib/recentlyViewed';
  * list is the source of truth. The strip is hidden when empty or on failure.
  */
 export default function RecentlyViewedStrip({ user }) {
+  const { currency: displayCurrency } = useCurrency();
   const [state, setState] = useState({ status: 'loading', items: [] });
   // A guest with local entries knows a strip is coming, so space is reserved.
   const [reserveSpace] = useState(() => readRecentlyViewed().length > 0);
@@ -115,7 +117,7 @@ export default function RecentlyViewedStrip({ user }) {
     >
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-[0.2em] text-neutral-400">
+          <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">
             Recently viewed
           </p>
           <h2
@@ -172,7 +174,7 @@ export default function RecentlyViewedStrip({ user }) {
                     className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                   />
                 ) : (
-                  <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-neutral-400">
+                  <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-neutral-500">
                     <ImageOff size={20} aria-hidden="true" />
                     <span className="text-[11px] uppercase tracking-wider">
                       No photo
@@ -184,6 +186,8 @@ export default function RecentlyViewedStrip({ user }) {
                 {formatListingPrice(listing.price, {
                   mode: listing.listingMode,
                   rentPeriod: listing.rentPeriod,
+                  fromCurrency: listing.currency || 'USD',
+                  toCurrency: displayCurrency,
                 })}
               </p>
               <p className="mt-0.5 line-clamp-1 text-sm text-neutral-600">

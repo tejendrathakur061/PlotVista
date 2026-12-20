@@ -1,0 +1,11 @@
+export const DEFAULT_DURATION_MINUTES = 30;
+export const SLOT_GRANULARITY_MINUTES = 30;
+export const MAX_ADVANCE_DAYS = 60;
+export const MIN_LEAD_TIME_HOURS = 2;
+export const REMINDER_24H_MINUTES = 1440;
+export const REMINDER_1H_MINUTES = 60;
+export const JOB_INTERVAL_MINUTES = 15;
+export const FREE_CANCELLATION_HOURS = 24;
+export const LATE_CANCELLATION_ALLOWED = true;
+export const TRACK_NO_SHOWS = true;
+export const NO_SHOW_GRACE_MINUTES = 15;

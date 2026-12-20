@@ -181,10 +181,10 @@ export default function MyListings() {
   return (
     <div className="min-h-screen bg-white">
       <Navbar />
-      <main className="mx-auto max-w-7xl px-6 pb-20 pt-32 lg:px-10">
+      <main id="main-content" className="mx-auto max-w-7xl px-6 pb-20 pt-32 lg:px-10">
         <header className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-2">
-            <p className="text-xs uppercase tracking-[0.2em] text-neutral-400">
+            <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">
               Seller workspace
             </p>
             <h1 className="font-serif text-4xl font-semibold text-neutral-900">
@@ -195,7 +195,7 @@ export default function MyListings() {
             </p>
           </div>
           <Link to="/listings/new">
-            <Button className="h-11 gap-2 rounded-full bg-neutral-900 px-6 hover:bg-neutral-800">
+            <Button className="h-11 gap-2 rounded-full bg-sky-600 px-6 hover:bg-sky-700">
               <Plus size={16} aria-hidden="true" />
               Create listing
             </Button>
@@ -217,7 +217,7 @@ export default function MyListings() {
                 aria-pressed={filter === tab.value}
                 className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
                   filter === tab.value
-                    ? 'bg-neutral-900 text-white'
+                    ? 'bg-sky-600 text-white'
                     : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900'
                 }`}
               >
@@ -253,7 +253,7 @@ export default function MyListings() {
             </p>
             {filter === 'all' && (
               <Link to="/listings/new" className="mt-5 inline-flex">
-                <Button className="rounded-full bg-neutral-900 px-6 hover:bg-neutral-800">
+                <Button className="rounded-full bg-sky-600 px-6 hover:bg-sky-700">
                   Create your first listing
                 </Button>
               </Link>
@@ -279,7 +279,7 @@ export default function MyListings() {
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      <div className="flex h-full items-center justify-center text-sm text-neutral-400">
+                      <div className="flex h-full items-center justify-center text-sm text-neutral-500">
                         No photos yet
                       </div>
                     )}
@@ -334,7 +334,7 @@ export default function MyListings() {
                               disabled={Boolean(pendingAction)}
                               className={`inline-flex h-9 items-center justify-center rounded-full px-4 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
                                 action === 'Renew'
-                                  ? 'bg-neutral-900 text-white hover:bg-neutral-800'
+                                  ? 'bg-sky-600 text-white hover:bg-sky-700'
                                   : 'border border-neutral-300 text-neutral-800 hover:bg-neutral-50'
                               }`}
                             >
@@ -393,7 +393,7 @@ export default function MyListings() {
             className="w-full max-w-md overflow-hidden rounded-3xl border border-white/70 bg-white shadow-2xl shadow-black/20"
           >
             <div className="px-6 pt-6 sm:px-8">
-              <p className="text-xs font-medium uppercase tracking-[0.18em] text-neutral-400">
+              <p className="text-xs font-medium uppercase tracking-[0.18em] text-neutral-500">
                 {confirmation.copy.eyebrow}
               </p>
               <h2
@@ -444,7 +444,7 @@ export default function MyListings() {
                     setPendingConfirmation(null);
                   }}
                   disabled={confirmation.busy}
-                  className="h-11 gap-2 rounded-full bg-neutral-900 px-6 hover:bg-neutral-800"
+                  className="h-11 gap-2 rounded-full bg-sky-600 px-6 hover:bg-sky-700"
                 >
                   {confirmation.busy ? (
                     <RefreshCw

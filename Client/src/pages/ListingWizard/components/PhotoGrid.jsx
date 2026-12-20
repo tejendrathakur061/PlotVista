@@ -94,15 +94,17 @@ function SortablePhoto({
           </Button>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={disabled || photo.isCover}
-            onClick={() => onSetCover(photo.id)}
-          >
-            {photo.isCover ? 'Cover photo' : 'Set as cover'}
-          </Button>
+          {allowCover && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={disabled || photo.isCover}
+              onClick={() => onSetCover(photo.id)}
+            >
+              {photo.isCover ? 'Cover photo' : 'Set as cover'}
+            </Button>
+          )}
           <Button
             type="button"
             size="sm"
@@ -127,6 +129,8 @@ export default function PhotoGrid({
   onCaptionSave,
   onSetCover,
   onDelete,
+  allowCover = true,
+  emptyMessage = 'No photos yet. Adding photos is optional.',
 }) {
   const [captionDrafts, setCaptionDrafts] = useState({});
   const sensors = useSensors(
@@ -171,7 +175,7 @@ export default function PhotoGrid({
     return (
       <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-neutral-300 text-center text-sm text-neutral-600">
         <ImageOff size={20} aria-hidden="true" />
-        <p>No photos yet. Adding photos is optional.</p>
+        <p>{emptyMessage}</p>
       </div>
     );
   }

@@ -1,10 +1,7 @@
 /** Display formatting shared by search cards and the listing detail page. */
 
-const currency = new Intl.NumberFormat(undefined, {
-  style: 'currency',
-  currency: 'USD',
-  maximumFractionDigits: 0,
-});
+import { convert } from '@/lib/currency';
+import { formatCurrency } from '@/lib/format';
 
 const RENT_PERIOD_LABELS = {
   monthly: 'month',
@@ -14,10 +11,20 @@ const RENT_PERIOD_LABELS = {
 /**
  * Sale listings show a bare amount. Rent listings always show their period;
  * a rent listing with no stored period is presented as monthly.
+ *
+ * `fromCurrency` is the listing's stored currency. `toCurrency` is the buyer's
+ * display currency. When `toCurrency` is omitted, the stored currency is used.
  */
-export const formatListingPrice = (price, { mode, rentPeriod } = {}) => {
+export const formatListingPrice = (
+  price,
+  { mode, rentPeriod, fromCurrency = 'USD', toCurrency, locale = 'en' } = {},
+) => {
   if (!Number.isFinite(price)) return 'Price on request';
-  const amount = currency.format(price);
+  const displayCurrency = toCurrency || fromCurrency || 'USD';
+  const displayAmount = toCurrency
+    ? convert(price, fromCurrency, toCurrency)
+    : price;
+  const amount = formatCurrency(displayAmount, displayCurrency, locale);
   if (mode !== 'rent') return amount;
   return `${amount} / ${RENT_PERIOD_LABELS[rentPeriod] || 'month'}`;
 };

@@ -22,6 +22,14 @@ import {
   calculateCompleteness,
 } from '../services/completeness.js';
 import { scanListing } from '../services/profanity.js';
+import { isListingVerified } from '../services/completeness.js';
+import SavedListing from '../models/SavedListing.js';
+import * as notificationService from '../services/notificationService.js';
+import {
+  alertForNewlyActiveListing,
+  alertForPriceDrop,
+} from '../jobs/savedSearchAlertJob.js';
+import { applyScamFlag } from '../services/scamHeuristics.js';
 
 const propertyTypeSet = new Set(PROPERTY_TYPES);
 const listingTypeSet = new Set(LISTING_TYPES);
@@ -64,6 +72,12 @@ const toPublic = (property) => {
   // same service also covers records saved before Stage 5 existed.
   const completeness = calculateCompleteness(property);
 
+  const isVerifiedAgent = Boolean(property?.isVerifiedAgent);
+  const isVerifiedListing = isListingVerified({
+    ...property,
+    isVerifiedAgent,
+  });
+
   return {
   id: property._id.toString(),
   title: property.title,
@@ -71,6 +85,10 @@ const toPublic = (property) => {
   completenessMissing: completeness.missing,
   profanityFlagged: Boolean(property.profanityFlagged),
   profanityReason: property.profanityReason || null,
+  scamFlagged: Boolean(property.scamFlagged),
+  scamFlagReason: property.scamFlagReason || null,
+  scamFlagComputedAt: property.scamFlagComputedAt || null,
+  isVerifiedListing,
   description: property.description,
   propertyType: property.propertyType,
   listingMode: property.listingMode,
@@ -86,8 +104,30 @@ const toPublic = (property) => {
   maintenance: property.maintenance,
   rentPeriod: property.rentPeriod,
   amenities: property.amenities,
+  videos: (property.videos || []).map((video) => ({
+    id: video._id?.toString(),
+    url: video.url,
+    publicId: video.publicId,
+    thumbnailUrl: video.thumbnailUrl,
+    thumbnailPublicId: video.thumbnailPublicId,
+    caption: video.caption,
+    sortOrder: video.sortOrder,
+    durationSeconds: video.durationSeconds,
+    sizeBytes: video.sizeBytes,
+    mimeType: video.mimeType,
+    createdAt: video.createdAt,
+  })),
+  tour360: property.tour360
+    ? {
+        embedUrl: property.tour360.embedUrl,
+        provider: property.tour360.provider,
+        caption: property.tour360.caption,
+        createdAt: property.tour360.createdAt,
+      }
+    : null,
   photos: (property.photos || []).map((photo) => ({
     id: photo._id?.toString(),
+    category: photo.category === 'floorplan' ? 'floorplan' : 'photo',
     url: photo.url,
     thumbnailUrl: photo.thumbnailUrl,
     cardUrl: photo.cardUrl,
@@ -104,6 +144,7 @@ const toPublic = (property) => {
   wizardLastStep: property.wizardLastStep,
   listingType: property.listingType,
   agentName: property.agentName,
+  agentId: property.sellerId ? String(property.sellerId) : null,
   price: property.price,
   location: property.location,
   stage: property.stage,
@@ -124,6 +165,7 @@ const toPublic = (property) => {
         seller: {
           name: property.sellerId.name,
           email: property.sellerId.email,
+          isVerifiedAgent,
         },
       }
     : {}),
@@ -134,13 +176,13 @@ const toPublic = (property) => {
  * Seller-facing listing shape. allowedActions is derived from the central
  * transition rules, never from a hand-maintained button list.
  */
-const toSellerListing = (property) => ({
-  ...toPublic(property),
+const toSellerListing = async (property) => ({
+  ...(await toPublic(property)),
   allowedActions: getOwnerAllowedActions(property.stage),
 });
 
-const toAdminListing = (property) => ({
-  ...toPublic(property),
+const toAdminListing = async (property) => ({
+  ...(await toPublic(property)),
   allowedActions: getAdminAllowedActions(property.stage),
 });
 
@@ -405,6 +447,48 @@ const applyListingQuality = (property) => {
   return { score, scan };
 };
 
+const alertSavedSearchMatches = async (property) => {
+  // No database connection in unit tests: skip the background work.
+  if (mongoose.connection.readyState !== 1) return;
+  try {
+    await alertForNewlyActiveListing(property);
+  } catch (error) {
+    console.error('Saved search alert failed:', error?.message || error);
+  }
+};
+
+const alertSavedSearchPriceDrops = async (property, oldPrice, newPrice) => {
+  // No database connection in unit tests: skip the background work.
+  if (mongoose.connection.readyState !== 1) return;
+  try {
+    await alertForPriceDrop(property, { oldPrice, newPrice });
+  } catch (error) {
+    console.error('Saved search price-drop alert failed:', error?.message || error);
+  }
+};
+
+const notifySavers = async (listingId, eventType, payload) => {
+  try {
+    let query = SavedListing.find({ listingId });
+    if (query && typeof query.select === 'function') {
+      query = query.select('userId');
+    }
+    const rows = Array.isArray(query)
+      ? query
+      : await (typeof query?.lean === 'function' ? query.lean() : query);
+    const userIds = [
+      ...new Set((rows || []).map((row) => String(row?.userId)).filter(Boolean)),
+    ];
+    await Promise.all(
+      userIds.map((userId) =>
+        notificationService.notify(userId, eventType, payload),
+      ),
+    );
+  } catch (error) {
+    console.error('Listing alert failed:', error?.message || error);
+  }
+};
+
 const requireSeller = (req, res) => {
   if (req.user.role === 'seller') return true;
   res.status(403).json({
@@ -501,9 +585,23 @@ const applyStageTransition = async (
       actor: actor === 'system' ? 'system' : req.user._id,
     });
 
+    if (to === 'active' && from !== 'active') {
+      await alertSavedSearchMatches(property);
+    }
+
+    if (['sold', 'rented', 'expired'].includes(to)) {
+      await notifySavers(String(property._id), 'listing_status_changed', {
+        listingId: String(property._id),
+        oldStatus: from,
+        newStatus: to,
+        status: to,
+        stage: to,
+      });
+    }
+
     return res
       .status(200)
-      .json({ success: true, property: toPublic(property) });
+      .json({ success: true, property: await toPublic(property) });
   } catch (error) {
     console.error('Listing stage transition failed:', error.message);
     return res.status(500).json({
@@ -535,6 +633,10 @@ const sellerVerificationMessage = (verification) => {
  * Returns true when the caller may continue.
  */
 const requireApprovedSeller = async (req, res, { suffix = '' } = {}) => {
+  if (req.user.accountStatus === 'suspended' || req.user.accountStatus === 'banned') {
+    res.status(403).json({ success: false, message: `Your account is ${req.user.accountStatus}.` });
+    return false;
+  }
   const verification = await SellerVerification.findOne({
     userId: req.user._id,
   });
@@ -556,6 +658,11 @@ const createListing = async (req, res, stage) => {
       sellerId: req.user._id,
       stage,
     });
+
+    if (stage === 'pending_review') {
+      await applyScamFlag(property);
+      await property.save();
+    }
     await recordPropertyTransition({
       propertyId: property._id,
       from: null,
@@ -564,7 +671,7 @@ const createListing = async (req, res, stage) => {
     });
     return res
       .status(201)
-      .json({ success: true, property: toPublic(property) });
+      .json({ success: true, property: await toPublic(property) });
   } catch (error) {
     console.error('Create property failed:', error.message);
     return res.status(500).json({
@@ -607,7 +714,7 @@ export const createDraftProperty = async (req, res) => {
     });
     return res
       .status(201)
-      .json({ success: true, property: toPublic(property) });
+      .json({ success: true, property: await toPublic(property) });
   } catch (error) {
     console.error('Create property draft failed:', error.message);
     return res.status(500).json({
@@ -643,12 +750,43 @@ export const updateMyProperty = async (req, res) => {
       });
     }
 
+    const oldSalePrice = property.salePrice;
+    const oldRentAmount = property.rentAmount;
+
     Object.assign(property, clean);
     applyListingQuality(property);
     await property.save();
+
+    const priceChanged =
+      (Object.hasOwn(clean, 'salePrice') &&
+        clean.salePrice !== oldSalePrice) ||
+      (Object.hasOwn(clean, 'rentAmount') &&
+        clean.rentAmount !== oldRentAmount);
+    if (
+      priceChanged &&
+      property.stage !== 'expired' &&
+      property.stage !== 'sold' &&
+      property.stage !== 'rented'
+    ) {
+      await notifySavers(String(property._id), 'listing_price_changed', {
+        listingId: String(property._id),
+        oldPrice: oldSalePrice ?? oldRentAmount ?? null,
+        newPrice: property.salePrice ?? property.rentAmount ?? null,
+        oldSalePrice,
+        newSalePrice: property.salePrice,
+        oldRentAmount,
+        newRentAmount: property.rentAmount,
+      });
+      await alertSavedSearchPriceDrops(
+        property,
+        oldSalePrice ?? oldRentAmount ?? null,
+        property.salePrice ?? property.rentAmount ?? null,
+      );
+    }
+
     return res
       .status(200)
-      .json({ success: true, property: toPublic(property) });
+      .json({ success: true, property: await toPublic(property) });
   } catch (error) {
     console.error('Update property failed:', error.message);
     return res.status(500).json({
@@ -672,12 +810,43 @@ export const saveMyPropertyAsDraft = async (req, res) => {
       clean.typeSpecific = {};
     }
 
+    const oldSalePrice = property.salePrice;
+    const oldRentAmount = property.rentAmount;
+
     Object.assign(property, clean);
     applyListingQuality(property);
     await property.save();
+
+    const priceChanged =
+      (Object.hasOwn(clean, 'salePrice') &&
+        clean.salePrice !== oldSalePrice) ||
+      (Object.hasOwn(clean, 'rentAmount') &&
+        clean.rentAmount !== oldRentAmount);
+    if (
+      priceChanged &&
+      property.stage !== 'expired' &&
+      property.stage !== 'sold' &&
+      property.stage !== 'rented'
+    ) {
+      await notifySavers(String(property._id), 'listing_price_changed', {
+        listingId: String(property._id),
+        oldPrice: oldSalePrice ?? oldRentAmount ?? null,
+        newPrice: property.salePrice ?? property.rentAmount ?? null,
+        oldSalePrice,
+        newSalePrice: property.salePrice,
+        oldRentAmount,
+        newRentAmount: property.rentAmount,
+      });
+      await alertSavedSearchPriceDrops(
+        property,
+        oldSalePrice ?? oldRentAmount ?? null,
+        property.salePrice ?? property.rentAmount ?? null,
+      );
+    }
+
     return res
       .status(200)
-      .json({ success: true, property: toPublic(property) });
+      .json({ success: true, property: await toPublic(property) });
   } catch (error) {
     console.error('Save listing draft failed:', error.message);
     return res.status(500).json({
@@ -715,6 +884,9 @@ export const submitMyDraft = async (req, res) => {
       });
     }
 
+    const oldSalePrice = property.salePrice;
+    const oldRentAmount = property.rentAmount;
+
     Object.assign(property, clean);
     const { score, scan } = applyListingQuality(property);
 
@@ -734,6 +906,8 @@ export const submitMyDraft = async (req, res) => {
         reason: scan.matches,
       });
     }
+
+    await applyScamFlag(property);
 
     Object.assign(property, {
       stage: 'pending_review',
@@ -759,9 +933,37 @@ export const submitMyDraft = async (req, res) => {
       to: 'pending_review',
       actor: req.user._id,
     });
+
+    const priceChanged =
+      (Object.hasOwn(clean, 'salePrice') &&
+        clean.salePrice !== oldSalePrice) ||
+      (Object.hasOwn(clean, 'rentAmount') &&
+        clean.rentAmount !== oldRentAmount);
+    if (
+      priceChanged &&
+      property.stage !== 'expired' &&
+      property.stage !== 'sold' &&
+      property.stage !== 'rented'
+    ) {
+      await notifySavers(String(property._id), 'listing_price_changed', {
+        listingId: String(property._id),
+        oldPrice: oldSalePrice ?? oldRentAmount ?? null,
+        newPrice: property.salePrice ?? property.rentAmount ?? null,
+        oldSalePrice,
+        newSalePrice: property.salePrice,
+        oldRentAmount,
+        newRentAmount: property.rentAmount,
+      });
+      await alertSavedSearchPriceDrops(
+        property,
+        oldSalePrice ?? oldRentAmount ?? null,
+        property.salePrice ?? property.rentAmount ?? null,
+      );
+    }
+
     return res
       .status(200)
-      .json({ success: true, property: toPublic(property) });
+      .json({ success: true, property: await toPublic(property) });
   } catch (error) {
     console.error('Submit property for review failed:', error.message);
     return res.status(500).json({
@@ -781,7 +983,7 @@ export const listMyProperties = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      properties: properties.map(toSellerListing),
+      properties: await Promise.all(properties.map(toSellerListing)),
     });
   } catch (error) {
     console.error('List properties failed:', error.message);
@@ -808,7 +1010,7 @@ export const listPendingProperties = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      properties: properties.map(toPublic),
+      properties: await Promise.all(properties.map(toPublic)),
     });
   } catch (error) {
     console.error('List pending properties failed:', error.message);
@@ -929,11 +1131,12 @@ export const renewListingWithToken = async (req, res) => {
         to: 'active',
         actor: updated.sellerId,
       });
+      await alertSavedSearchMatches(updated);
     }
 
     return res.status(200).json({
       success: true,
-      property: toPublic(updated),
+      property: await toPublic(updated),
       expires_at: updated.expires_at,
     });
   } catch (error) {
@@ -963,7 +1166,7 @@ export const listLiveAdminProperties = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      properties: properties.map(toAdminListing),
+      properties: await Promise.all(properties.map(toAdminListing)),
     });
   } catch (error) {
     console.error('List live admin properties failed:', error.message);
@@ -1015,6 +1218,8 @@ export const approvePendingProperty = async (req, res) => {
       actor: req.user._id,
     });
 
+    await alertSavedSearchMatches(property);
+
     let notificationSent = false;
     try {
       const seller = await User.findById(property.sellerId).select(
@@ -1038,7 +1243,7 @@ export const approvePendingProperty = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      property: toPublic(property),
+      property: await toPublic(property),
       notificationSent,
       ...(!notificationSent && {
         message: 'Listing approved, but the seller email could not be sent.',
@@ -1106,7 +1311,7 @@ export const rejectPendingProperty = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      property: toPublic(property),
+      property: await toPublic(property),
     });
   } catch (error) {
     console.error('Reject property failed:', error.message);
@@ -1146,9 +1351,17 @@ export const withdrawMyListing = async (req, res) => {
       actor: req.user._id,
     });
 
+    await notifySavers(String(property._id), 'listing_status_changed', {
+      listingId: String(property._id),
+      oldStatus: from,
+      newStatus: 'withdrawn',
+      status: 'withdrawn',
+      stage: 'withdrawn',
+    });
+
     return res
       .status(200)
-      .json({ success: true, property: toPublic(property) });
+      .json({ success: true, property: await toPublic(property) });
   } catch (error) {
     console.error('Withdraw property failed:', error.message);
     return res.status(500).json({
@@ -1210,7 +1423,7 @@ export const getMyProperty = async (req, res) => {
 
     return res
       .status(200)
-      .json({ success: true, property: toSellerListing(property) });
+      .json({ success: true, property: await toSellerListing(property) });
   } catch (error) {
     console.error('Get property failed:', error.message);
     return res.status(500).json({

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Check } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import {
@@ -27,7 +28,7 @@ function Section({ legend, hint, children }) {
       </legend>
       <div className="space-y-3">{children}</div>
       {hint && (
-        <p className="mt-2.5 text-[11px] leading-relaxed text-neutral-400">
+        <p className="mt-2.5 text-[11px] leading-relaxed text-neutral-500">
           {hint}
         </p>
       )}
@@ -54,7 +55,7 @@ function NumberFilter({ label, value, onCommit, placeholder, adornment }) {
       </span>
       <span className="relative block">
         {adornment && (
-          <span className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-xs text-neutral-400">
+          <span className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-xs text-neutral-500">
             {adornment}
           </span>
         )}
@@ -101,7 +102,7 @@ function CheckGroup({ options, selected, onToggle }) {
               aria-hidden="true"
               className={`flex size-4 shrink-0 items-center justify-center rounded border transition-colors ${
                 checked
-                  ? 'border-neutral-900 bg-neutral-900 text-white'
+                  ? 'border-sky-600 bg-sky-600 text-white'
                   : 'border-neutral-300 bg-white peer-focus-visible:ring-2 peer-focus-visible:ring-neutral-900/20'
               }`}
             >
@@ -137,6 +138,14 @@ function SelectFilter({ label, value, onChange, options }) {
 }
 
 export default function SearchFilters({ state, onChange }) {
+  const advancedActive =
+    state.furnishing.length +
+    state.amenities.length +
+    (Number.isFinite(state.areaMin) || Number.isFinite(state.areaMax) ? 1 : 0) +
+    (state.days ? 1 : 0) +
+    (state.verifiedOnly ? 1 : 0);
+  const [advancedOpen, setAdvancedOpen] = useState(advancedActive > 0);
+
   return (
     <div>
       <Section legend="Listing type">
@@ -214,32 +223,6 @@ export default function SearchFilters({ state, onChange }) {
         </div>
       </Section>
 
-      <Section
-        legend="Area"
-        hint="Matched only against listings recorded in the chosen unit."
-      >
-        <div className="grid grid-cols-2 gap-2">
-          <NumberFilter
-            label="Min"
-            value={state.areaMin}
-            placeholder="0"
-            onCommit={(value) => onChange({ areaMin: value })}
-          />
-          <NumberFilter
-            label="Max"
-            value={state.areaMax}
-            placeholder="Any"
-            onCommit={(value) => onChange({ areaMax: value })}
-          />
-        </div>
-        <SelectFilter
-          label="Unit"
-          value={state.areaUnit || 'sqft'}
-          onChange={(value) => onChange({ areaUnit: value })}
-          options={AREA_UNIT_OPTIONS}
-        />
-      </Section>
-
       <Section legend="Property type">
         <CheckGroup
           options={PROPERTY_TYPE_OPTIONS}
@@ -250,7 +233,53 @@ export default function SearchFilters({ state, onChange }) {
         />
       </Section>
 
-      <Section legend="Furnishing">
+      <div className="border-t border-neutral-100 pt-5">
+        <button
+          type="button"
+          onClick={() => setAdvancedOpen((open) => !open)}
+          aria-expanded={advancedOpen}
+          className="flex w-full items-center justify-between rounded-md px-1 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-500 transition-colors hover:text-neutral-900"
+        >
+          <span>More filters</span>
+          <span className="flex items-center gap-2">
+            {advancedActive > 0 && (
+              <span className="rounded-full bg-sky-600 px-2 py-0.5 text-[10px] font-medium leading-none text-white">
+                {advancedActive}
+              </span>
+            )}
+            <span className="text-neutral-500">{advancedOpen ? '−' : '+'}</span>
+          </span>
+        </button>
+
+        {advancedOpen && (
+          <div className="mt-3 space-y-0">
+            <Section
+              legend="Area"
+              hint="Matched only against listings recorded in the chosen unit."
+            >
+              <div className="grid grid-cols-2 gap-2">
+                <NumberFilter
+                  label="Min"
+                  value={state.areaMin}
+                  placeholder="0"
+                  onCommit={(value) => onChange({ areaMin: value })}
+                />
+                <NumberFilter
+                  label="Max"
+                  value={state.areaMax}
+                  placeholder="Any"
+                  onCommit={(value) => onChange({ areaMax: value })}
+                />
+              </div>
+              <SelectFilter
+                label="Unit"
+                value={state.areaUnit || 'sqft'}
+                onChange={(value) => onChange({ areaUnit: value })}
+                options={AREA_UNIT_OPTIONS}
+              />
+            </Section>
+
+            <Section legend="Furnishing">
         <CheckGroup
           options={FURNISHING_OPTIONS}
           selected={state.furnishing}
@@ -295,7 +324,7 @@ export default function SearchFilters({ state, onChange }) {
           <span
             aria-hidden="true"
             className={`relative h-5 w-9 shrink-0 rounded-full transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-neutral-900/20 ${
-              state.verifiedOnly ? 'bg-neutral-900' : 'bg-neutral-300'
+              state.verifiedOnly ? 'bg-sky-600' : 'bg-neutral-300'
             }`}
           >
             <span
@@ -306,6 +335,9 @@ export default function SearchFilters({ state, onChange }) {
           </span>
         </label>
       </Section>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

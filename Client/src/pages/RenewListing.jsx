@@ -115,7 +115,7 @@ export default function RenewListing() {
         {status === 'not-renewable' && (
           <>
             <div className="space-y-2">
-              <p className="text-xs uppercase tracking-[0.2em] text-neutral-400">
+              <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">
                 Renewal
               </p>
               <h1 className="font-serif text-3xl font-semibold text-neutral-900">
@@ -126,7 +126,7 @@ export default function RenewListing() {
                 <span className="font-medium capitalize text-neutral-900">
                   {(listing?.stage || 'unknown').replaceAll('_', ' ')}
                 </span>{' '}
-                <span className="text-neutral-400">({listing?.stage})</span>
+                <span className="text-neutral-500">({listing?.stage})</span>
               </p>
               <p className="text-sm text-neutral-500">
                 {listing?.title ? `${listing.title} — ` : ''}
@@ -146,7 +146,7 @@ export default function RenewListing() {
         {status === 'ready' && listing && (
           <>
             <div className="space-y-2">
-              <p className="text-xs uppercase tracking-[0.2em] text-neutral-400">
+              <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">
                 Renewal
               </p>
               <h1 className="font-serif text-3xl font-semibold text-neutral-900">
@@ -208,7 +208,7 @@ export default function RenewListing() {
                 type="button"
                 onClick={handleConfirm}
                 disabled={submitting}
-                className="h-11 w-full rounded-full bg-neutral-900 hover:bg-neutral-800"
+                className="h-11 w-full rounded-full bg-sky-600 hover:bg-sky-700"
               >
                 {submitting ? 'Renewing...' : 'Confirm Renew'}
               </Button>
@@ -225,7 +225,7 @@ export default function RenewListing() {
         {status === 'renewed' && (
           <>
             <div className="space-y-2">
-              <p className="text-xs uppercase tracking-[0.2em] text-neutral-400">
+              <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">
                 Renewed
               </p>
               <h1 className="font-serif text-3xl font-semibold text-neutral-900">
@@ -242,7 +242,7 @@ export default function RenewListing() {
             </div>
             <Link
               to="/my-listings"
-              className="inline-flex h-11 items-center justify-center rounded-full bg-neutral-900 px-6 text-sm font-medium text-white transition-colors hover:bg-neutral-800"
+              className="inline-flex h-11 items-center justify-center rounded-full bg-sky-600 px-6 text-sm font-medium text-white transition-colors hover:bg-sky-700"
             >
               Go to my listings
             </Link>

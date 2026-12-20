@@ -5,9 +5,16 @@ import validator from 'validator';
 const buyerPreferencesSchema = new mongoose.Schema(
   {
     location: { type: String, default: '' },
+    listingMode: { type: String, default: '' },
     minPrice: { type: Number, default: null },
     maxPrice: { type: Number, default: null },
     minBeds: { type: Number, default: null },
+    minBaths: { type: Number, default: null },
+    minArea: { type: Number, default: null },
+    maxArea: { type: Number, default: null },
+    propertyTypes: { type: [String], default: [] },
+    furnishing: { type: [String], default: [] },
+    amenities: { type: [String], default: [] },
   },
   { _id: false },
 );
@@ -40,9 +47,9 @@ const userSchema = new mongoose.Schema(
     },
     password: {
       type: String,
-      required: [true, 'Password is required.'],
+      required: false,
       validate: {
-        validator: (val) => validator.isStrongPassword(val),
+        validator: (val) => !val || validator.isStrongPassword(val),
         message: 'Please enter a strong password.',
       },
     },
@@ -63,6 +70,18 @@ const userSchema = new mongoose.Schema(
       type: buyerPreferencesSchema,
       default: undefined,
     },
+    emailNotificationsEnabled: {
+      type: Boolean,
+      default: true,
+    },
+    digestEmailsEnabled: {
+      type: Boolean,
+      default: true,
+    },
+    lastDigestSentAt: {
+      type: Date,
+      default: null,
+    },
     isVerified: {
       type: Boolean,
       default: false,
@@ -74,6 +93,73 @@ const userSchema = new mongoose.Schema(
     deletedAt: {
       type: Date,
       default: null,
+    },
+    lateCancellationCount: {
+      type: Number,
+      default: 0,
+    },
+    noShowCount: {
+      type: Number,
+      default: 0,
+    },
+    accountStatus: {
+      type: String,
+      enum: ['active', 'suspended', 'banned'],
+      default: 'active',
+    },
+    statusReason: {
+      type: String,
+      default: null,
+      maxlength: 500,
+    },
+    statusChangedAt: {
+      type: Date,
+      default: null,
+    },
+    statusChangedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    statusExpiresAt: {
+      type: Date,
+      default: null,
+    },
+    twoFactorEnabled: {
+      type: Boolean,
+      default: false,
+    },
+    twoFactorSecret: {
+      type: String,
+      default: null,
+    },
+    twoFactorRecoveryCodes: {
+      type: [String],
+      default: null,
+    },
+    twoFactorEnabledAt: {
+      type: Date,
+      default: null,
+    },
+    googleId: {
+      type: String,
+      default: null,
+      unique: true,
+      sparse: true,
+    },
+    authProvider: {
+      type: String,
+      enum: ['password', 'google', 'both'],
+      default: 'password',
+    },
+    preferredLanguage: {
+      type: String,
+      default: 'en',
+    },
+    preferredCurrency: {
+      type: String,
+      enum: ['USD', 'INR', 'EUR', 'GBP'],
+      default: 'USD',
     },
   },
   { timestamps: true },

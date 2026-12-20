@@ -1,5 +1,7 @@
 import mongoose from 'mongoose';
 import { PROPERTY_STAGES } from '../config/propertyLifecycle.js';
+import { MEDIA_LIMITS } from '../config/mediaLimits.js';
+import { BASE_CURRENCY, SUPPORTED_CURRENCIES } from '../config/currency.js';
 
 export { PROPERTY_STAGES };
 
@@ -13,7 +15,7 @@ export const PROPERTY_TYPES = [
 ];
 export const LISTING_TYPES = ['sale', 'rent'];
 export const MAX_PROPERTY_IMAGES = 6;
-export const MAX_PROPERTY_PHOTOS = 20;
+export const MAX_PROPERTY_PHOTOS = MEDIA_LIMITS.photoMaxCount;
 const FURNISHING_TYPES = ['furnished', 'semi-furnished', 'unfurnished'];
 const requiresLegacyListingDetails = function () {
   return this.stage !== 'draft' && !this.listingMode;
@@ -28,8 +30,43 @@ const propertyImageSchema = new mongoose.Schema(
   { _id: false },
 );
 
+const propertyTour360Schema = new mongoose.Schema(
+  {
+    embedUrl: { type: String, required: true, trim: true },
+    provider: {
+      type: String,
+      enum: ['matterport', 'kuula', 'youtube', 'custom'],
+      required: true,
+    },
+    caption: { type: String, trim: true, maxlength: 300 },
+    createdAt: { type: Date, default: Date.now },
+  },
+  { _id: false },
+);
+
+const propertyVideoSchema = new mongoose.Schema(
+  {
+    url: { type: String, required: true },
+    publicId: { type: String, required: true },
+    thumbnailUrl: String,
+    thumbnailPublicId: String,
+    caption: String,
+    sortOrder: Number,
+    durationSeconds: Number,
+    sizeBytes: Number,
+    mimeType: String,
+    createdAt: { type: Date, default: Date.now },
+  },
+  { _id: true },
+);
+
 const propertyPhotoSchema = new mongoose.Schema(
   {
+    category: {
+      type: String,
+      enum: ['photo', 'floorplan'],
+      default: 'photo',
+    },
     url: String,
     thumbnailUrl: String,
     cardUrl: String,
@@ -39,7 +76,7 @@ const propertyPhotoSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
-    caption: String,
+    caption: { type: String, trim: true, maxlength: 300 },
     sortOrder: Number,
     isCover: Boolean,
   },
@@ -111,6 +148,11 @@ const propertySchema = new mongoose.Schema(
       enum: ['monthly', 'yearly'],
       default: null,
     },
+    currency: {
+      type: String,
+      enum: SUPPORTED_CURRENCIES,
+      default: BASE_CURRENCY,
+    },
     amenities: {
       type: [String],
       default: [],
@@ -118,6 +160,14 @@ const propertySchema = new mongoose.Schema(
     photos: {
       type: [propertyPhotoSchema],
       default: [],
+    },
+    videos: {
+      type: [propertyVideoSchema],
+      default: [],
+    },
+    tour360: {
+      type: propertyTour360Schema,
+      default: null,
     },
     address: String,
     latitude: Number,
@@ -207,6 +257,12 @@ const propertySchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    // Stage 8 analytics: one count per unique viewer per listing per UTC day.
+    uniqueViews: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
     // Stage 5 quality fields. The score is recalculated on every draft save;
     // the flags come from the profanity scan and are shown to admins.
     completenessScore: {
@@ -221,6 +277,18 @@ const propertySchema = new mongoose.Schema(
     },
     profanityReason: {
       type: String,
+      default: null,
+    },
+    scamFlagged: {
+      type: Boolean,
+      default: false,
+    },
+    scamFlagReason: {
+      type: String,
+      default: null,
+    },
+    scamFlagComputedAt: {
+      type: Date,
       default: null,
     },
     images: {

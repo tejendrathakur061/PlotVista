@@ -1,23 +1,36 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
+  Bookmark,
+  BookmarkCheck,
   ChevronLeft,
   ChevronRight,
-  Loader2,
   Search as SearchIcon,
   SlidersHorizontal,
 } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
+import AnnouncementBanner from '@/components/AnnouncementBanner';
 import Footer from '@/components/layout/Footer';
 import ListingResultCard from '@/components/search/ListingResultCard';
 import SearchFilters from '@/components/search/SearchFilters';
 import MapErrorBoundary from '@/components/search/MapErrorBoundary';
 import AddressSearchBox from '@/components/search/AddressSearchBox';
+import SaveSearchModal from '@/components/search/SaveSearchModal';
+import { useAuth } from '@/components/AuthProvider';
+import { useFeatureFlag } from '@/components/FeatureFlagsProvider';
+import { useSiteContent } from '@/components/SiteContentProvider';
+import Seo from '@/components/shared/Seo';
 
 // Lazy so a failure to load the map code is caught by the boundary below.
 const SearchMap = lazy(() => import('@/components/search/SearchMap'));
 import { Button } from '@/components/ui/button';
 import api from '@/lib/api';
+import {
+  DEFAULT_MAX_SAVED_SEARCHES,
+  canonicalCriteriaKey,
+  searchStateToCriteria,
+  suggestSavedSearchName,
+} from '@/lib/savedSearchCriteria';
 import {
   PAGE_SIZE,
   RADIUS_KM_OPTIONS,
@@ -56,6 +69,17 @@ const EMPTY_STATE = {
 
 export default function Search() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { user, status: authStatus } = useAuth();
+  const { getContent } = useSiteContent();
+
+  useEffect(() => {
+    document.title = getContent('meta_title_search', 'Search Listings | PlotVista');
+    const meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.setAttribute('content', getContent('meta_description_search', 'Browse homes and properties.'));
+  }, [getContent]);
+  const savedSearchesEnabled = useFeatureFlag('enable_saved_searches');
   const canonical = searchParams.toString();
 
   // The URL is the single source of truth: the state is always parsed from it.
@@ -75,6 +99,12 @@ export default function Search() {
     error: '',
   });
   const [refreshToken, setRefreshToken] = useState(0);
+  const [savedSearches, setSavedSearches] = useState([]);
+  const [maxSavedSearches, setMaxSavedSearches] = useState(
+    DEFAULT_MAX_SAVED_SEARCHES,
+  );
+  const [saveModalMode, setSaveModalMode] = useState(null);
+  const resumedSaveRef = useRef(false);
   // Text of the one search bar, kept outside React state so a submit always
   // reads the latest typed text.
   const queryRef = useRef(state.q);
@@ -173,6 +203,21 @@ export default function Search() {
   };
 
   const activeFilterCount = countActiveFilters(state);
+  const currentCriteria = useMemo(
+    () => searchStateToCriteria(state),
+    [state],
+  );
+  const currentCriteriaKey = useMemo(
+    () => canonicalCriteriaKey(currentCriteria),
+    [currentCriteria],
+  );
+  const isSearchSaved =
+    Boolean(user) &&
+    savedSearches.some(
+      (saved) => canonicalCriteriaKey(saved.criteria) === currentCriteriaKey,
+    );
+  const savedLimitReached =
+    Boolean(user) && savedSearches.length >= maxSavedSearches;
   // Reset clears the facets but keeps whatever is typed in the search box.
   const clearFilters = () =>
     applyState({
@@ -180,6 +225,81 @@ export default function Search() {
       q: state.q,
       sort: defaultSortFor(state.q),
     });
+
+  // Load the signed-in user's saved searches so the button can show Saved ✓.
+  useEffect(() => {
+    let active = true;
+    if (!user) {
+      setSavedSearches([]);
+      return undefined;
+    }
+    api
+      .get('/saved-searches')
+      .then(({ data }) => {
+        if (!active) return;
+        setSavedSearches(
+          Array.isArray(data?.savedSearches) ? data.savedSearches : [],
+        );
+        setMaxSavedSearches(
+          Number(data?.maxSavedSearches) || DEFAULT_MAX_SAVED_SEARCHES,
+        );
+      })
+      .catch(() => {
+        if (active) setSavedSearches([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
+  // Guest flow: after login, return to the same search URL and open the save
+  // dialog automatically so the preserved search can be saved in one step.
+  useEffect(() => {
+    if (!location.state?.resumeSavedSearch) return;
+    if (authStatus === 'loading') return;
+    if (resumedSaveRef.current) return;
+    resumedSaveRef.current = true;
+    setSaveModalMode(user ? 'save' : 'login');
+    navigate(`${location.pathname}${location.search}`, {
+      replace: true,
+      state: null,
+    });
+  }, [
+    authStatus,
+    location.pathname,
+    location.search,
+    location.state,
+    navigate,
+    user,
+  ]);
+
+  const handleOpenSaveSearch = () => {
+    if (authStatus === 'loading' || isSearchSaved) return;
+    setSaveModalMode(user ? 'save' : 'login');
+  };
+
+  const handleGuestLogin = () => {
+    const returnTo = `${location.pathname}${location.search}`;
+    try {
+      sessionStorage.setItem('plotvista:returnTo', returnTo);
+      sessionStorage.setItem('plotvista:resumeSavedSearch', '1');
+    } catch {
+      // Storage can be unavailable; location state still carries the return.
+    }
+    navigate('/login', {
+      state: { from: returnTo, resumeSavedSearch: true },
+    });
+  };
+
+  const handleSearchSaved = (savedSearch) => {
+    if (!savedSearch) return;
+    setSavedSearches((current) => [
+      ...current.filter(
+        (item) => String(item._id) !== String(savedSearch._id),
+      ),
+      savedSearch,
+    ]);
+  };
 
   useEffect(() => {
     queryRef.current = state.q;
@@ -232,19 +352,30 @@ export default function Search() {
 
   return (
     <div className="min-h-screen bg-white">
+      <Seo
+        title={
+          state.q
+            ? `${state.q} — PropVista`
+            : 'Search listings — PropVista'
+        }
+        description={(
+          activeFilters.length > 0
+            ? `Browse ${activeFilters.join(', ')} on PropVista.`
+            : 'Browse homes and properties on PropVista.'
+        ).slice(0, 160)}
+      />
       <Navbar />
 
-      <main className="mx-auto max-w-7xl px-6 pb-20 pt-28 lg:px-10">
-        <header className="max-w-2xl">
-          <p className="text-xs uppercase tracking-[0.2em] text-neutral-400">
+      <main id="main-content" className="mx-auto max-w-7xl px-6 pb-20 pt-28 lg:px-10">
+        <header className="max-w-3xl">
+          <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">
             Explore
           </p>
-          <h1 className="mt-2 font-serif text-4xl font-semibold text-neutral-900 sm:text-5xl">
-            Find a place that feels like yours.
+          <h1 className="mt-3 font-serif text-4xl font-semibold leading-tight text-neutral-900 sm:text-5xl">
+            {'Find a place that feels like yours.'}
           </h1>
-          <p className="mt-3 text-sm text-neutral-500">
-            Search every live listing, narrow it down with filters, and share the
-            exact search by copying the address bar.
+          <p className="mt-4 max-w-xl text-sm leading-relaxed text-neutral-500">
+            {'Search every live listing, narrow it down with filters, and share the exact search by copying the address bar.'}
           </p>
         </header>
 
@@ -283,15 +414,15 @@ export default function Search() {
             </Button>
             <Button
               type="submit"
-              className="h-11 gap-2 rounded-xl bg-neutral-900 px-6 hover:bg-neutral-800"
+              className="h-11 gap-2 rounded-xl bg-sky-600 px-6 hover:bg-sky-700"
             >
               <SearchIcon size={16} aria-hidden="true" />
-              Search
+              {'Search'}
             </Button>
           </div>
         </form>
 
-        <div className="mt-10 grid gap-8 lg:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)_21rem]">
+        <div className="mt-12 grid gap-8 lg:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)_21rem]">
           <aside
             className={`${filtersOpen ? 'block' : 'hidden'} order-1 lg:order-none lg:block`}
             aria-label="Search filters"
@@ -303,14 +434,14 @@ export default function Search() {
                   <div className="flex items-center gap-2">
                     <SlidersHorizontal
                       size={15}
-                      className="text-neutral-400"
+                      className="text-neutral-500"
                       aria-hidden="true"
                     />
                     <h2 className="text-sm font-semibold text-neutral-900">
-                      Filters
+                      {'Filters'}
                     </h2>
                     {activeFilterCount > 0 && (
-                      <span className="rounded-full bg-neutral-900 px-2 py-0.5 text-[11px] font-medium leading-none text-white">
+                      <span className="rounded-full bg-sky-600 px-2 py-0.5 text-[11px] font-medium leading-none text-white">
                         {activeFilterCount}
                       </span>
                     )}
@@ -321,7 +452,7 @@ export default function Search() {
                     disabled={activeFilterCount === 0}
                     className="text-xs font-medium text-neutral-500 transition-colors hover:text-neutral-900 disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    Reset
+                    {'Reset'}
                   </button>
                 </div>
                 <div className="overflow-y-auto px-5 py-5 [scrollbar-color:#d4d4d4_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-neutral-200 [&::-webkit-scrollbar-track]:bg-transparent">
@@ -348,22 +479,61 @@ export default function Search() {
                   </p>
                 )}
               </div>
-              <label className="flex items-center gap-2 text-sm text-neutral-500">
-                <span>Sort</span>
-                <select
-                  value={state.sort}
-                  onChange={(event) =>
-                    applyState({ ...state, sort: event.target.value, page: 1 })
-                  }
-                  className="h-10 rounded-xl border border-neutral-300 bg-white px-3 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none"
-                >
-                  {sortOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <div className="flex flex-wrap items-center gap-3">
+                {savedLimitReached && (
+                  <p className="max-w-xs text-xs leading-5 text-neutral-500">
+                    You have reached the limit of {maxSavedSearches} saved
+                    searches.{' '}
+                    <Link
+                      to="/saved-searches"
+                      className="font-medium text-neutral-900 underline underline-offset-4 hover:text-neutral-700"
+                    >
+                      Manage saved searches
+                    </Link>
+                  </p>
+                )}
+                {savedSearchesEnabled && (!savedLimitReached || isSearchSaved) && (
+                  <button
+                    type="button"
+                    onClick={handleOpenSaveSearch}
+                    disabled={authStatus === 'loading' || isSearchSaved}
+                    aria-pressed={isSearchSaved}
+                    title={
+                      isSearchSaved
+                        ? 'You already saved this search'
+                        : 'Save this search'
+                    }
+                    className={`inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-sm font-medium transition-colors disabled:cursor-not-allowed ${
+                      isSearchSaved
+                        ? 'border-sky-600 bg-sky-600 text-white'
+                        : 'border-neutral-300 bg-white text-neutral-900 hover:bg-neutral-50 disabled:opacity-60'
+                    }`}
+                  >
+                    {isSearchSaved ? (
+                      <BookmarkCheck size={16} aria-hidden="true" />
+                    ) : (
+                      <Bookmark size={16} aria-hidden="true" />
+                    )}
+                    {isSearchSaved ? 'Saved ✓' : 'Save this search'}
+                  </button>
+                )}
+                <label className="flex items-center gap-2 text-sm text-neutral-500">
+                  <span>Sort</span>
+                  <select
+                    value={state.sort}
+                    onChange={(event) =>
+                      applyState({ ...state, sort: event.target.value, page: 1 })
+                    }
+                    className="h-10 rounded-xl border border-neutral-300 bg-white px-3 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none"
+                  >
+                    {sortOptions.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
             </div>
 
             {error ? (
@@ -382,18 +552,28 @@ export default function Search() {
                 </Button>
               </div>
             ) : loading ? (
-              <div className="flex items-center justify-center gap-2 py-24 text-sm text-neutral-500">
-                <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-                Searching listings…
-              </div>
+              <ul className="mt-6 grid gap-6 sm:grid-cols-2" aria-busy="true" aria-label="Loading listings">
+                {[0, 1, 2].map((placeholder) => (
+                  <li
+                    key={placeholder}
+                    className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm"
+                  >
+                    <div className="aspect-4/3 w-full animate-pulse bg-neutral-100" />
+                    <div className="space-y-3 p-5">
+                      <div className="h-5 w-24 animate-pulse rounded bg-neutral-100" />
+                      <div className="h-4 w-3/4 animate-pulse rounded bg-neutral-100" />
+                      <div className="h-4 w-1/2 animate-pulse rounded bg-neutral-100" />
+                    </div>
+                  </li>
+                ))}
+              </ul>
             ) : results.length === 0 ? (
               <div className="mt-8 rounded-2xl border border-dashed border-neutral-300 px-6 py-16 text-center">
                 <h3 className="font-serif text-2xl font-semibold text-neutral-900">
-                  No listings match this search
+                  {'No homes match your search'}
                 </h3>
                 <p className="mx-auto mt-2 max-w-md text-sm text-neutral-500">
-                  No listings match your search. Try adjusting filters or the
-                  map area.
+                  {'No listings match your search. Try adjusting filters or the map area.'}
                 </p>
                 {activeFilters.length > 0 && (
                   <div className="mx-auto mt-4 flex max-w-lg flex-wrap justify-center gap-2">
@@ -413,26 +593,25 @@ export default function Search() {
                     onClick={() =>
                       applyState({ ...EMPTY_STATE, sort: 'newest', q: '' })
                     }
-                    className="h-10 rounded-full bg-neutral-900 px-5 hover:bg-neutral-800"
+                    className="h-10 rounded-xl bg-sky-600 px-5 hover:bg-sky-700"
                   >
-                    Clear all filters
+                    {'Clear all filters'}
                   </Button>
                   <Link
                     to="/search"
-                    className="inline-flex h-10 items-center rounded-full border border-neutral-300 px-5 text-sm font-medium text-neutral-800 transition-colors hover:bg-neutral-50"
+                    className="inline-flex h-10 items-center rounded-xl border border-neutral-300 px-5 text-sm font-medium text-neutral-800 transition-colors hover:bg-neutral-50"
                   >
-                    Browse all listings
+                    {'Browse all listings'}
                   </Link>
                 </div>
               </div>
             ) : (
               <>
-                <ul className="mt-6 flex flex-col gap-4">
+                <ul className="mt-6 grid gap-6 sm:grid-cols-2">
                   {results.map((listing) => (
                     <ListingResultCard
                       key={listing.id}
                       listing={listing}
-                      variant="row"
                       selected={focus?.id === listing.id}
                       onSelect={(picked) =>
                         focusCamera({
@@ -455,7 +634,7 @@ export default function Search() {
                       variant="outline"
                       disabled={state.page <= 1}
                       onClick={() => applyState({ ...state, page: state.page - 1 })}
-                      className="h-10 gap-1.5 rounded-full border-neutral-300 px-4"
+                      className="h-10 gap-1.5 rounded-md border border-neutral-300 px-4"
                     >
                       <ChevronLeft size={15} aria-hidden="true" />
                       Previous
@@ -526,7 +705,7 @@ export default function Search() {
                   aria-pressed={picking}
                   className={`h-9 rounded-xl border px-3 text-sm font-medium transition-colors ${
                     picking
-                      ? 'border-neutral-900 bg-neutral-900 text-white'
+                      ? 'border-sky-600 bg-sky-600 text-white'
                       : 'border-neutral-300 text-neutral-800 hover:bg-neutral-50'
                   }`}
                 >
@@ -566,6 +745,17 @@ export default function Search() {
           </div>
         </div>
       </main>
+
+      <SaveSearchModal
+        open={Boolean(saveModalMode)}
+        mode={saveModalMode || 'save'}
+        suggestedName={suggestSavedSearchName(state)}
+        criteria={currentCriteria}
+        activeFilters={activeFilters}
+        onClose={() => setSaveModalMode(null)}
+        onSaved={handleSearchSaved}
+        onLogin={handleGuestLogin}
+      />
 
       <Footer />
     </div>

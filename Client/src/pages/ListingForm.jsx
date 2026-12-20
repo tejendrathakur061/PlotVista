@@ -428,7 +428,7 @@ export default function ListingForm() {
     return (
       <div className="min-h-screen bg-white">
         <Navbar />
-        <main className="mx-auto max-w-6xl px-6 pb-20 pt-32 lg:px-10">
+        <main id="main-content" className="mx-auto max-w-6xl px-6 pb-20 pt-32 lg:px-10">
           <p className="flex items-center gap-2 text-sm text-neutral-500">
             <Loader2 size={16} className="animate-spin" aria-hidden="true" />
             Loading listing...
@@ -443,7 +443,7 @@ export default function ListingForm() {
     return (
       <div className="min-h-screen bg-white">
         <Navbar />
-        <main className="mx-auto max-w-5xl px-6 pb-20 pt-32 lg:px-10">
+        <main id="main-content" className="mx-auto max-w-5xl px-6 pb-20 pt-32 lg:px-10">
           <div className="rounded-2xl border border-neutral-200 bg-white p-8 shadow-sm">
             <p className="text-sm text-destructive" role="alert">
               {loadError}
@@ -469,7 +469,7 @@ export default function ListingForm() {
   return (
     <div className="min-h-screen bg-white">
       <Navbar />
-      <main className="mx-auto max-w-7xl px-6 pb-20 pt-32 lg:px-10">
+      <main id="main-content" className="mx-auto max-w-7xl px-6 pb-20 pt-32 lg:px-10">
         <Link
           to="/profile"
           className="mb-5 inline-flex items-center gap-1.5 text-sm text-neutral-500 transition-colors border border-neutral-300 hover:text-neutral-900 bg-black/0 hover:bg-black/5 rounded-full px-4 py-2"
@@ -480,7 +480,7 @@ export default function ListingForm() {
 
         <header className="mb-6 space-y-2">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="text-xs uppercase tracking-[0.2em] text-neutral-400">
+            <span className="text-xs uppercase tracking-[0.2em] text-neutral-500">
               {step === 'review' || step === 'saving'
                 ? 'Review before saving'
                 : isEdit
@@ -561,7 +561,7 @@ export default function ListingForm() {
                     rows={4}
                     value={form.description}
                     onChange={updateField}
-                    className="flex w-full rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm shadow-xs placeholder:text-neutral-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400"
+                    className="flex w-full rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm shadow-xs placeholder:text-neutral-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400"
                     placeholder="A quiet 4BHK penthouse with a private terrace and panoramic sea views."
                   />
                   <p className="text-xs text-neutral-500">
@@ -679,7 +679,7 @@ export default function ListingForm() {
                 <div className="rounded-xl border border-dashed border-neutral-300 bg-neutral-50 px-6 py-10 text-center">
                   <Plus
                     size={24}
-                    className="mx-auto text-neutral-400"
+                    className="mx-auto text-neutral-500"
                     aria-hidden="true"
                   />
                   <p className="mt-3 text-sm text-neutral-500">
@@ -745,7 +745,7 @@ export default function ListingForm() {
               </button>
               <Button
                 type="submit"
-                className="h-11 rounded-full bg-neutral-900 px-6 hover:bg-neutral-800"
+                className="h-11 rounded-full bg-sky-600 px-6 hover:bg-sky-700"
               >
                 {isEdit ? 'Review changes' : 'Review listing'}
               </Button>
@@ -891,7 +891,7 @@ export default function ListingForm() {
                 type="button"
                 onClick={() => handleConfirmSave('submit')}
                 disabled={saving}
-                className="h-11 gap-2 rounded-full bg-neutral-900 px-6 hover:bg-neutral-800"
+                className="h-11 gap-2 rounded-full bg-sky-600 px-6 hover:bg-sky-700"
               >
                 {saving && savingAction === 'submit' ? (
                   <>
@@ -949,7 +949,7 @@ export default function ListingForm() {
               <Button
                 type="button"
                 onClick={handleCloseSuccessModal}
-                className="h-11 rounded-full bg-neutral-900 hover:bg-neutral-800"
+                className="h-11 rounded-full bg-sky-600 hover:bg-sky-700"
               >
                 Done
               </Button>

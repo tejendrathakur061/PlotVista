@@ -1,4 +1,6 @@
+import mongoose from 'mongoose';
 import Property from '../models/Property.js';
+import SellerVerification from '../models/SellerVerification.js';
 import { SEARCH_CARD_FIELDS, toSearchCard } from './propertySearch.js';
 
 /**
@@ -56,8 +58,25 @@ export const activeCardsById = async (ids = []) => {
     .select(SEARCH_CARD_FIELDS)
     .lean();
 
+  let approvedSet = new Set();
+  if (mongoose.connection.readyState === 1) {
+    approvedSet = new Set(
+      (
+        await SellerVerification.find({ status: 'approved' })
+          .select('userId')
+          .lean()
+      ).map((row) => String(row.userId)),
+    );
+  }
+
   const byId = new Map(
-    documents.map((document) => [String(document._id), toSearchCard(document)]),
+    documents.map((document) => [
+      String(document._id),
+      toSearchCard({
+        ...document,
+        isVerifiedAgent: approvedSet.has(String(document.sellerId)),
+      }),
+    ]),
   );
 
   return wanted.map((id) => byId.get(id)).filter(Boolean);

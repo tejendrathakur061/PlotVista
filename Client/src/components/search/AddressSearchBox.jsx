@@ -137,7 +137,7 @@ export default function AddressSearchBox({
       <div className="relative">
         <SearchIcon
           size={bare ? 18 : 16}
-          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
+          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500"
           aria-hidden="true"
         />
         <Input
@@ -165,7 +165,7 @@ export default function AddressSearchBox({
         {status === 'loading' && (
           <LoaderCircle
             size={16}
-            className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-neutral-400"
+            className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-neutral-500"
             aria-hidden="true"
           />
         )}

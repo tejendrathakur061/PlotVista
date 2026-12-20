@@ -3,7 +3,6 @@ import imageCompression from 'browser-image-compression';
 import { Button } from '@/components/ui/button';
 import api from '@/lib/api';
 
-const MAX_PHOTOS = 20;
 const isActive = (upload) =>
   ['queued', 'compressing', 'uploading'].includes(upload.status);
 
@@ -16,6 +15,8 @@ export default function PhotoUploader({
   disabled,
   onUploaded,
   onQueueBusyChange,
+  category = 'photo',
+  maxCount = 20,
 }) {
   const [uploads, setUploads] = useState([]);
   const [limitExceeded, setLimitExceeded] = useState(false);
@@ -70,6 +71,7 @@ export default function PhotoUploader({
 
         const formData = new FormData();
         formData.append('photo', compressedFile, compressedFile.name || upload.file.name);
+        formData.append('category', category);
         updateUploads((current) =>
           current.map((item) =>
             item.id === upload.id ? { ...item, status: 'uploading' } : item,
@@ -142,7 +144,7 @@ export default function PhotoUploader({
   }, [uploadOne]);
 
   const activeCount = uploads.filter(isActive).length;
-  const atLimit = photoCount + activeCount >= MAX_PHOTOS;
+  const atLimit = photoCount + activeCount >= maxCount;
 
   const handleFileSelection = (event) => {
     if (disabled || !listingId) {
@@ -154,7 +156,7 @@ export default function PhotoUploader({
     const queuedCount = uploadsRef.current.filter(isActive).length;
     const availableSlots = Math.max(
       0,
-      MAX_PHOTOS - photoCount - queuedCount,
+      maxCount - photoCount - queuedCount,
     );
     const filesToQueue = selectedFiles.slice(0, availableSlots);
 
@@ -187,7 +189,7 @@ export default function PhotoUploader({
   };
 
   const retryUpload = (upload) => {
-    if (disabled || !listingId || photoCount + activeCount >= MAX_PHOTOS) return;
+            if (disabled || !listingId || photoCount + activeCount >= maxCount) return;
     void uploadOne({ ...upload, status: 'queued' });
   };
 
@@ -198,9 +200,11 @@ export default function PhotoUploader({
   return (
     <section className="space-y-4" aria-label="Upload listing photos">
       <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-neutral-300 px-5 py-8 text-center transition hover:border-neutral-500">
-        <span className="font-medium text-neutral-900">Choose photos</span>
+        <span className="font-medium text-neutral-900">
+          {category === 'floorplan' ? 'Choose floor plans' : 'Choose photos'}
+        </span>
         <span className="text-sm text-neutral-600">
-          JPEG, PNG, or WebP. Photos are compressed before upload.
+          JPEG, PNG, or WebP. {category === 'floorplan' ? 'Floor plans' : 'Photos'} are compressed before upload.
         </span>
         <input
           className="sr-only"
@@ -214,7 +218,7 @@ export default function PhotoUploader({
 
       {(atLimit || (limitExceeded && activeCount > 0)) && (
         <p className="text-sm font-medium text-amber-800" role="status">
-          Limit reached (20)
+          Limit reached ({maxCount})
         </p>
       )}
 

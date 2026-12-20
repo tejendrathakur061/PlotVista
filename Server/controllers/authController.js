@@ -9,8 +9,28 @@ import jwt from 'jsonwebtoken';
 import { AUTH_COOKIE_NAME, authCookieOptions } from '../utils/authCookie.js';
 import UserSession from '../models/UserSession.js';
 import { getDeviceName } from '../utils/deviceInfo.js';
+import crypto from 'node:crypto';
+import { OAuth2Client } from 'google-auth-library';
+import {
+  GOOGLE_CLIENT_ID,
+  GOOGLE_CLIENT_SECRET,
+  GOOGLE_REDIRECT_URI,
+  GOOGLE_OAUTH_SCOPES,
+  isGoogleOAuthConfigured,
+} from '../config/oauth.js';
+import {
+  encryptSecret,
+  generateTotpSecret,
+  generateQrDataUrl,
+  createOtpauthUri,
+  verifyTotpCode,
+  generateRecoveryCodes,
+  hashRecoveryCodes,
+  verifyRecoveryCode,
+} from '../utils/twoFactor.js';
 
 const PASSWORD_RESET_TTL_MS = 30 * 60 * 1000;
+const twoFactorChallenges = new Map();
 
 export const signup = async (req, res) => {
   try {
@@ -200,6 +220,37 @@ export const login = async (req, res) => {
     }
 
     const now = new Date();
+    if (user.accountStatus !== 'active' && user.statusExpiresAt && new Date(user.statusExpiresAt) <= now) {
+      user.accountStatus = 'active';
+      user.statusReason = null;
+      user.statusChangedAt = now;
+      user.statusExpiresAt = null;
+      user.statusChangedBy = null;
+      await user.save();
+    }
+    if (user.accountStatus === 'suspended') {
+      return res.status(403).json({ success: false, message: 'Your account is suspended.' });
+    }
+    if (user.accountStatus === 'banned') {
+      return res.status(403).json({ success: false, message: 'Your account is banned.' });
+    }
+
+    if (user.twoFactorEnabled) {
+      const challengeId = jwt.sign(
+        { id: user._id, purpose: '2fa_challenge' },
+        process.env.JWT_SECRET,
+        { expiresIn: '5m' },
+      );
+      twoFactorChallenges.set(challengeId, { attempts: 0 });
+
+      return res.status(200).json({
+        success: true,
+        requires2FA: true,
+        challengeId,
+        message: 'Enter your 2FA code',
+      });
+    }
+
     const session = new UserSession({
       userId: user._id,
       deviceName: getDeviceName(req.get('user-agent')),
@@ -227,6 +278,13 @@ export const login = async (req, res) => {
         isVerified: user.isVerified,
         avatarUrl: user.avatarUrl,
         preferences: user.preferences,
+        preferredLanguage: user.preferredLanguage || 'en',
+        preferredCurrency: user.preferredCurrency || 'USD',
+        twoFactorEnabled: Boolean(user.twoFactorEnabled),
+        recoveryCodesRemaining: Array.isArray(user.twoFactorRecoveryCodes)
+          ? user.twoFactorRecoveryCodes.length
+          : 0,
+        authProvider: user.authProvider || 'password',
       },
     });
   } catch (error) {
@@ -257,7 +315,14 @@ export const getCurrentUser = (req, res) => {
       role: req.user.role,
       isVerified: req.user.isVerified,
       avatarUrl: req.user.avatarUrl,
-      preferences: req.user.preferences,
+              preferences: req.user.preferences,
+        preferredLanguage: req.user.preferredLanguage || 'en',
+        preferredCurrency: req.user.preferredCurrency || 'USD',
+        twoFactorEnabled: Boolean(req.user.twoFactorEnabled),
+      recoveryCodesRemaining: Array.isArray(req.user.twoFactorRecoveryCodes)
+        ? req.user.twoFactorRecoveryCodes.length
+        : 0,
+      authProvider: req.user.authProvider || 'password',
     },
   });
 };
@@ -504,5 +569,565 @@ export const resetPassword = async (req, res) => {
       success: false,
       message: 'Unable to reset the password.',
     });
+  }
+};
+
+export const setupTwoFactor = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user || user.deleted) {
+      return res.status(404).json({ success: false, message: 'User not found.' });
+    }
+
+    if (user.twoFactorEnabled) {
+      return res.status(400).json({
+        success: false,
+        message: '2FA already enabled',
+      });
+    }
+
+    const secret = generateTotpSecret();
+    const recoveryCodes = generateRecoveryCodes();
+    const hashedRecoveryCodes = await hashRecoveryCodes(recoveryCodes);
+    const otpauthUri = createOtpauthUri(secret, user.email);
+    const qrDataUrl = await generateQrDataUrl(otpauthUri);
+
+    user.twoFactorSecret = encryptSecret(secret);
+    user.twoFactorRecoveryCodes = hashedRecoveryCodes;
+    user.twoFactorEnabled = false;
+    user.twoFactorEnabledAt = null;
+    await user.save();
+
+    return res.status(200).json({
+      success: true,
+      secret,
+      qrDataUrl,
+      recoveryCodes,
+    });
+  } catch (error) {
+    console.error('2FA setup error:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to set up 2FA.',
+    });
+  }
+};
+
+export const verifyTwoFactor = async (req, res) => {
+  try {
+    const code = req.body?.code;
+    if (typeof code !== 'string' || !/^\d{6}$/.test(code.trim())) {
+      return res.status(400).json({
+        success: false,
+        message: 'A valid 6-digit code is required.',
+      });
+    }
+
+    const user = await User.findById(req.user._id);
+    if (!user || user.deleted) {
+      return res.status(404).json({ success: false, message: 'User not found.' });
+    }
+    if (user.twoFactorEnabled) {
+      return res.status(400).json({
+        success: false,
+        message: '2FA is already enabled.',
+      });
+    }
+    if (!user.twoFactorSecret) {
+      return res.status(400).json({
+        success: false,
+        message: '2FA setup has not been started.',
+      });
+    }
+
+    const valid = verifyTotpCode(user.twoFactorSecret, code.trim(), user.email);
+    if (!valid) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid 2FA code.',
+      });
+    }
+
+    user.twoFactorEnabled = true;
+    user.twoFactorEnabledAt = new Date();
+    await user.save();
+
+    return res.status(200).json({
+      success: true,
+      message: '2FA enabled successfully.',
+    });
+  } catch (error) {
+    console.error('2FA verify error:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to verify 2FA.',
+    });
+  }
+};
+
+export const disableTwoFactor = async (req, res) => {
+  try {
+    const password = req.body?.password;
+    const code = req.body?.code;
+
+    if (typeof password !== 'string' || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Current password is required.',
+      });
+    }
+    if (typeof code !== 'string' || !/^\d{6}$/.test(code.trim())) {
+      return res.status(400).json({
+        success: false,
+        message: 'A valid 6-digit code is required.',
+      });
+    }
+
+    const user = await User.findById(req.user._id);
+    if (!user || user.deleted) {
+      return res.status(404).json({ success: false, message: 'User not found.' });
+    }
+    if (!user.twoFactorEnabled || !user.twoFactorSecret) {
+      return res.status(400).json({
+        success: false,
+        message: '2FA is not enabled.',
+      });
+    }
+
+    const passwordMatches = await comparePassword(password, user.password);
+    if (!passwordMatches) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid password.',
+      });
+    }
+
+    const valid = verifyTotpCode(user.twoFactorSecret, code.trim(), user.email);
+    if (!valid) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid 2FA code.',
+      });
+    }
+
+    user.twoFactorEnabled = false;
+    user.twoFactorSecret = null;
+    user.twoFactorRecoveryCodes = null;
+    user.twoFactorEnabledAt = null;
+    await user.save();
+
+    return res.status(200).json({
+      success: true,
+      message: '2FA disabled successfully.',
+    });
+  } catch (error) {
+    console.error('2FA disable error:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to disable 2FA.',
+    });
+  }
+};
+
+export const completeTwoFactorChallenge = async (req, res) => {
+  const challengeId = req.body?.challengeId;
+  const code =
+    typeof req.body?.code === 'string' ? req.body.code.trim() : '';
+
+  if (typeof challengeId !== 'string' || !challengeId.trim()) {
+    return res.status(400).json({
+      success: false,
+      message: 'Challenge ID is required.',
+    });
+  }
+
+  let payload;
+  try {
+    payload = jwt.verify(challengeId, process.env.JWT_SECRET);
+  } catch {
+    return res.status(401).json({
+      success: false,
+      message: 'Challenge expired or invalid.',
+    });
+  }
+
+  if (
+    !payload ||
+    typeof payload !== 'object' ||
+    payload.purpose !== '2fa_challenge' ||
+    typeof payload.id !== 'string'
+  ) {
+    return res.status(401).json({
+      success: false,
+      message: 'Challenge expired or invalid.',
+    });
+  }
+
+  const challenge = twoFactorChallenges.get(challengeId);
+  if (!challenge) {
+    return res.status(401).json({
+      success: false,
+      message: 'Challenge expired or invalid.',
+    });
+  }
+
+  if (challenge.attempts >= 3) {
+    twoFactorChallenges.delete(challengeId);
+    return res.status(401).json({
+      success: false,
+      message: 'Too many failed 2FA attempts. Please log in again.',
+    });
+  }
+
+  try {
+    const user = await User.findById(payload.id);
+    if (!user || user.deleted || !user.twoFactorEnabled || !user.twoFactorSecret) {
+      twoFactorChallenges.delete(challengeId);
+      return res.status(401).json({
+        success: false,
+        message: 'Challenge expired or invalid.',
+      });
+    }
+
+    if (user.accountStatus === 'suspended') {
+      return res.status(403).json({ success: false, message: 'Your account is suspended.' });
+    }
+    if (user.accountStatus === 'banned') {
+      return res.status(403).json({ success: false, message: 'Your account is banned.' });
+    }
+
+    let valid = false;
+    let usedRecoveryCode = false;
+    let recoveryCodeIndex = -1;
+
+    if (/^\d{6}$/.test(code)) {
+      valid = verifyTotpCode(user.twoFactorSecret, code, user.email);
+    }
+
+    if (!valid) {
+      recoveryCodeIndex = await verifyRecoveryCode(
+        code,
+        user.twoFactorRecoveryCodes || [],
+      );
+      if (recoveryCodeIndex >= 0) {
+        valid = true;
+        usedRecoveryCode = true;
+      }
+    }
+
+    if (!valid) {
+      challenge.attempts += 1;
+      if (challenge.attempts >= 3) {
+        twoFactorChallenges.delete(challengeId);
+      }
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid 2FA code.',
+      });
+    }
+
+    if (usedRecoveryCode) {
+      const remainingCodes = [...(user.twoFactorRecoveryCodes || [])];
+      remainingCodes.splice(recoveryCodeIndex, 1);
+      user.twoFactorRecoveryCodes = remainingCodes;
+      await user.save();
+    }
+
+    const now = new Date();
+    const session = new UserSession({
+      userId: user._id,
+      deviceName: getDeviceName(req.get('user-agent')),
+      lastSeenAt: now,
+      expiresAt: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000),
+    });
+    const token = generateAuthToken(user, session._id.toString());
+    const tokenPayload = jwt.decode(token);
+    if (!Number.isInteger(tokenPayload?.exp)) {
+      throw new Error('Authentication token has no expiration.');
+    }
+    session.expiresAt = new Date(tokenPayload.exp * 1000);
+    await session.save();
+    res.cookie(AUTH_COOKIE_NAME, token, authCookieOptions());
+
+    twoFactorChallenges.delete(challengeId);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Login successful.',
+      user: {
+        id: user._id,
+        name: user.name,
+        userName: user.userName,
+        email: user.email,
+        role: user.role,
+        isVerified: user.isVerified,
+        avatarUrl: user.avatarUrl,
+        preferences: user.preferences,
+        preferredLanguage: user.preferredLanguage || 'en',
+        preferredCurrency: user.preferredCurrency || 'USD',
+        twoFactorEnabled: Boolean(user.twoFactorEnabled),
+        recoveryCodesRemaining: Array.isArray(user.twoFactorRecoveryCodes)
+          ? user.twoFactorRecoveryCodes.length
+          : 0,
+        authProvider: user.authProvider || 'password',
+      },
+    });
+  } catch (error) {
+    console.error('2FA challenge error:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to complete 2FA login.',
+    });
+  }
+};
+
+const getGoogleOAuthClient = () =>
+  new OAuth2Client(
+    GOOGLE_CLIENT_ID,
+    GOOGLE_CLIENT_SECRET,
+    GOOGLE_REDIRECT_URI,
+  );
+
+const getFrontendUrl = () =>
+  (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '');
+
+const isSafeReturnTo = (value) =>
+  typeof value === 'string' &&
+  value.startsWith('/') &&
+  !value.startsWith('//');
+
+export const googleAuthStart = (req, res) => {
+  if (!isGoogleOAuthConfigured()) {
+    return res.status(503).json({
+      success: false,
+      message: 'Google OAuth is not configured.',
+    });
+  }
+
+  const state = crypto.randomBytes(32).toString('hex');
+  const returnTo = isSafeReturnTo(req.query?.returnTo)
+    ? req.query.returnTo
+    : '/';
+  const linkAccount = req.query?.link === '1';
+
+  res.cookie('oauth_state', state, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    maxAge: 10 * 60 * 1000,
+  });
+  res.cookie('oauth_return_to', returnTo, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    maxAge: 10 * 60 * 1000,
+  });
+  res.cookie('oauth_link', linkAccount ? '1' : '0', {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    maxAge: 10 * 60 * 1000,
+  });
+
+  const client = getGoogleOAuthClient();
+  const url = client.generateAuthUrl({
+    access_type: 'online',
+    scope: GOOGLE_OAUTH_SCOPES,
+    state,
+    prompt: 'select_account',
+  });
+
+  return res.redirect(url);
+};
+
+export const googleAuthCallback = async (req, res) => {
+  const frontendUrl = getFrontendUrl();
+  const failureRedirect = `${frontendUrl}/login?error=google_auth_failed`;
+
+  const clearOAuthCookies = () => {
+    res.clearCookie('oauth_state', {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+    });
+    res.clearCookie('oauth_return_to', {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+    });
+    res.clearCookie('oauth_link', {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+    });
+  };
+
+  try {
+    if (!isGoogleOAuthConfigured()) {
+      clearOAuthCookies();
+      return res.redirect(failureRedirect);
+    }
+
+    const code = req.query?.code;
+    const state = req.query?.state;
+    if (typeof req.query?.error === 'string') {
+      clearOAuthCookies();
+      if (req.query.error === 'access_denied') {
+        return res.redirect(`${frontendUrl}/login?error=oauth_cancelled`);
+      }
+      return res.redirect(failureRedirect);
+    }
+
+    const cookieState = req.cookies?.oauth_state;
+    const returnTo = isSafeReturnTo(req.cookies?.oauth_return_to)
+      ? req.cookies.oauth_return_to
+      : '/';
+    const linkMode = req.cookies?.oauth_link === '1';
+    let linkedNow = false;
+
+    if (
+      typeof code !== 'string' ||
+      !code.trim() ||
+      typeof state !== 'string' ||
+      !state ||
+      !cookieState ||
+      state !== cookieState
+    ) {
+      clearOAuthCookies();
+      return res.redirect(failureRedirect);
+    }
+
+    const client = getGoogleOAuthClient();
+    const { tokens } = await client.getToken(code.trim());
+    if (!tokens?.id_token) {
+      clearOAuthCookies();
+      return res.redirect(failureRedirect);
+    }
+
+    const ticket = await client.verifyIdToken({
+      idToken: tokens.id_token,
+      audience: GOOGLE_CLIENT_ID,
+    });
+    const payload = ticket.getPayload();
+    if (
+      !payload ||
+      typeof payload.sub !== 'string' ||
+      typeof payload.email !== 'string' ||
+      payload.email_verified !== true
+    ) {
+      clearOAuthCookies();
+      return res.redirect(failureRedirect);
+    }
+
+    const googleId = payload.sub;
+    const email = payload.email.toLowerCase().trim();
+    const displayName =
+      typeof payload.name === 'string' && payload.name.trim()
+        ? payload.name.trim()
+        : email.split('@')[0];
+
+    let user = await User.findOne({ googleId });
+    if (!user) {
+      user = await User.findOne({ email });
+    }
+
+    if (user) {
+      if (user.googleId && user.googleId !== googleId) {
+        clearOAuthCookies();
+        return res.redirect(`${frontendUrl}/login?error=google_account_conflict`);
+      }
+
+      if (!user.googleId) {
+        if (!user.isVerified) {
+          clearOAuthCookies();
+          return res.redirect(`${frontendUrl}/login?error=email_not_verified`);
+        }
+        user.googleId = googleId;
+        user.authProvider = user.password ? 'both' : 'google';
+        user.isVerified = true;
+        linkedNow = Boolean(user.password);
+        await user.save();
+      }
+    } else {
+      let userName = displayName
+        .toLowerCase()
+        .replace(/[^a-z0-9._-]/g, '')
+        .slice(0, 20);
+      if (userName.length < 3) userName = 'user';
+
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        const candidate =
+          attempt === 0
+            ? userName
+            : `${userName}${crypto.randomBytes(3).toString('hex')}`;
+        const existing = await User.findOne({ userName: candidate });
+        if (!existing) {
+          userName = candidate;
+          break;
+        }
+        if (attempt === 4) {
+          userName = `user${crypto.randomBytes(4).toString('hex')}`;
+        }
+      }
+
+      user = await User.create({
+        name: displayName,
+        userName,
+        email,
+        role: 'buyer',
+        isVerified: true,
+        googleId,
+        authProvider: 'google',
+      });
+    }
+
+    if (user.deleted) {
+      clearOAuthCookies();
+      return res.redirect(failureRedirect);
+    }
+
+    const now = new Date();
+    if (
+      user.accountStatus !== 'active' &&
+      user.statusExpiresAt &&
+      new Date(user.statusExpiresAt) <= now
+    ) {
+      user.accountStatus = 'active';
+      user.statusReason = null;
+      user.statusChangedAt = now;
+      user.statusExpiresAt = null;
+      user.statusChangedBy = null;
+      await user.save();
+    }
+    if (user.accountStatus === 'suspended' || user.accountStatus === 'banned') {
+      clearOAuthCookies();
+      return res.redirect(failureRedirect);
+    }
+
+    const session = new UserSession({
+      userId: user._id,
+      deviceName: getDeviceName(req.get('user-agent')),
+      lastSeenAt: now,
+      expiresAt: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000),
+    });
+    const token = generateAuthToken(user, session._id.toString());
+    const tokenPayload = jwt.decode(token);
+    if (!Number.isInteger(tokenPayload?.exp)) {
+      throw new Error('Authentication token has no expiration.');
+    }
+    session.expiresAt = new Date(tokenPayload.exp * 1000);
+    await session.save();
+    res.cookie(AUTH_COOKIE_NAME, token, authCookieOptions());
+
+    clearOAuthCookies();
+    let redirectPath = returnTo || '/';
+    if (linkedNow) {
+      redirectPath += redirectPath.includes('?') ? '&google_linked=1' : '?google_linked=1';
+    }
+    return res.redirect(`${frontendUrl}${redirectPath}`);
+  } catch (error) {
+    console.error('Google OAuth error:', error.message);
+    clearOAuthCookies();
+    return res.redirect(failureRedirect);
   }
 };

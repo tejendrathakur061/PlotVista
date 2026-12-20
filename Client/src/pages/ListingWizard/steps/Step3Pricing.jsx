@@ -28,6 +28,23 @@ export default function Step3Pricing({
         </p>
       </header>
 
+      <div className="space-y-2">
+        <Label htmlFor="currency">Currency</Label>
+        <select
+          id="currency"
+          name="currency"
+          value={formState.currency || 'USD'}
+          disabled={disabled}
+          onChange={(event) => onChange('currency', event.target.value)}
+          className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm text-neutral-900 outline-none transition focus:border-neutral-700 focus:ring-2 focus:ring-neutral-200 disabled:cursor-not-allowed disabled:bg-neutral-100"
+        >
+          <option value="USD">USD</option>
+          <option value="INR">INR</option>
+          <option value="EUR">EUR</option>
+          <option value="GBP">GBP</option>
+        </select>
+      </div>
+
       {isSale ? (
         <NumericInput
           id="sale-price"

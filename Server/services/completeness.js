@@ -32,6 +32,31 @@ export const COMPLETENESS_WEIGHTS = Object.freeze({
 /** A listing needs at least this score to be submitted for review. */
 export const COMPLETENESS_THRESHOLD = 80;
 
+/**
+ * Stage 2 (Phase 2): a listing is "verified" when all of these hold:
+ *   - the agent is verified (SellerVerification.status === 'approved'),
+ *   - the listing passed the Phase 1 completeness check (score >= threshold),
+ *   - the listing passed the Phase 1 profanity check (not flagged),
+ *   - the listing has at least one photo.
+ * Computed on read; never stored.
+ */
+export const isListingVerified = (listing = {}) => {
+  if (!listing || listing.isVerifiedAgent !== true) return false;
+  const score =
+    typeof listing.completenessScore === 'number'
+      ? listing.completenessScore
+      : calculateCompleteness(listing).score;
+  if (score < COMPLETENESS_THRESHOLD) return false;
+  if (listing.profanityFlagged) return false;
+  const photoCount = Array.isArray(listing.photos)
+    ? listing.photos.length
+    : Array.isArray(listing.images)
+      ? listing.images.length
+      : 0;
+  if (photoCount < 1) return false;
+  return true;
+};
+
 const hasText = (value) =>
   typeof value === 'string' ? value.trim().length > 0 : value != null;
 

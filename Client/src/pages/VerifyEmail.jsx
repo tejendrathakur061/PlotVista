@@ -100,7 +100,7 @@ export default function VerifyEmail() {
           {!result.loading && (
             <Button
               type="button"
-              className="h-11 w-full bg-neutral-900 hover:bg-neutral-800"
+              className="h-11 w-full bg-sky-600 hover:bg-sky-700"
               onClick={() => navigate('/login', { replace: true })}
             >
               {result.success ? 'Continue to sign in' : 'Back to sign in'}

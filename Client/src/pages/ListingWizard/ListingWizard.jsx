@@ -22,6 +22,7 @@ const CLEARED_PRICING_FIELDS = {
   rentPeriod: null,
   deposit: null,
   maintenance: null,
+  currency: 'USD',
 };
 
 const INITIAL_FORM_STATE = {
@@ -40,6 +41,8 @@ const INITIAL_FORM_STATE = {
   furnishing: '',
   amenities: [],
   photos: [],
+  videos: [],
+  tour360: null,
   address: '',
   latitude: null,
   longitude: null,
@@ -119,6 +122,7 @@ const formStateFromProperty = (property) => ({
   rentPeriod: property.rentPeriod || '',
   deposit: property.deposit ?? null,
   maintenance: property.maintenance ?? null,
+  currency: property.currency || 'USD',
   pricingModeChanged: false,
   typeSpecific: property.typeSpecific || {},
   typeSpecificCleared: false,
@@ -129,6 +133,8 @@ const formStateFromProperty = (property) => ({
   furnishing: property.furnishing || '',
   amenities: Array.isArray(property.amenities) ? property.amenities : [],
   photos: Array.isArray(property.photos) ? property.photos : [],
+  videos: Array.isArray(property.videos) ? property.videos : [],
+  tour360: property.tour360 || null,
   address: property.address || '',
   latitude: parseCoordinate(property.latitude, -90, 90),
   longitude: parseCoordinate(property.longitude, -180, 180),
@@ -384,7 +390,7 @@ export default function ListingWizard() {
             maintenance:
               formState.maintenance === '' ? null : formState.maintenance,
           };
-    const payload = { ...pricingFields, wizardLastStep: 4 };
+    const payload = { ...pricingFields, currency: formState.currency || 'USD', wizardLastStep: 4 };
 
     setSaving(true);
     setSaveError('');
@@ -577,7 +583,7 @@ export default function ListingWizard() {
   return (
     <div className="min-h-screen bg-neutral-50">
       <Navbar />
-      <main className="mx-auto max-w-5xl px-5 pb-16 pt-24 sm:px-8">
+      <main id="main-content" className="mx-auto max-w-5xl px-5 pb-16 pt-24 sm:px-8">
         <Link
           to="/my-listings"
           className="mb-8 inline-flex items-center gap-2 text-sm text-amber-50 transition hover:text-amber-50 bg-neutral-700 hover:bg-neutral-800 rounded-full px-3 py-2"
@@ -677,8 +683,16 @@ export default function ListingWizard() {
                 <Step5Media
                   listingId={listingId}
                   photos={formState.photos}
+                  videos={formState.videos}
+                  tour360={formState.tour360}
                   onPhotosChange={(photos) =>
                     handleFieldChange('photos', photos)
+                  }
+                  onVideosChange={(videos) =>
+                    handleFieldChange('videos', videos)
+                  }
+                  onTour360Change={(tour360) =>
+                    handleFieldChange('tour360', tour360)
                   }
                   isDraft={formState.stage === 'draft'}
                   disabled={saving || readOnly}

@@ -2,14 +2,24 @@ import { useState, useEffect } from 'react';
 import { Search, MapPin } from 'lucide-react';
 import heroImage from '@/assets/img 4.avif';
 import Navbar from '@/components/layout/Navbar';
+import AnnouncementBanner from '@/components/AnnouncementBanner';
 import Footer from '@/components/layout/Footer';
 import ListingResultCard from '@/components/search/ListingResultCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '@/components/AuthProvider';
+import { useFeatureFlag } from '@/components/FeatureFlagsProvider';
+import { useSiteContent } from '@/components/SiteContentProvider';
+import Seo from '@/components/shared/Seo';
 import SellerVerificationModal from '@/components/home/SellerVerificationModal';
 import RecentlyViewedStrip from '@/components/home/RecentlyViewedStrip';
+import Testimonials from '@/components/home/Testimonials';
+import StatsBar from '@/components/home/StatsBar';
+import HowItWorks from '@/components/home/HowItWorks';
+import PopularLocations from '@/components/home/PopularLocations';
+import SellerCta from '@/components/home/SellerCta';
+import RecommendedForYouStrip from '@/components/home/RecommendedForYouStrip';
 import api from '@/lib/api';
 
 export default function Home() {
@@ -17,6 +27,19 @@ export default function Home() {
 
   // The home page is public, so the user can be null.
   const { user } = useAuth();
+  const recommendationsEnabled = useFeatureFlag('enable_recommendations');
+  const { getContent } = useSiteContent();
+  const seoTitle = getContent('home_meta_title', 'PropVista — Find your next home');
+  const seoDescription = getContent(
+    'home_meta_description',
+    'Discover thoughtfully selected homes across India with PropVista.',
+  );
+
+  useEffect(() => {
+    document.title = getContent('meta_title_home', 'PlotVista | Curated Living');
+    const meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.setAttribute('content', getContent('meta_description_home', "Discover rare properties in the world's most desired locations."));
+  }, [getContent]);
   const location = useLocation();
   const navigate = useNavigate();
   const [showVerifyModal, setShowVerifyModal] = useState(false);
@@ -82,6 +105,7 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-white">
+      <Seo title={seoTitle} description={seoDescription} />
       <Navbar />
 
       {/* HERO */}
@@ -95,16 +119,27 @@ export default function Home() {
 
         <div className="relative z-10 mx-auto max-w-3xl px-6 text-center">
           <p className="mb-4 text-xs uppercase tracking-[0.3em] text-white/70">
-            Curated Living
+            {'CURATED LIVING'}
           </p>
-          <h1 className="font-serif text-5xl font-semibold leading-tight text-white md:text-6xl">
-            Find a home that
-            <br />
-            <span className="italic">defines you.</span>
-          </h1>
-          <p className="mx-auto mt-6 max-w-xl text-base text-white/80">
-            Discover rare properties in the world's most desired locations.
-          </p>
+                      <h1 className="font-serif text-5xl font-semibold leading-tight text-white md:text-6xl">
+              {(() => {
+                const headline = getContent('home_hero_headline', 'Find a home that defines you.');
+                const marker = 'defines you.';
+                const idx = headline.indexOf(marker);
+                if (idx === -1) return headline;
+                const before = headline.slice(0, idx).trimEnd();
+                return (
+                  <>
+                    {before}
+                    {before ? <br /> : null}
+                    <span className="italic">{marker}</span>
+                  </>
+                );
+              })()}
+            </h1>
+            <p className="mx-auto mt-6 max-w-xl text-base text-white/80">
+              {getContent('home_hero_subheadline', "Discover rare properties in the world's most desired locations.")}
+            </p>
 
           {/* Search bar */}
                     <form
@@ -113,26 +148,28 @@ export default function Home() {
             className="mx-auto mt-10 flex max-w-xl flex-col gap-2 rounded-2xl bg-white/95 p-2 shadow-2xl backdrop-blur sm:flex-row"
           >
             <div className="flex flex-1 items-center gap-2 px-4">
-              <MapPin size={18} className="text-neutral-400" aria-hidden="true" />
+              <MapPin size={18} className="text-neutral-500" aria-hidden="true" />
               <Input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                aria-label="Search all listings"
-                placeholder="City, neighborhood, or ZIP"
+                aria-label={'Search a title, address, or place'}
+                placeholder={getContent('home_search_placeholder', 'Search a title, address, or place')}
                 className="h-11 border-0 bg-transparent shadow-none focus-visible:ring-0"
               />
             </div>
 
             <Button
               type="submit"
-              className="h-11 gap-2 rounded-xl bg-neutral-900 px-6 hover:bg-neutral-800"
+              className="h-11 gap-2 rounded-xl bg-sky-600 px-6 hover:bg-sky-700"
             >
               <Search size={16} aria-hidden="true" />
-              Search
+              {'Search'}
             </Button>
           </form>
         </div>
       </section>
+
+      <StatsBar />
 
       {/* RECENTLY VIEWED (hidden when the list is empty) */}
       <RecentlyViewedStrip user={user} />
@@ -144,21 +181,21 @@ export default function Home() {
       >
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-neutral-400">
-              Top listings
+            <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">
+              {'TOP LISTINGS'}
             </p>
             <h2 className="mt-2 font-serif text-3xl font-semibold text-neutral-900">
-              The most exclusive homes
+              {getContent('home_featured_title', 'The most exclusive homes')}
             </h2>
             <p className="mt-2 text-sm text-neutral-500">
-              Ranked by asking price, updated live from every active listing.
+              {getContent('home_featured_subtitle', 'Ranked by asking price, updated live from every active listing.')}
             </p>
           </div>
           <Link
             to="/search"
             className="text-sm font-medium text-neutral-700 underline-offset-4 hover:text-neutral-900 hover:underline"
           >
-            Browse all listings
+            {'Browse all listings'}
           </Link>
         </div>
 
@@ -188,8 +225,7 @@ export default function Home() {
           </p>
         ) : featured.listings.length === 0 ? (
           <p className="mt-10 rounded-2xl border border-dashed border-neutral-300 px-6 py-10 text-center text-sm text-neutral-500">
-            No live listings yet. New homes appear here as soon as an agent
-            publishes them.
+            {'No live listings yet. New homes appear here as soon as an agent publishes them.'}
           </p>
         ) : (
           <ul className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
@@ -199,6 +235,16 @@ export default function Home() {
           </ul>
         )}
       </section>
+
+      {/* RECOMMENDED FOR YOU (logged-in buyers only; hidden when empty) */}
+      {recommendationsEnabled && <RecommendedForYouStrip user={user} />}
+
+      <PopularLocations />
+      <HowItWorks />
+      {(user?.role !== 'buyer') && <SellerCta />}
+
+      <Testimonials />
+
       <SellerVerificationModal
         open={showVerifyModal}
         onClose={() => setShowVerifyModal(false)}

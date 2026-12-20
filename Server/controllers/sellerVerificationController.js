@@ -1,5 +1,6 @@
 import cloudinary, { uploadBufferToCloudinary } from '../config/cloudinary.js';
 import SellerVerification from '../models/SellerVerification.js';
+import AdminDecision from '../models/AdminDecision.js';
 import { getSellerVerificationStatus } from '../utils/sellerVerificationStatus.js';
 
 const DOCUMENT_TYPES = new Set([
@@ -311,6 +312,15 @@ export const decideSellerVerification = async (req, res) => {
     verification.reviewedAt = now;
     verification.reviewedBy = req.user._id;
     await verification.save();
+
+    await AdminDecision.create({
+      actorId: req.user._id,
+      action: decision === 'approve' ? 'verification_approved' : 'verification_rejected',
+      targetType: 'verification',
+      targetId: verification._id,
+      note: rejectionReason || null,
+      meta: { decision, reviewedBy: req.user._id },
+    });
 
     return res.status(200).json({
       success: true,

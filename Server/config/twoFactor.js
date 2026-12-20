@@ -1,0 +1,13 @@
+export const ISSUER_NAME = 'PropVista';
+export const RECOVERY_CODE_COUNT = 8;
+export const RECOVERY_CODE_LENGTH = 10;
+export const TOTP_WINDOW = 1;
+
+const TWO_FACTOR_CONFIG = {
+  ISSUER_NAME,
+  RECOVERY_CODE_COUNT,
+  RECOVERY_CODE_LENGTH,
+  TOTP_WINDOW,
+};
+
+export default TWO_FACTOR_CONFIG;

@@ -2,7 +2,7 @@ import { Link } from "react-router";
 
 export default function BrandLogo({ variant = "dark" }) {
   const colorClass = variant === "light" ? "text-white" : "text-neutral-900";
-  const dotClass = variant === "light" ? "text-white/60" : "text-neutral-400";
+  const dotClass = variant === "light" ? "text-white/60" : "text-neutral-500";
 
   return (
     <Link to="/" className="inline-flex items-baseline">

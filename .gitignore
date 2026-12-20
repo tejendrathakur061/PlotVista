@@ -1,29 +1,44 @@
 # Dependencies
-node_modules/
+**/node_modules/
 
-# Build output
-dist/
-coverage/
-.vite/
+# Build and test output
+**/dist/
+**/build/
+**/.vite/
+**/coverage/
+**/.cache/
+**/test-results/
+**/playwright-report/
+**/blob-report/
+.eslintcache
 
 # Local environment variables and secrets
 .env
 .env.*
+*.local
+*.pem
+*.key
 !.env.example
 
-# Logs
+# Logs and runtime data
 *.log
 npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
+*.pid
+Server/server.log
+Server/backup-db-*/
+
+# Temporary files
+*.tmp
+*.temp
+*.swp
+*~
 
 # Local tooling and OS files
 .DS_Store
 Thumbs.db
-STAGE_6_TESTING.txt
-STAGE_7_NOTES.txt
-STAGE_4_IMPLEMENTATION.txt
-PLOTVISTA_PROJECT_HANDOFF.txt
+.idea/
 
 # Local QA screenshots and stage-only notes
 docs/qa/*.png

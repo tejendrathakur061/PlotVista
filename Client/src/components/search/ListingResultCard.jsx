@@ -14,6 +14,11 @@ import {
   listingModeLabel,
 } from '@/lib/listingFormat';
 import { prettify } from '@/lib/searchParams';
+import SaveButton from '@/components/shared/SaveButton';
+import { useCurrency } from '@/components/CurrencyProvider';
+import CompareButton from '@/components/shared/CompareButton';
+import VerifiedAgentBadge from '@/components/shared/VerifiedAgentBadge';
+import VerifiedListingBadge from '@/components/shared/VerifiedListingBadge';
 
 /**
  * Two shapes share this component:
@@ -37,6 +42,8 @@ export default function ListingResultCard({
 }
 
 function StackedCard({ listing, onSelect, selected }) {
+  const { currency: displayCurrency } = useCurrency();
+  const locale = 'en';
   const area = formatArea(listing.area, listing.areaUnit);
   // On the search page a click moves the map; the detail link stays separate.
   const selectable = typeof onSelect === 'function';
@@ -52,7 +59,7 @@ function StackedCard({ listing, onSelect, selected }) {
             className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
           />
         ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-neutral-400">
+          <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-neutral-500">
             <ImageOff size={22} aria-hidden="true" />
             <span className="text-xs uppercase tracking-wider">
               Photo coming soon
@@ -71,11 +78,24 @@ function StackedCard({ listing, onSelect, selected }) {
           {formatListingPrice(listing.price, {
             mode: listing.listingMode,
             rentPeriod: listing.rentPeriod,
+            fromCurrency: listing.currency || 'USD',
+            toCurrency: displayCurrency,
+            locale,
           })}
         </p>
-        <h3 className="line-clamp-1 font-medium text-neutral-900">
-          {listing.title}
-        </h3>
+        {listing.currency && listing.currency !== displayCurrency && (
+          <p className="text-xs text-neutral-500">
+            Original:{' '}
+            {listing.currency}
+          </p>
+        )}
+        <div className="flex items-center gap-2">
+          <h3 className="line-clamp-1 font-medium text-neutral-900">
+            {listing.title}
+          </h3>
+          <VerifiedAgentBadge verified={listing.isVerifiedAgent} compact />
+          <VerifiedListingBadge verified={listing.isVerifiedListing} compact />
+        </div>
         <p className="flex items-center gap-1.5 text-sm text-neutral-500">
           <MapPin size={14} aria-hidden="true" />
           <span className="truncate">
@@ -115,12 +135,22 @@ function StackedCard({ listing, onSelect, selected }) {
 
   return (
     <li
-      className={`group overflow-hidden rounded-2xl border bg-white shadow-sm transition-shadow hover:shadow-md ${
+      className={`group relative overflow-hidden rounded-2xl border bg-white shadow-sm transition-shadow hover:shadow-md ${
         selected
-          ? 'border-neutral-900 ring-1 ring-neutral-900'
+          ? 'border-sky-600 ring-1 ring-sky-600'
           : 'border-neutral-200'
       }`}
     >
+      <SaveButton
+        listingId={listing.id}
+        title={listing.title}
+        className="absolute right-3 top-3 z-10"
+      />
+      <CompareButton
+        listingId={listing.id}
+        stage={listing.stage}
+        className="absolute right-14 top-3 z-10"
+      />
       {selectable ? (
         <>
           <button
@@ -154,6 +184,8 @@ function StackedCard({ listing, onSelect, selected }) {
 }
 
 function RowCard({ listing, onSelect, selected }) {
+  const { currency: displayCurrency } = useCurrency();
+  const locale = 'en';
   const area = formatArea(listing.area, listing.areaUnit);
   // On the search page a click moves the map; the detail link stays separate.
   const selectable = typeof onSelect === 'function';
@@ -168,7 +200,7 @@ function RowCard({ listing, onSelect, selected }) {
           className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
         />
       ) : (
-        <div className="flex h-full min-h-40 w-full flex-col items-center justify-center gap-2 bg-neutral-100 text-neutral-400">
+        <div className="flex h-full min-h-40 w-full flex-col items-center justify-center gap-2 bg-neutral-100 text-neutral-500">
           <ImageOff size={22} aria-hidden="true" />
           <span className="text-[11px] uppercase tracking-wider">
             Photo coming soon
@@ -181,7 +213,7 @@ function RowCard({ listing, onSelect, selected }) {
         </span>
       )}
       {listing.propertyType && (
-        <span className="absolute right-3 top-3 rounded-full bg-neutral-900/80 px-2.5 py-1 text-[11px] font-medium text-white">
+        <span className="absolute bottom-3 right-3 rounded-full bg-sky-600/80 px-2.5 py-1 text-[11px] font-medium text-white">
           {prettify(listing.propertyType)}
         </span>
       )}
@@ -194,12 +226,19 @@ function RowCard({ listing, onSelect, selected }) {
         {formatListingPrice(listing.price, {
           mode: listing.listingMode,
           rentPeriod: listing.rentPeriod,
+          fromCurrency: listing.currency || 'USD',
+          toCurrency: displayCurrency,
+          locale,
         })}
       </p>
 
-      <h3 className="mt-1 line-clamp-1 font-medium text-neutral-900">
-        {listing.title}
-      </h3>
+      <div className="mt-1 flex items-center gap-2">
+        <h3 className="line-clamp-1 font-medium text-neutral-900">
+          {listing.title}
+        </h3>
+        <VerifiedAgentBadge verified={listing.isVerifiedAgent} compact />
+        <VerifiedListingBadge verified={listing.isVerifiedListing} compact />
+      </div>
       <p className="mt-1 flex items-center gap-1.5 text-sm text-neutral-500">
         <MapPin size={14} className="shrink-0" aria-hidden="true" />
         <span className="truncate">
@@ -230,9 +269,26 @@ function RowCard({ listing, onSelect, selected }) {
     </>
   );
 
+  const saveButton = (
+    <SaveButton
+      listingId={listing.id}
+      title={listing.title}
+      className="absolute right-3 top-3 z-10"
+    />
+  );
+  const compareButton = (
+    <CompareButton
+      listingId={listing.id}
+      stage={listing.stage}
+      className="absolute right-14 top-3 z-10"
+    />
+  );
+
   if (!selectable) {
     return (
       <li className="group relative flex flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm transition-shadow hover:shadow-md sm:flex-row">
+        {saveButton}
+        {compareButton}
         <Link
           to={`/listings/${listing.id}`}
           className="flex flex-1 flex-col focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-inset sm:flex-row"
@@ -244,8 +300,10 @@ function RowCard({ listing, onSelect, selected }) {
     );
   }
 
-  return (
-    <li className="group relative flex flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm transition-shadow hover:shadow-md sm:flex-row">
+      return (
+      <li className="group relative flex flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm transition-shadow hover:shadow-md sm:flex-row">
+      {saveButton}
+      {compareButton}
       <button
         type="button"
         onClick={() => onSelect(listing)}
