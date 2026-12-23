@@ -4,6 +4,7 @@ import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { useToast } from '@/components/shared/useToast';
 import api from '@/lib/api';
+import BackButton from '@/components/shared/BackButton';
 
 const STATUS_CLASSES = {
   documents_pending: 'bg-neutral-100 text-neutral-700',
@@ -68,7 +69,8 @@ export default function Deals() {
   return (
     <div className="min-h-screen bg-white">
       <Navbar />
-      <main id="main-content" className="mx-auto max-w-5xl px-6 pb-24 pt-28 lg:px-10">
+      <main id="main-content" className="mx-auto max-w-5xl px-4 sm:px-6 pb-24 pt-28 lg:px-10">
+        <BackButton to="/" label="Back" className="mb-6" />
         <h1 className="font-serif text-3xl font-semibold text-neutral-900">
           My deals
         </h1>
@@ -113,9 +115,9 @@ export default function Deals() {
               <li key={deal._id}>
                 <Link
                   to={`/deals/${deal._id}`}
-                  className="flex items-center justify-between gap-4 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm transition-colors hover:bg-neutral-50"
+                  className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm transition-colors hover:bg-neutral-50"
                 >
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-sm font-medium text-neutral-900">
                       {deal.listingTitle || deal.listingId}
                     </p>
@@ -123,7 +125,7 @@ export default function Deals() {
                       {deal.agentName || 'Agent'} · Updated {formatDate(deal.updatedAt)}
                     </p>
                   </div>
-                  <div className="text-right">
+                  <div className="shrink-0 text-right">
                     <p className="text-sm font-semibold text-neutral-900">
                       {formatMoney(deal.dealAmount, deal.currency)}
                     </p>

@@ -12,6 +12,7 @@ import Footer from '@/components/layout/Footer';
 import TrendChart from '@/components/agent/TrendChart';
 import { useToast } from '@/components/shared/useToast';
 import api from '@/lib/api';
+import BackButton from '@/components/shared/BackButton';
 import {
   formatNumber,
   formatRating,
@@ -168,7 +169,8 @@ export default function AgentAnalytics() {
     return (
       <div className="min-h-screen bg-white">
         <Navbar />
-        <main id="main-content" className="mx-auto max-w-3xl px-6 pt-28">
+        <main id="main-content" className="mx-auto max-w-3xl px-4 sm:px-6 pt-28">
+          <BackButton to="/" label="Back" className="mb-6" />
           <p className="text-sm text-neutral-500">Agent access required.</p>
         </main>
       </div>
@@ -198,7 +200,8 @@ export default function AgentAnalytics() {
   return (
     <div className="min-h-screen bg-white">
       <Navbar />
-      <main id="main-content" className="mx-auto max-w-7xl px-6 pb-24 pt-28 lg:px-10">
+      <main id="main-content" className="mx-auto max-w-7xl px-4 sm:px-6 pb-24 pt-28 lg:px-10">
+        <BackButton to="/" label="Back" className="mb-6" />
         <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <header className="max-w-2xl">
             <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">
@@ -530,7 +533,7 @@ export default function AgentAnalytics() {
                 )}
 
                 {totalPages > 1 && (
-                  <div className="flex items-center justify-between gap-4 border-t border-neutral-200 px-5 py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-4 border-t border-neutral-200 px-5 py-3">
                     <button
                       type="button"
                       disabled={safePage <= 1 || listingsLoading}

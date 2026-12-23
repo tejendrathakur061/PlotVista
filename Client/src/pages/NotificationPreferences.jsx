@@ -134,12 +134,12 @@ export default function NotificationPreferences() {
   return (
     <div className="min-h-screen bg-white">
       <Navbar />
-      <main id="main-content" className="mx-auto max-w-4xl px-6 pb-20 pt-32 lg:px-10">
+      <main id="main-content" className="mx-auto max-w-4xl px-4 sm:px-6 pb-20 pt-32 lg:px-10">
         <div className="mb-10 space-y-2">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sky-600">
             Account
           </p>
-          <h1 className="font-serif text-4xl font-semibold text-neutral-900">
+          <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-neutral-900">
             Notification preferences
           </h1>
           <p className="text-sm text-neutral-500">
@@ -191,8 +191,8 @@ export default function NotificationPreferences() {
           {loading ? (
             <p className="mt-6 text-sm text-neutral-500">Loading…</p>
           ) : (
-            <div className="mt-6 overflow-hidden rounded-xl border border-neutral-200">
-              <table className="w-full text-sm">
+            <div className="mt-6 overflow-x-auto rounded-xl border border-neutral-200">
+              <table className="w-full min-w-[420px] text-sm">
                 <thead className="bg-neutral-50 text-neutral-600">
                   <tr>
                     <th className="px-4 py-3 text-left font-medium">Event</th>

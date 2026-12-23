@@ -83,7 +83,7 @@ export default function AdminUserDetail() {
   };
 
   return (
-    <main id="main-content" className="mx-auto max-w-6xl px-6 py-12">
+    <main id="main-content" className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
       <button type="button" onClick={() => navigate('/admin/users')} className="text-sm text-neutral-600 underline">← Back to users</button>
       {error && <p className="mt-4 text-sm text-red-700" role="alert">{error}</p>}
       {loading ? (

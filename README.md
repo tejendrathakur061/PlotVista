@@ -256,20 +256,6 @@ Phase 3 — Rich Media & Transactions      ░░░░░░░░░░   0%
 
 **Legend:** ✅ Done · 🟡 In Progress · ⏳ Planned · ❌ Blocked
 
-### 🧪 Test Coverage
-
-| Suite | Tests | Status |
-|-------|:-----:|:------:|
-| Listing lifecycle transitions | 10+ | ✅ |
-| Seller-verification gating | 6+ | ✅ |
-| Admin authorization | 5+ | ✅ |
-| Avatar upload & error handling | 4+ | ✅ |
-| Profile updates | 5+ | ✅ |
-| Device sessions | 8+ | ✅ |
-| **Total** | **38** | ✅ **All Passing** |
-
-> ⚠️ Backend tests use local stubs for Cloudinary/MongoDB. Live integration tests are documented in `Server/TESTING.txt`.
-
 ### 🔍 Known Gaps (Tracked)
 
 - [ ] `POST /api/properties` bypasses seller-verification check
@@ -353,8 +339,6 @@ plotvista/
 │   │   ├── config/                     # 🆕 Stage 4 configs
 │   │   │   ├── propertyTypes.js        # Property type fields
 │   │   │   └── amenities.js            # Amenity list
-│   │   ├── data/
-│   │   │   └── properties.js           # 🚧 Static demo data
 │   │   ├── lib/
 │   │   │   └── api.js                  # Axios instance
 │   │   ├── pages/
@@ -392,8 +376,6 @@ plotvista/
 │   │   ├── authRoutes.js
 │   │   ├── userRoutes.js
 │   │   └── propertyRoutes.js
-│   ├── tests/                          # Jest test suite
-│   ├── TESTING.txt                     # Manual testing guide
 │   ├── DEVICE_SESSIONS.txt             # Session behavior doc
 │   └── package.json
 │
@@ -444,13 +426,12 @@ VITE_API_URL=http://localhost:5000/api
 
 ---
 
-## 🧪 Testing
+## 🧪 Checks
 
 ### Backend
 
 ```bash
 cd Server
-npm test                              # run full suite
 npm run migrate:token-retention       # token cleanup migration
 ```
 
@@ -461,12 +442,6 @@ cd Client
 npm run lint                          # ESLint
 npm run build                         # production build check
 ```
-
-### Manual Testing
-
-Detailed manual + API test guide: **`Server/TESTING.txt`**
-
-> ⚠️ Do **not** use production data for testing. Always use disposable dev resources.
 
 ---
 
@@ -527,11 +502,9 @@ chore(deps): bump mongoose to 8.x
 
 ### Pre-PR Checklist
 
-- [ ] `npm test` passes (server)
 - [ ] `npm run build` passes (client)
 - [ ] `npm run lint` clean
 - [ ] No secrets in diff
-- [ ] Tests added for new behavior
 - [ ] README updated if API changed
 
 ### Code Review Rules
@@ -547,7 +520,6 @@ chore(deps): bump mongoose to 8.x
 
 | Document | Purpose |
 |----------|---------|
-| 📄 [`Server/TESTING.txt`](./Server/TESTING.txt) | Backend setup + manual/API testing |
 | 📄 [`Server/DEVICE_SESSIONS.txt`](./Server/DEVICE_SESSIONS.txt) | Session behavior & revocation |
 | 📄 [`PLOTVISTA_PROJECT_HANDOFF.txt`](./PLOTVISTA_PROJECT_HANDOFF.txt) | Project snapshot for new devs |
 | 📄 `Stage4_Spec.txt` | Current stage requirements |

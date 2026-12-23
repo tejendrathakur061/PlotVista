@@ -366,12 +366,12 @@ export default function Search() {
       />
       <Navbar />
 
-      <main id="main-content" className="mx-auto max-w-7xl px-6 pb-20 pt-28 lg:px-10">
+      <main id="main-content" className="mx-auto max-w-7xl px-4 sm:px-6 pb-20 pt-28 lg:px-10">
         <header className="max-w-3xl">
           <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">
             Explore
           </p>
-          <h1 className="mt-3 font-serif text-4xl font-semibold leading-tight text-neutral-900 sm:text-5xl">
+          <h1 className="mt-3 font-serif text-3xl font-semibold leading-tight text-neutral-900 sm:text-5xl">
             {'Find a place that feels like yours.'}
           </h1>
           <p className="mt-4 max-w-xl text-sm leading-relaxed text-neutral-500">
@@ -627,7 +627,7 @@ export default function Search() {
                 {totalPages > 1 && (
                   <nav
                     aria-label="Search results pages"
-                    className="mt-10 flex items-center justify-between gap-4 border-t border-neutral-200 pt-6"
+                    className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-neutral-200 pt-6"
                   >
                     <Button
                       type="button"
@@ -661,7 +661,7 @@ export default function Search() {
           {/* Map follows the current results. Below xl it sits above the list. */}
           <div className="order-2 lg:order-none lg:col-span-2 xl:col-span-1 xl:sticky xl:top-24 xl:self-start">
             <div className="mb-3 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-sm font-semibold text-neutral-900">
                   Search within a radius
                 </h2>

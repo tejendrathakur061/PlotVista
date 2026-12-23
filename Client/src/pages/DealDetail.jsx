@@ -169,6 +169,12 @@ export default function DealDetail() {
   const isBuyer = !!deal && String(deal.buyerId) === String(user?._id);
   const isAgent = !!deal && String(deal.agentId) === String(user?._id);
   const isAdmin = user?.role === 'admin';
+  const dealsPath =
+    user?.role === 'admin'
+      ? '/admin/deals'
+      : user?.role === 'seller'
+        ? '/agent/deals'
+        : '/deals';
 
   const uploadDocument = async () => {
     if (busy || !uploadFile) return;
@@ -352,7 +358,7 @@ export default function DealDetail() {
     return (
       <div className="min-h-screen bg-white">
         <Navbar />
-        <main id="main-content" className="mx-auto max-w-4xl px-6 pb-24 pt-28">
+        <main id="main-content" className="mx-auto max-w-4xl px-4 sm:px-6 pb-24 pt-28">
           <p className="text-sm text-neutral-500">Loading deal…</p>
         </main>
         <Footer />
@@ -364,10 +370,10 @@ export default function DealDetail() {
     return (
       <div className="min-h-screen bg-white">
         <Navbar />
-        <main id="main-content" className="mx-auto max-w-4xl px-6 pb-24 pt-28">
+        <main id="main-content" className="mx-auto max-w-4xl px-4 sm:px-6 pb-24 pt-28">
           <p className="text-sm text-neutral-500">Deal not found.</p>
-          <Link to="/offers" className="mt-4 inline-block text-sm font-medium underline">
-            Back to offers
+          <Link to={dealsPath} className="mt-4 inline-block text-sm font-medium underline">
+            Back to deals
           </Link>
         </main>
         <Footer />
@@ -380,12 +386,12 @@ export default function DealDetail() {
   return (
     <div className="min-h-screen bg-white">
       <Navbar />
-      <main id="main-content" className="mx-auto max-w-4xl px-6 pb-24 pt-28 lg:px-10">
+      <main id="main-content" className="mx-auto max-w-4xl px-4 sm:px-6 pb-24 pt-28 lg:px-10">
         <Link
-          to="/offers"
+          to={dealsPath}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-500 transition-colors hover:text-neutral-900"
         >
-          Back
+          Back to deals
         </Link>
 
         <article className="mt-6 rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
@@ -550,10 +556,10 @@ export default function DealDetail() {
             {documents.map((doc) => (
               <li
                 key={doc._id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-white p-4"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-white p-4"
               >
-                <div>
-                  <p className="text-sm font-medium text-neutral-900">
+                <div className="min-w-0">
+                  <p className="break-words text-sm font-medium text-neutral-900">
                     {doc.type} — {doc.filename}
                   </p>
                   <p className="mt-1 text-xs text-neutral-500">
@@ -768,7 +774,7 @@ export default function DealDetail() {
       {/* Cancel modal */}
       {cancelOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-6 shadow-2xl">
+          <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
             <h2 className="font-serif text-2xl font-semibold text-neutral-900">
               Cancel deal
             </h2>
@@ -804,7 +810,7 @@ export default function DealDetail() {
       {/* Dispute modal */}
       {disputeOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-6 shadow-2xl">
+          <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
             <h2 className="font-serif text-2xl font-semibold text-neutral-900">
               Dispute deal
             </h2>
@@ -840,7 +846,7 @@ export default function DealDetail() {
       {/* Resolve modal (admin) */}
       {resolveOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-6 shadow-2xl">
+          <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
             <h2 className="font-serif text-2xl font-semibold text-neutral-900">
               Resolve dispute
             </h2>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useOutletContext } from 'react-router';
 import { useToast } from '@/components/shared/useToast';
 import api from '@/lib/api';
+import BackButton from '@/components/shared/BackButton';
 
 export default function AdminReports() {
   const { user } = useOutletContext();
@@ -98,7 +99,8 @@ export default function AdminReports() {
   };
 
   return (
-    <main id="main-content" className="mx-auto max-w-6xl px-6 py-12">
+    <main id="main-content" className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
+      <BackButton to="/" label="Back" className="mb-6" />
       <h1 className="font-serif text-3xl font-semibold text-neutral-900">
         Reports
       </h1>
@@ -207,7 +209,7 @@ export default function AdminReports() {
 
       {contextOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-2xl rounded-2xl border border-neutral-200 bg-white p-6 shadow-2xl">
+          <div className="w-full max-w-2xl rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-start justify-between gap-4">
               <h2 className="font-serif text-2xl font-semibold text-neutral-900">
                 Message context

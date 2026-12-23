@@ -10,6 +10,8 @@ import SellerVerificationSection from '@/components/profile/SellerVerificationSe
 import { useToast } from '@/components/shared/useToast';
 import { useFeatureFlag } from '@/components/FeatureFlagsProvider';
 import api from '@/lib/api';
+import BackButton from '@/components/shared/BackButton';
+import GoogleIcon from '@/components/shared/GoogleIcon';
 
 const MAX_AVATAR_SIZE = 5 * 1024 * 1024;
 const CROP_OUTPUT_SIZE = 512;
@@ -649,12 +651,13 @@ export default function Profile() {
   return (
     <div className="min-h-screen bg-white">
       <Navbar />
-      <main id="main-content" className="mx-auto max-w-5xl px-6 pb-20 pt-32 lg:px-10">
+      <main id="main-content" className="mx-auto max-w-5xl px-4 sm:px-6 pb-20 pt-32 lg:px-10">
+        <BackButton to="/" label="Back" className="mb-6" />
         <div className="mb-10 space-y-2">
           <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">
             Account
           </p>
-          <h1 className="font-serif text-4xl font-semibold text-neutral-900">
+          <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-neutral-900">
             Your profile
           </h1>
           <p className="text-sm text-neutral-500">
@@ -1001,6 +1004,7 @@ export default function Profile() {
                 }}
                 className="h-11"
               >
+                <GoogleIcon />
                 Link Google account
               </Button>
             </div>
@@ -1290,7 +1294,7 @@ export default function Profile() {
               role="dialog"
               aria-modal="true"
               aria-labelledby="avatar-crop-title"
-              className="w-full max-w-md space-y-5 rounded-2xl border border-neutral-200 bg-white p-6 shadow-2xl"
+              className="w-full max-w-md space-y-5 rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto"
             >
               <div className="space-y-1">
                 <h2
@@ -1368,7 +1372,7 @@ export default function Profile() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="disable-2fa-title"
-            className="w-full max-w-md space-y-5 rounded-2xl border border-neutral-200 bg-white p-6 shadow-2xl"
+            className="w-full max-w-md space-y-5 rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto"
           >
             <div className="space-y-1">
               <h2

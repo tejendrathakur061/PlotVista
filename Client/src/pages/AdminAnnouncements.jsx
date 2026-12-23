@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useOutletContext } from 'react-router';
 import { useToast } from '@/components/shared/useToast';
 import api from '@/lib/api';
+import BackButton from '@/components/shared/BackButton';
 
 const emptyForm = {
   title: '',
@@ -145,7 +146,8 @@ export default function AdminAnnouncements() {
   };
 
   return (
-    <main id="main-content" className="mx-auto max-w-6xl px-6 py-12">
+    <main id="main-content" className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
+      <BackButton to="/" label="Back" className="mb-6" />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-serif text-3xl font-semibold text-neutral-900">
@@ -237,7 +239,7 @@ export default function AdminAnnouncements() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
           <form
             onSubmit={submit}
-            className="w-full max-w-2xl space-y-4 rounded-2xl border border-neutral-200 bg-white p-6 shadow-2xl"
+            className="w-full max-w-2xl space-y-4 rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto"
           >
             <h2 className="font-serif text-2xl font-semibold text-neutral-900">
               {editingId ? 'Edit announcement' : 'New announcement'}

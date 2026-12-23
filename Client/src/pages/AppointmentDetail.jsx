@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useAuth } from '@/components/AuthProvider';
 import { useToast } from '@/components/shared/useToast';
+import BackButton from '@/components/shared/BackButton';
 import api from '@/lib/api';
 
 export default function AppointmentDetail() {
@@ -36,15 +37,22 @@ export default function AppointmentDetail() {
     }
   };
 
-  if (loading) return <div className="p-6">Loading appointment…</div>;
-  if (error) return <div className="p-6 text-red-600">{error}</div>;
-  if (!appt) return <div className="p-6">Appointment not found.</div>;
-
   const isAgent = user?.role === 'seller' || user?.role === 'admin';
+  const backTo = isAgent ? '/agent/appointments' : '/appointments';
+
+  const backLink = (
+    <BackButton to={backTo} label="Back to appointments" className="mb-4" />
+  );
+
+  if (loading) return <div className="p-6">{backLink}Loading appointment…</div>;
+  if (error) return <div className="p-6 text-red-600">{backLink}{error}</div>;
+  if (!appt) return <div className="p-6">{backLink}Appointment not found.</div>;
+
   const isBuyer = user?.id === (appt.buyerId?._id || appt.buyerId);
 
   return (
     <div className="max-w-2xl mx-auto p-6 space-y-4">
+      {backLink}
       <h1 className="text-2xl font-semibold">Appointment</h1>
       <p className="text-sm text-gray-600">Status: {appt.status}</p>
       <p>Listing: {appt.listingId?.title}</p>

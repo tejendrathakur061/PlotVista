@@ -29,7 +29,7 @@ export default function SellerVerificationModal({ open, onClose }) {
         aria-modal="true"
         aria-labelledby="seller-modal-title"
         aria-describedby="seller-modal-description"
-        className="w-full max-w-lg overflow-hidden rounded-3xl border border-white/70 bg-white shadow-2xl shadow-black/20"
+        className="w-full max-w-lg overflow-hidden rounded-3xl border border-white/70 bg-white shadow-2xl shadow-black/20 max-h-[90vh] overflow-y-auto"
       >
         <div className="relative overflow-hidden bg-neutral-950 px-6 pb-7 pt-6 text-white sm:px-8">
           <div className="absolute -right-10 -top-20 size-56 rounded-full bg-white/10 blur-3xl" />

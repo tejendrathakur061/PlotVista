@@ -7,6 +7,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { useMessageStream } from '@/hooks/useMessageStream';
 import api from '@/lib/api';
 import ReportModal from '@/components/shared/ReportModal';
+import BackButton from '@/components/shared/BackButton';
 
 function relativeTime(value) {
   if (!value) return '';
@@ -337,7 +338,8 @@ export default function Inbox() {
   return (
     <div className="min-h-screen bg-white">
       <Navbar />
-      <main id="main-content" className="mx-auto max-w-5xl px-6 pb-24 pt-28 lg:px-10">
+      <main id="main-content" className="mx-auto max-w-5xl px-4 sm:px-6 pb-24 pt-28 lg:px-10">
+        <BackButton to="/" label="Back" className="mb-6" />
         <h1 className="font-serif text-3xl font-semibold text-neutral-900">
           Messages
         </h1>
@@ -838,7 +840,7 @@ export default function Inbox() {
           <section
             role="dialog"
             aria-modal="true"
-            className="w-full max-w-sm space-y-4 rounded-2xl border border-neutral-200 bg-white p-6 shadow-2xl"
+            className="w-full max-w-sm space-y-4 rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto"
           >
             <h2 className="font-serif text-xl font-semibold text-neutral-900">
               Delete message?

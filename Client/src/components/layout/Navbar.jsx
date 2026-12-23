@@ -190,8 +190,8 @@ export default function Navbar() {
           : 'border-b border-neutral-200/70 bg-white/90 shadow-[0_8px_30px_-24px_rgba(15,23,42,0.45)] backdrop-blur-xl'
       }`}
     >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-6 lg:px-10">
-        <div className="flex items-center gap-3">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:gap-6 sm:px-6 lg:px-10">
+        <div className="flex items-center gap-2 sm:gap-3">
           {user && (
             <button
               type="button"
@@ -252,7 +252,7 @@ export default function Navbar() {
                             )}
             </NavLink>
           )}
-          {user && (user.role === 'seller' || user.role === 'admin') && (
+          {user && (user.role === 'seller') && (
             <NavLink
               to="/agent/leads"
               className={({ isActive }) =>
@@ -270,7 +270,7 @@ export default function Navbar() {
               Leads
             </NavLink>
           )}
-          {user && (user.role === 'seller' || user.role === 'admin') && offersEnabled && (
+          {user && (user.role === 'seller') && offersEnabled && (
             <NavLink
               to="/agent/offers"
               className={({ isActive }) =>
@@ -288,7 +288,7 @@ export default function Navbar() {
               Offers
             </NavLink>
           )}
-          {user && (user.role === 'seller' || user.role === 'admin') && (
+          {user && (user.role === 'seller') && (
             <NavLink
               to="/agent/analytics"
               className={({ isActive }) =>
@@ -308,7 +308,7 @@ export default function Navbar() {
           )}
         </nav>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           <select
             value={currency}
             onChange={(event) => setCurrency(event.target.value)}
@@ -438,17 +438,17 @@ export default function Navbar() {
                           Saved searches
                         </Link>
                       )}
-                      {(user.role === 'buyer' || user.role === 'admin') && (
+                      {(user.role === 'buyer') && (
                         <Link to="/appointments" role="menuitem" className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-neutral-700 transition-colors hover:bg-neutral-50">
                           My appointments
                         </Link>
                       )}
-                      {offersEnabled && (user.role === 'buyer' || user.role === 'admin') && (
+                      {offersEnabled && (user.role === 'buyer') && (
                         <Link to="/offers" role="menuitem" className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-neutral-700 transition-colors hover:bg-neutral-50">
                           My offers
                         </Link>
                       )}
-                      {dealsEnabled && (user.role === 'buyer' || user.role === 'admin') && (
+                      {dealsEnabled && (user.role === 'buyer') && (
                         <Link to="/deals" role="menuitem" className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-neutral-700 transition-colors hover:bg-neutral-50">
                           My deals
                         </Link>
@@ -476,7 +476,7 @@ export default function Navbar() {
                       )}
 
                       {/* Agent */}
-                      {(user.role === 'seller' || user.role === 'admin') && (
+                      {(user.role === 'seller') && (
                         <>
                           <p className="px-3 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">Agent</p>
                           {dealsEnabled && (
@@ -564,7 +564,7 @@ export default function Navbar() {
 
       {mobileOpen && user && (
         <div className="max-h-[calc(100vh-4rem)] overflow-y-auto overscroll-contain border-t border-neutral-200 bg-white md:hidden">
-          <nav className="mx-auto max-w-7xl space-y-1 px-6 py-4">
+          <nav className="mx-auto max-w-7xl space-y-1 px-4 sm:px-6 py-4">
             {NAV_LINKS.map((link) => (
               <NavLink
                 key={link.to}
@@ -631,7 +631,7 @@ export default function Navbar() {
               Saved searches
             </NavLink>
             )}
-            {(user.role === 'buyer' || user.role === 'admin') && (
+            {(user.role === 'buyer') && (
             <NavLink
               to="/appointments"
               className={({ isActive }) =>
@@ -645,7 +645,7 @@ export default function Navbar() {
               My appointments
             </NavLink>
             )}
-            {offersEnabled && (user.role === 'buyer' || user.role === 'admin') && (
+            {offersEnabled && (user.role === 'buyer') && (
             <NavLink
               to="/offers"
               className={({ isActive }) =>
@@ -659,7 +659,7 @@ export default function Navbar() {
               My offers
             </NavLink>
             )}
-            {dealsEnabled && (user.role === 'buyer' || user.role === 'admin') && (
+            {dealsEnabled && (user.role === 'buyer') && (
             <NavLink
               to="/deals"
               className={({ isActive }) =>
@@ -718,7 +718,7 @@ export default function Navbar() {
               </NavLink>
               </details>
             )}
-            {(user.role === 'seller' || user.role === 'admin') && (
+            {(user.role === 'seller') && (
               <details className="group" open>
                 <summary className="flex cursor-pointer list-none items-center justify-between px-3 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
                   <span>Agent</span>
@@ -790,20 +790,6 @@ export default function Navbar() {
                 Appointments
               </NavLink>
               </details>
-            )}
-            {user.role === 'seller' && (
-              <NavLink
-                to="/profile#seller-verification"
-                className={({ isActive }) =>
-                  `block rounded-lg px-3 py-2 text-sm font-medium ${
-                    isActive
-                      ? 'bg-neutral-100 text-neutral-900'
-                      : 'text-neutral-700 hover:bg-neutral-50'
-                  }`
-                }
-              >
-                Seller verification
-              </NavLink>
             )}
             {user.role === 'admin' && (
               <details className="group" open>

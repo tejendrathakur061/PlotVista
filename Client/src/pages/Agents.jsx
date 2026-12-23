@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { Star, MapPin } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import BackButton from '@/components/shared/BackButton';
 
 const advisors = [
   {
@@ -42,10 +43,11 @@ export default function Agents() {
   return (
     <div className="min-h-screen bg-white">
       <Navbar />
-      <main id="main-content" className="mx-auto max-w-7xl px-6 pb-20 pt-32 lg:px-10">
+      <main id="main-content" className="mx-auto max-w-7xl px-4 sm:px-6 pb-20 pt-32 lg:px-10">
+        <BackButton to="/" label="Back to home" className="mb-6" />
         <div className="text-center">
           <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">Advisors</p>
-          <h1 className="mt-3 font-serif text-4xl font-semibold text-neutral-900">
+          <h1 className="mt-3 font-serif text-3xl sm:text-4xl font-semibold text-neutral-900">
             Meet the advisors behind PlotVista.
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-sm text-neutral-500">

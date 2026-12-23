@@ -3,7 +3,7 @@ import { ArrowRight } from 'lucide-react';
 
 export default function SellerCta() {
   return (
-    <section className="mx-auto max-w-7xl px-6 py-10 lg:px-10">
+    <section className="mx-auto max-w-7xl px-4 sm:px-6 py-10 lg:px-10">
       <div className="rounded-3xl bg-stone-100 px-8 py-12 text-center text-neutral-900 md:px-16">
         <h2 className="font-serif text-3xl font-semibold">Ready to sell your property?</h2>
         <p className="mx-auto mt-3 max-w-xl text-sm text-neutral-600">

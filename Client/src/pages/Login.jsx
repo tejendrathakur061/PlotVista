@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AuthLayout from '@/components/layout/AuthLayout';
 import Seo from '@/components/shared/Seo';
+import GoogleIcon from '@/components/shared/GoogleIcon';
 import { useAuth } from '@/components/AuthProvider';
 import { useFeatureFlag } from '@/components/FeatureFlagsProvider';
 import { useToast } from '@/components/shared/useToast';
@@ -418,6 +419,7 @@ export default function Login() {
                 )}`;
               }}
             >
+              <GoogleIcon />
               Continue with Google
             </Button>
           </div>

@@ -80,7 +80,7 @@ export default function VerifyEmail() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="verification-title"
-          className="w-full max-w-md space-y-6 rounded-2xl border border-neutral-200 bg-neutral-50 p-8 text-center shadow-2xl"
+          className="w-full max-w-md space-y-6 rounded-2xl border border-neutral-200 bg-neutral-50 p-8 text-center shadow-2xl max-h-[90vh] overflow-y-auto"
         >
           <div className="space-y-2">
             <h1

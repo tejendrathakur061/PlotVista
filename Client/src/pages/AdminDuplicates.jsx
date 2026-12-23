@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useOutletContext } from 'react-router';
 import { useToast } from '@/components/shared/useToast';
 import api from '@/lib/api';
+import BackButton from '@/components/shared/BackButton';
 
 export default function AdminDuplicates() {
   const { user } = useOutletContext();
@@ -67,7 +68,8 @@ export default function AdminDuplicates() {
   };
 
   return (
-    <main id="main-content" className="mx-auto max-w-6xl px-6 py-12">
+    <main id="main-content" className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
+      <BackButton to="/" label="Back" className="mb-6" />
       <h1 className="font-serif text-3xl font-semibold text-neutral-900">Duplicate suggestions</h1>
       <p className="mt-2 text-sm text-neutral-500">Review potential duplicate listings and merge or dismiss.</p>
 

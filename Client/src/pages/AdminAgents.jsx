@@ -6,6 +6,7 @@ import Footer from '@/components/layout/Footer';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/shared/useToast';
 import api from '@/lib/api';
+import BackButton from '@/components/shared/BackButton';
 
 const formatDate = (value) =>
   value
@@ -95,13 +96,14 @@ export default function AdminAgents() {
   return (
     <div className="min-h-screen bg-white">
       <Navbar />
-      <main id="main-content" className="mx-auto max-w-5xl px-6 pb-24 pt-28 lg:px-10">
+      <main id="main-content" className="mx-auto max-w-5xl px-4 sm:px-6 pb-24 pt-28 lg:px-10">
+        <BackButton to="/" label="Back" className="mb-6" />
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">
               Admin
             </p>
-            <h1 className="mt-2 font-serif text-4xl font-semibold text-neutral-900">
+            <h1 className="mt-2 font-serif text-3xl sm:text-4xl font-semibold text-neutral-900">
               Agent approvals
             </h1>
             <p className="mt-2 max-w-xl text-sm text-neutral-500">

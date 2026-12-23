@@ -53,7 +53,7 @@ export default function ReportModal({ open, onClose, targetType, targetId, onRep
         role="dialog"
         aria-modal="true"
         aria-labelledby="report-title"
-        className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-6 shadow-2xl"
+        className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto"
       >
         <div className="flex items-start justify-between gap-4">
           <h2

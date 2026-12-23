@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useOutletContext, useSearchParams } from 'react-router';
 import { useToast } from '@/components/shared/useToast';
 import api from '@/lib/api';
+import BackButton from '@/components/shared/BackButton';
 
 const TABS = ['queue', 'duplicates', 'decisions'];
 
@@ -20,9 +21,10 @@ export default function AdminModeration() {
   if (user?.role !== 'admin') return <Navigate to="/" replace />;
 
   return (
-    <main id="main-content" className="mx-auto max-w-6xl px-6 py-12">
+    <main id="main-content" className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
+      <BackButton to="/" label="Back" className="mb-6" />
       <h1 className="font-serif text-3xl font-semibold text-neutral-900">Moderation console</h1>
-      <div className="mt-4 flex gap-2">
+      <div className="mt-4 flex flex-wrap gap-2">
         {TABS.map((t) => (
           <button key={t} type="button" onClick={() => setTab(t)} className={`h-9 rounded-full px-4 text-xs font-medium ${tab === t ? 'bg-sky-600 text-white' : 'border border-neutral-300 text-neutral-800'}`}>
             {t}

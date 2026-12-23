@@ -4,6 +4,7 @@ import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { useToast } from '@/components/shared/useToast';
 import api from '@/lib/api';
+import BackButton from '@/components/shared/BackButton';
 
 export default function AgentAppointments() {
   const navigate = useNavigate();
@@ -31,7 +32,8 @@ export default function AgentAppointments() {
   return (
     <div className="min-h-screen bg-white">
       <Navbar />
-      <main id="main-content" className="mx-auto max-w-4xl px-6 pb-24 pt-28">
+      <main id="main-content" className="mx-auto max-w-4xl px-4 sm:px-6 pb-24 pt-28">
+        <BackButton to="/" label="Back" className="mb-6" />
         <h1 className="font-serif text-3xl font-semibold text-neutral-900">Appointments</h1>
         <select value={status} onChange={(e) => setStatus(e.target.value)} className="mt-4 rounded border px-2 py-1 text-sm">
           <option value="">All</option>
@@ -45,7 +47,7 @@ export default function AgentAppointments() {
         <ul className="mt-6 space-y-3">
           {filtered.map((a) => (
             <li key={a._id} className="rounded-xl border border-neutral-200 p-4">
-              <button onClick={() => navigate(`/appointments/${a._id}`)} className="text-left">
+              <button onClick={() => navigate(`/appointments/${a._id}`)} className="min-w-0 break-words text-left">
                 <p className="font-medium">{a.listingId?.title || 'Listing'}</p>
                 <p className="text-xs text-neutral-500">{a.buyerId?.name || 'Buyer'} · {new Date(a.scheduledAt).toLocaleString()} · {a.status}</p>
               </button>

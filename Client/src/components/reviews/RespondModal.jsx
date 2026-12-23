@@ -38,7 +38,7 @@ export default function RespondModal({ open, onClose, reviewId, initialBody = ''
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-6 shadow-2xl">
+      <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-start justify-between gap-4">
           <h2 className="font-serif text-2xl font-semibold text-neutral-900">
             {initialBody ? 'Edit response' : 'Respond to review'}

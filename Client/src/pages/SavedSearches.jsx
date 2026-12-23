@@ -11,6 +11,7 @@ import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { useToast } from '@/components/shared/useToast';
 import api from '@/lib/api';
+import BackButton from '@/components/shared/BackButton';
 import {
   DEFAULT_MAX_SAVED_SEARCHES,
   criteriaToSearchUrl,
@@ -192,12 +193,13 @@ export default function SavedSearches() {
     <div className="flex min-h-screen flex-col bg-white">
       <Navbar />
       <main id="main-content" className="mx-auto w-full max-w-5xl flex-1 px-6 pb-24 pt-28 lg:px-10">
+        <BackButton to="/" label="Back" className="mb-6" />
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-neutral-500">
               Saved searches
             </p>
-            <h1 className="mt-2 font-serif text-4xl font-semibold text-neutral-900">
+            <h1 className="mt-2 font-serif text-3xl sm:text-4xl font-semibold text-neutral-900">
               Your saved searches
             </h1>
             <p className="mt-2 max-w-xl text-sm leading-6 text-neutral-500">
@@ -405,7 +407,7 @@ export default function SavedSearches() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-saved-search-title"
-            className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-6 shadow-2xl"
+            className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto"
           >
             <h2
               id="delete-saved-search-title"

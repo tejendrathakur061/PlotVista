@@ -29,7 +29,7 @@ export default function NotFound() {
             Page not found
           </p>
 
-          <h1 className="mt-4 font-serif text-4xl font-semibold leading-tight text-neutral-900 md:text-5xl">
+          <h1 className="mt-4 font-serif text-3xl sm:text-4xl font-semibold leading-tight text-neutral-900 md:text-5xl">
             This address
             <br />
             <span className="italic">doesn't exist.</span>

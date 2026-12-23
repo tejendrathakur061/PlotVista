@@ -3,6 +3,7 @@ import { useSearchParams, useNavigate } from 'react-router';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import ReviewStars from '@/components/reviews/ReviewStars';
+import BackButton from '@/components/shared/BackButton';
 import { useToast } from '@/components/shared/useToast';
 import { useAuth } from '@/components/AuthProvider';
 import api from '@/lib/api';
@@ -81,7 +82,7 @@ export default function ReviewNew() {
     return (
       <div className="min-h-screen bg-white">
         <Navbar />
-        <main id="main-content" className="mx-auto max-w-2xl px-6 py-24 text-center">
+        <main id="main-content" className="mx-auto max-w-2xl px-4 sm:px-6 py-24 text-center">
           <p className="text-sm text-neutral-500">Please log in to leave a review.</p>
         </main>
         <Footer />
@@ -92,7 +93,8 @@ export default function ReviewNew() {
   return (
     <div className="min-h-screen bg-white">
       <Navbar />
-      <main id="main-content" className="mx-auto max-w-2xl px-6 pb-24 pt-28">
+      <main id="main-content" className="mx-auto max-w-2xl px-4 sm:px-6 pb-24 pt-28">
+        <BackButton to="/my-reviews" label="Back" className="mb-4" />
         <h1 className="font-serif text-3xl font-semibold text-neutral-900">Leave a review</h1>
         {loading && <p className="mt-6 text-sm text-neutral-500">Loading…</p>}
         {error && <p className="mt-6 text-sm text-red-600">{error}</p>}

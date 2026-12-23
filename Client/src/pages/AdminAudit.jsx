@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useOutletContext, useSearchParams } from 'react-router';
 import { useToast } from '@/components/shared/useToast';
 import api from '@/lib/api';
+import BackButton from '@/components/shared/BackButton';
 
 const PAGE_SIZE = 20;
 
@@ -168,7 +169,8 @@ export default function AdminAudit() {
   };
 
   return (
-    <main id="main-content" className="mx-auto max-w-7xl px-6 py-12">
+    <main id="main-content" className="mx-auto max-w-7xl px-4 sm:px-6 py-12">
+      <BackButton to="/" label="Back" className="mb-6" />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-serif text-3xl font-semibold text-neutral-900">
@@ -334,7 +336,7 @@ export default function AdminAudit() {
             </table>
           </div>
 
-          <div className="mt-6 flex items-center justify-between gap-3">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
             <span className="text-sm text-neutral-500">
               Page {page} of {totalPages} · {total} events
             </span>

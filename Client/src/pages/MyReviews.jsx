@@ -5,6 +5,7 @@ import Footer from '@/components/layout/Footer';
 import ReviewCard from '@/components/reviews/ReviewCard';
 import { useAuth } from '@/components/AuthProvider';
 import api from '@/lib/api';
+import BackButton from '@/components/shared/BackButton';
 
 export default function MyReviews() {
   const { user } = useAuth();
@@ -41,7 +42,8 @@ export default function MyReviews() {
   return (
     <div className="min-h-screen bg-white">
       <Navbar />
-      <main id="main-content" className="mx-auto max-w-3xl px-6 pb-24 pt-28">
+      <main id="main-content" className="mx-auto max-w-3xl px-4 sm:px-6 pb-24 pt-28">
+        <BackButton to="/" label="Back" className="mb-6" />
         <h1 className="font-serif text-3xl font-semibold text-neutral-900">My reviews</h1>
         {loading && <p className="mt-6 text-sm text-neutral-500">Loading…</p>}
         {!loading && reviews.length === 0 && (

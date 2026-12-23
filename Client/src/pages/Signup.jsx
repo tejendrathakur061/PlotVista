@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AuthLayout from '@/components/layout/AuthLayout';
 import Seo from '@/components/shared/Seo';
+import GoogleIcon from '@/components/shared/GoogleIcon';
 import { useToast } from '@/components/shared/useToast';
 import { useFeatureFlag } from '@/components/FeatureFlagsProvider';
 import api from '@/lib/api';
@@ -206,6 +207,7 @@ export default function Signup() {
               window.location.href = '/api/auth/google/start';
             }}
           >
+            <GoogleIcon />
             Sign up with Google
           </Button>
         </div>
@@ -217,7 +219,7 @@ export default function Signup() {
               role="dialog"
               aria-modal="true"
               aria-labelledby="signup-verification-title"
-              className="w-full max-w-md space-y-6 rounded-2xl border border-neutral-200 bg-neutral-50 p-8 text-center shadow-2xl"
+              className="w-full max-w-md space-y-6 rounded-2xl border border-neutral-200 bg-neutral-50 p-8 text-center shadow-2xl max-h-[90vh] overflow-y-auto"
             >
               <div className="space-y-2">
                 <h2

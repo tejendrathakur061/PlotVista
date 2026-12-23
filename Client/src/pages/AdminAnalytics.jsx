@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useOutletContext } from 'react-router';
 import api from '@/lib/api';
+import BackButton from '@/components/shared/BackButton';
 
 const ranges = ['7d', '30d', '90d'];
 
@@ -41,7 +42,8 @@ export default function AdminAnalytics() {
   const maxTypeCount = Math.max(1, ...(popular.topPropertyTypes || []).map((r) => r.count || 0));
 
   return (
-    <main id="main-content" className="mx-auto max-w-6xl px-6 py-12">
+    <main id="main-content" className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
+      <BackButton to="/" label="Back" className="mb-6" />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-serif text-3xl font-semibold text-neutral-900">Analytics</h1>
@@ -128,7 +130,8 @@ export default function AdminAnalytics() {
 
           <section className="mt-8 rounded-2xl border border-neutral-200 bg-white p-5">
             <p className="text-xs uppercase tracking-[0.18em] text-neutral-500">Top listings</p>
-            <table className="mt-4 w-full text-sm">
+            <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[520px] text-sm">
               <thead>
                 <tr className="text-left text-neutral-500">
                   <th className="py-2">Title</th>
@@ -150,11 +153,13 @@ export default function AdminAnalytics() {
                 ))}
               </tbody>
             </table>
+            </div>
           </section>
 
           <section className="mt-8 rounded-2xl border border-neutral-200 bg-white p-5">
             <p className="text-xs uppercase tracking-[0.18em] text-neutral-500">Top agents</p>
-            <table className="mt-4 w-full text-sm">
+            <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[420px] text-sm">
               <thead>
                 <tr className="text-left text-neutral-500">
                   <th className="py-2">Name</th>
@@ -174,6 +179,7 @@ export default function AdminAnalytics() {
                 ))}
               </tbody>
             </table>
+            </div>
           </section>
 
           <section className="mt-8 rounded-2xl border border-neutral-200 bg-white p-5">

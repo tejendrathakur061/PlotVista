@@ -411,7 +411,7 @@ export default function Step7Review({
             aria-modal="true"
             aria-labelledby="submit-confirm-title"
             aria-describedby="submit-confirm-description"
-            className="w-full max-w-md space-y-5 rounded-2xl bg-white p-6 shadow-2xl"
+            className="w-full max-w-md space-y-5 rounded-2xl bg-white p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto"
           >
             <div className="space-y-2">
               <h2
@@ -461,7 +461,7 @@ export default function Step7Review({
             aria-modal="true"
             aria-labelledby="submit-success-title"
             aria-describedby="submit-success-description"
-            className="w-full max-w-md space-y-5 rounded-2xl bg-white p-6 shadow-2xl"
+            className="w-full max-w-md space-y-5 rounded-2xl bg-white p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto"
           >
             <div className="space-y-2">
               <h2

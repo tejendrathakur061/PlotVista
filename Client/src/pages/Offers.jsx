@@ -4,6 +4,7 @@ import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { useToast } from '@/components/shared/useToast';
 import api from '@/lib/api';
+import BackButton from '@/components/shared/BackButton';
 
 const FILTERS = [
   'all',
@@ -104,11 +105,12 @@ export default function Offers() {
   return (
     <div className="min-h-screen bg-white">
       <Navbar />
-      <main id="main-content" className="mx-auto max-w-5xl px-6 pb-24 pt-28 lg:px-10">
+      <main id="main-content" className="mx-auto max-w-5xl px-4 sm:px-6 pb-24 pt-28 lg:px-10">
+        <BackButton to="/" label="Back" className="mb-6" />
         <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-neutral-500">
           Offers
         </p>
-        <h1 className="mt-2 font-serif text-4xl font-semibold text-neutral-900">
+        <h1 className="mt-2 font-serif text-3xl sm:text-4xl font-semibold text-neutral-900">
           Your offers
         </h1>
         <p className="mt-2 text-sm text-neutral-500">

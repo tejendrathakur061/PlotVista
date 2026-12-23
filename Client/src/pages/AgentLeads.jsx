@@ -4,6 +4,7 @@ import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { useToast } from '@/components/shared/useToast';
 import api from '@/lib/api';
+import BackButton from '@/components/shared/BackButton';
 
 const STATUSES = ['new', 'contacted', 'viewing', 'negotiating', 'closed', 'lost'];
 
@@ -62,7 +63,8 @@ export default function AgentLeads() {
     return (
       <div className="min-h-screen bg-white">
         <Navbar />
-        <main id="main-content" className="mx-auto max-w-3xl px-6 pt-28">
+        <main id="main-content" className="mx-auto max-w-3xl px-4 sm:px-6 pt-28">
+          <BackButton to="/" label="Back" className="mb-6" />
           <p className="text-sm text-neutral-500">Agent access required.</p>
         </main>
       </div>
@@ -74,7 +76,8 @@ export default function AgentLeads() {
   return (
     <div className="min-h-screen bg-white">
       <Navbar />
-      <main id="main-content" className="mx-auto max-w-7xl px-6 pb-24 pt-28 lg:px-10">
+      <main id="main-content" className="mx-auto max-w-7xl px-4 sm:px-6 pb-24 pt-28 lg:px-10">
+        <BackButton to="/" label="Back" className="mb-6" />
         <h1 className="font-serif text-3xl font-semibold text-neutral-900">
           Lead pipeline
         </h1>

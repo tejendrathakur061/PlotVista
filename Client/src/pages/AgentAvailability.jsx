@@ -4,6 +4,7 @@ import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { useToast } from '@/components/shared/useToast';
 import api from '@/lib/api';
+import BackButton from '@/components/shared/BackButton';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const TIMEZONES = ['Asia/Kolkata', 'UTC', 'America/New_York', 'Europe/London'];
@@ -101,7 +102,8 @@ export default function AgentAvailability() {
     return (
       <div className="min-h-screen bg-white">
         <Navbar />
-        <main id="main-content" className="mx-auto max-w-3xl px-6 pt-28">
+        <main id="main-content" className="mx-auto max-w-3xl px-4 sm:px-6 pt-28">
+          <BackButton to="/" label="Back" className="mb-6" />
           <p className="text-sm text-neutral-500">Agent access required.</p>
         </main>
       </div>
@@ -111,7 +113,8 @@ export default function AgentAvailability() {
   return (
     <div className="min-h-screen bg-white">
       <Navbar />
-      <main id="main-content" className="mx-auto max-w-4xl px-6 pb-24 pt-28">
+      <main id="main-content" className="mx-auto max-w-4xl px-4 sm:px-6 pb-24 pt-28">
+        <BackButton to="/" label="Back" className="mb-6" />
         <h1 className="font-serif text-3xl font-semibold text-neutral-900">Availability</h1>
         <div className="mt-6 flex gap-2">
           {['recurring', 'specific', 'blackout'].map((t) => (
@@ -171,13 +174,13 @@ export default function AgentAvailability() {
           {loading && <p className="mt-2 text-sm text-neutral-500">Loading…</p>}
           <ul className="mt-3 space-y-2">
             {filtered.map((i) => (
-              <li key={i._id} className="flex items-center justify-between rounded-xl border border-neutral-200 p-3 text-sm">
-                <span>
+              <li key={i._id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200 p-3 text-sm">
+                <span className="break-words">
                   {i.type === 'recurring' && `${DAYS[i.dayOfWeek]} ${i.startTime}-${i.endTime} (${i.timezone})`}
                   {i.type === 'specific' && `${i.date?.slice(0, 10)} ${i.startTime}-${i.endTime}`}
                   {i.type === 'blackout' && `${i.date?.slice(0, 10)} ${i.allDay ? 'all day' : `${i.startTime}-${i.endTime}`}`}
                 </span>
-                <button onClick={() => remove(i._id)} className="text-red-600">Delete</button>
+                <button onClick={() => remove(i._id)} className="shrink-0 text-red-600">Delete</button>
               </li>
             ))}
           </ul>

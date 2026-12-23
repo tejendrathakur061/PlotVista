@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useNavigate, useOutletContext } from 'react-router';
 import api from '@/lib/api';
+import BackButton from '@/components/shared/BackButton';
 
 export default function AdminUsers() {
   const { user } = useOutletContext();
@@ -44,7 +45,8 @@ export default function AdminUsers() {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   return (
-    <main id="main-content" className="mx-auto max-w-6xl px-6 py-12">
+    <main id="main-content" className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
+      <BackButton to="/" label="Back" className="mb-6" />
       <h1 className="font-serif text-3xl font-semibold text-neutral-900">Users</h1>
       <p className="mt-2 text-sm text-neutral-500">Manage user accounts.</p>
 
@@ -71,7 +73,8 @@ export default function AdminUsers() {
       ) : users.length === 0 ? (
         <p className="mt-8 text-sm text-neutral-500">No users.</p>
       ) : (
-        <table className="mt-8 w-full text-sm">
+        <div className="mt-8 overflow-x-auto">
+        <table className="w-full min-w-[640px] text-sm">
           <thead>
             <tr className="text-left text-neutral-500">
               <th className="py-2">Name</th>
@@ -95,9 +98,10 @@ export default function AdminUsers() {
             ))}
           </tbody>
         </table>
+        </div>
       )}
 
-      <div className="mt-6 flex items-center gap-3">
+      <div className="mt-6 flex flex-wrap items-center gap-3">
         <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)} className="h-9 rounded-full border border-neutral-300 px-4 text-xs disabled:opacity-60">Prev</button>
         <span className="text-sm text-neutral-500">Page {page} of {totalPages}</span>
         <button type="button" disabled={page >= totalPages} onClick={() => setPage(page + 1)} className="h-9 rounded-full border border-neutral-300 px-4 text-xs disabled:opacity-60">Next</button>

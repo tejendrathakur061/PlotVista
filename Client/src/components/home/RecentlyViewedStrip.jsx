@@ -94,7 +94,7 @@ export default function RecentlyViewedStrip({ user }) {
   if (state.status === 'loading') {
     if (!reserveSpace) return null;
     return (
-      <section className="mx-auto max-w-7xl px-6 pt-4 lg:px-10">
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 pt-4 lg:px-10">
         <div className="h-5 w-40 animate-pulse rounded bg-neutral-100" />
         <div className="mt-6 flex gap-4 overflow-hidden">
           {[0, 1, 2, 3].map((placeholder) => (
@@ -113,7 +113,7 @@ export default function RecentlyViewedStrip({ user }) {
   return (
     <section
       aria-labelledby="recently-viewed-heading"
-      className="mx-auto max-w-7xl px-6 pt-16 lg:px-10"
+      className="mx-auto max-w-7xl px-4 sm:px-6 pt-16 lg:px-10"
     >
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>

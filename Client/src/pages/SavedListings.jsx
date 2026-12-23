@@ -7,6 +7,7 @@ import ListingResultCard from '@/components/search/ListingResultCard';
 import api from '@/lib/api';
 import { useSaved } from '@/components/shared/useSaved';
 import { useToast } from '@/components/shared/useToast';
+import BackButton from '@/components/shared/BackButton';
 
 /**
  * Saved listings page: the virtual "All saved" view plus the buyer's named
@@ -192,10 +193,11 @@ export default function SavedListings() {
     <div className="flex min-h-screen flex-col bg-white">
       <Navbar />
       <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-6 pb-24 pt-28 lg:px-10">
+        <BackButton to="/" label="Back" className="mb-6" />
         <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-neutral-500">
           Saved listings
         </p>
-        <h1 className="mt-2 font-serif text-4xl font-semibold text-neutral-900">
+        <h1 className="mt-2 font-serif text-3xl sm:text-4xl font-semibold text-neutral-900">
           Your collections
         </h1>
         <p className="mt-2 text-sm text-neutral-500">

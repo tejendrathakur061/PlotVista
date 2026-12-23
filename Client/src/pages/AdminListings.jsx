@@ -205,13 +205,13 @@ export default function AdminListings() {
   return (
     <div className="min-h-screen bg-white">
       <Navbar />
-      <main id="main-content" className="mx-auto max-w-7xl px-6 pb-20 pt-32 lg:px-10">
+      <main id="main-content" className="mx-auto max-w-7xl px-4 sm:px-6 pb-20 pt-32 lg:px-10">
         <header className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-2">
             <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">
               Admin workspace
             </p>
-            <h1 className="font-serif text-4xl font-semibold text-neutral-900">
+            <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-neutral-900">
               Pending listings
             </h1>
             <p className="text-sm text-neutral-500">
@@ -580,7 +580,7 @@ export default function AdminListings() {
             aria-modal="true"
             aria-labelledby="approve-listing-title"
             aria-describedby="approve-listing-description"
-            className="w-full max-w-lg overflow-hidden rounded-3xl border border-white/70 bg-white shadow-2xl shadow-black/20"
+            className="w-full max-w-lg overflow-hidden rounded-3xl border border-white/70 bg-white shadow-2xl shadow-black/20 max-h-[90vh] overflow-y-auto"
           >
             <div className="relative overflow-hidden bg-neutral-950 px-6 pb-7 pt-6 text-white sm:px-8">
               <div className="absolute -right-10 -top-20 size-56 rounded-full bg-emerald-400/15 blur-3xl" />
@@ -663,7 +663,7 @@ export default function AdminListings() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="stage-change-title"
-            className="w-full max-w-md overflow-hidden rounded-3xl border border-white/70 bg-white shadow-2xl shadow-black/20"
+            className="w-full max-w-md overflow-hidden rounded-3xl border border-white/70 bg-white shadow-2xl shadow-black/20 max-h-[90vh] overflow-y-auto"
           >
             <div className="px-6 pt-6 sm:px-8">
               <p className="text-xs font-medium uppercase tracking-[0.18em] text-neutral-500">

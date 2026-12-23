@@ -75,9 +75,9 @@ export default function StaticPage({ slug }) {
   return (
     <div className="min-h-screen bg-white">
       <Navbar />
-      <main id="main-content" className="mx-auto max-w-3xl px-6 pb-20 pt-32 lg:px-10">
+      <main id="main-content" className="mx-auto max-w-3xl px-4 sm:px-6 pb-20 pt-32 lg:px-10">
         <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">{page.eyebrow}</p>
-        <h1 className="mt-3 font-serif text-4xl font-semibold text-neutral-900">{page.title}</h1>
+        <h1 className="mt-3 font-serif text-3xl sm:text-4xl font-semibold text-neutral-900">{page.title}</h1>
         <p className="mt-4 text-sm text-neutral-500">{page.intro}</p>
         <div className="mt-8 space-y-4 text-sm leading-7 text-neutral-700">
           {page.body.map((paragraph, index) => (

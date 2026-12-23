@@ -47,7 +47,7 @@ export default function Footer() {
 
   return (
     <footer className="border-t border-neutral-200 bg-neutral-50">
-      <div className="mx-auto max-w-7xl px-6 py-12 lg:px-10">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12 lg:px-10">
         <div className="grid gap-10 border-b border-neutral-200 pb-10 sm:grid-cols-2 lg:grid-cols-5">
           {/* Brand block */}
           <div className="max-w-sm space-y-3 lg:col-span-1">

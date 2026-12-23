@@ -26,7 +26,7 @@ const testimonials = [
 
 export default function Testimonials() {
   return (
-    <section className="mx-auto max-w-7xl px-6 py-20 lg:px-10">
+    <section className="mx-auto max-w-7xl px-4 sm:px-6 py-20 lg:px-10">
       <div className="text-center">
         <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">Testimonials</p>
         <h2 className="mt-2 font-serif text-3xl font-semibold text-neutral-900">

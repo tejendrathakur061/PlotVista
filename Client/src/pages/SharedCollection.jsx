@@ -4,6 +4,7 @@ import { Lock } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import ListingResultCard from '@/components/search/ListingResultCard';
+import BackButton from '@/components/shared/BackButton';
 import api from '@/lib/api';
 
 /**
@@ -71,6 +72,7 @@ export default function SharedCollection() {
     <div className="flex min-h-screen flex-col bg-white">
       <Navbar />
       <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-6 pb-24 pt-28 lg:px-10">
+        <BackButton to="/" label="Back to home" className="mb-6" />
         {loading && (
           <p role="status" className="py-24 text-center text-sm text-neutral-500">
             Loading shared collection…
@@ -113,7 +115,7 @@ export default function SharedCollection() {
               <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-neutral-500">
                 Shared collection
               </p>
-              <h1 className="mt-3 font-serif text-4xl font-semibold leading-tight text-neutral-900 sm:text-5xl">
+              <h1 className="mt-3 font-serif text-3xl font-semibold leading-tight text-neutral-900 sm:text-5xl">
                 {collection.name}
               </h1>
               <p className="mt-3 text-sm text-neutral-500">

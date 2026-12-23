@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/shared/useToast';
 import api from '@/lib/api';
 import { getPropertyCoverPhoto } from '@/lib/propertyPhotoDisplay';
+import BackButton from '@/components/shared/BackButton';
 
 const TABS = [
   { value: 'all', label: 'All listings' },
@@ -181,13 +182,14 @@ export default function MyListings() {
   return (
     <div className="min-h-screen bg-white">
       <Navbar />
-      <main id="main-content" className="mx-auto max-w-7xl px-6 pb-20 pt-32 lg:px-10">
+      <main id="main-content" className="mx-auto max-w-7xl px-4 sm:px-6 pb-20 pt-32 lg:px-10">
+        <BackButton to="/" label="Back" className="mb-6" />
         <header className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-2">
             <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">
               Seller workspace
             </p>
-            <h1 className="font-serif text-4xl font-semibold text-neutral-900">
+            <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-neutral-900">
               My listings
             </h1>
             <p className="text-sm text-neutral-500">
@@ -301,7 +303,7 @@ export default function MyListings() {
                         <span className="truncate">{property.location}</span>
                       </p>
                     </div>
-                    <div className="flex items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
                       <p className="font-medium text-neutral-900">
                         {formatPrice(property.price)}
                       </p>
@@ -390,7 +392,7 @@ export default function MyListings() {
             aria-modal="true"
             aria-labelledby="confirm-listing-action-title"
             aria-describedby="confirm-listing-action-description"
-            className="w-full max-w-md overflow-hidden rounded-3xl border border-white/70 bg-white shadow-2xl shadow-black/20"
+            className="w-full max-w-md overflow-hidden rounded-3xl border border-white/70 bg-white shadow-2xl shadow-black/20 max-h-[90vh] overflow-y-auto"
           >
             <div className="px-6 pt-6 sm:px-8">
               <p className="text-xs font-medium uppercase tracking-[0.18em] text-neutral-500">

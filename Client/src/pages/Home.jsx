@@ -117,11 +117,11 @@ export default function Home() {
         />
         <div className="absolute inset-0 bg-linear-to-b from-black/60 via-black/40 to-black/60" />
 
-        <div className="relative z-10 mx-auto max-w-3xl px-6 text-center">
+        <div className="relative z-10 mx-auto max-w-3xl px-4 sm:px-6 text-center">
           <p className="mb-4 text-xs uppercase tracking-[0.3em] text-white/70">
             {'CURATED LIVING'}
           </p>
-                      <h1 className="font-serif text-5xl font-semibold leading-tight text-white md:text-6xl">
+                      <h1 className="font-serif text-4xl font-semibold leading-tight text-white sm:text-5xl md:text-6xl">
               {(() => {
                 const headline = getContent('home_hero_headline', 'Find a home that defines you.');
                 const marker = 'defines you.';
@@ -177,7 +177,7 @@ export default function Home() {
       {/* FEATURED LISTINGS */}
       <section
         id="featured-listings"
-        className="mx-auto max-w-7xl scroll-mt-24 px-6 py-20 lg:px-10"
+        className="mx-auto max-w-7xl scroll-mt-24 px-4 sm:px-6 py-20 lg:px-10"
       >
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>

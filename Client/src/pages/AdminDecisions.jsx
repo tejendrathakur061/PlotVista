@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useOutletContext, useSearchParams } from 'react-router';
 import api from '@/lib/api';
+import BackButton from '@/components/shared/BackButton';
 
 const PAGE_SIZE = 20;
 
@@ -67,7 +68,8 @@ export default function AdminDecisions() {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
-    <main id="main-content" className="mx-auto max-w-6xl px-6 py-12">
+    <main id="main-content" className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
+      <BackButton to="/" label="Back" className="mb-6" />
       <h1 className="font-serif text-3xl font-semibold text-neutral-900">Decision log</h1>
       <p className="mt-2 text-sm text-neutral-500">Admin decisions, newest first.</p>
 

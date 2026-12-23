@@ -204,7 +204,7 @@ export default function AgentOfferDetail() {
     return (
       <div className="min-h-screen bg-white">
         <Navbar />
-        <main id="main-content" className="mx-auto max-w-3xl px-6 pb-24 pt-28">
+        <main id="main-content" className="mx-auto max-w-3xl px-4 sm:px-6 pb-24 pt-28">
           <p className="text-sm text-neutral-500">Loading offer…</p>
         </main>
         <Footer />
@@ -216,7 +216,7 @@ export default function AgentOfferDetail() {
     return (
       <div className="min-h-screen bg-white">
         <Navbar />
-        <main id="main-content" className="mx-auto max-w-3xl px-6 pb-24 pt-28">
+        <main id="main-content" className="mx-auto max-w-3xl px-4 sm:px-6 pb-24 pt-28">
           <p className="text-sm text-neutral-500">Offer not found.</p>
           <Link to="/agent/offers" className="mt-4 inline-block text-sm font-medium underline">
             Back to offers
@@ -233,7 +233,7 @@ export default function AgentOfferDetail() {
   return (
     <div className="min-h-screen bg-white">
       <Navbar />
-      <main id="main-content" className="mx-auto max-w-3xl px-6 pb-24 pt-28 lg:px-10">
+      <main id="main-content" className="mx-auto max-w-3xl px-4 sm:px-6 pb-24 pt-28 lg:px-10">
         <Link
           to="/agent/offers"
           className="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-500 transition-colors hover:text-neutral-900"
@@ -414,7 +414,7 @@ export default function AgentOfferDetail() {
 
       {rejectOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-6 shadow-2xl">
+          <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
             <h2 className="font-serif text-2xl font-semibold text-neutral-900">
               Reject offer
             </h2>
@@ -449,7 +449,7 @@ export default function AgentOfferDetail() {
 
       {counterOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-6 shadow-2xl">
+          <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
             <h2 className="font-serif text-2xl font-semibold text-neutral-900">
               Counter offer
             </h2>

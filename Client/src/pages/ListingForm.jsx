@@ -428,7 +428,7 @@ export default function ListingForm() {
     return (
       <div className="min-h-screen bg-white">
         <Navbar />
-        <main id="main-content" className="mx-auto max-w-6xl px-6 pb-20 pt-32 lg:px-10">
+        <main id="main-content" className="mx-auto max-w-6xl px-4 sm:px-6 pb-20 pt-32 lg:px-10">
           <p className="flex items-center gap-2 text-sm text-neutral-500">
             <Loader2 size={16} className="animate-spin" aria-hidden="true" />
             Loading listing...
@@ -443,7 +443,7 @@ export default function ListingForm() {
     return (
       <div className="min-h-screen bg-white">
         <Navbar />
-        <main id="main-content" className="mx-auto max-w-5xl px-6 pb-20 pt-32 lg:px-10">
+        <main id="main-content" className="mx-auto max-w-5xl px-4 sm:px-6 pb-20 pt-32 lg:px-10">
           <div className="rounded-2xl border border-neutral-200 bg-white p-8 shadow-sm">
             <p className="text-sm text-destructive" role="alert">
               {loadError}
@@ -469,7 +469,7 @@ export default function ListingForm() {
   return (
     <div className="min-h-screen bg-white">
       <Navbar />
-      <main id="main-content" className="mx-auto max-w-7xl px-6 pb-20 pt-32 lg:px-10">
+      <main id="main-content" className="mx-auto max-w-7xl px-4 sm:px-6 pb-20 pt-32 lg:px-10">
         <Link
           to="/profile"
           className="mb-5 inline-flex items-center gap-1.5 text-sm text-neutral-500 transition-colors border border-neutral-300 hover:text-neutral-900 bg-black/0 hover:bg-black/5 rounded-full px-4 py-2"
@@ -495,7 +495,7 @@ export default function ListingForm() {
               </span>
             )}
           </div>
-          <h1 className="font-serif text-4xl font-semibold text-neutral-900">
+          <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-neutral-900">
             {step === 'review' || step === 'saving'
               ? 'Confirm your listing'
               : isEdit
@@ -650,7 +650,7 @@ export default function ListingForm() {
             </section>
 
             <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8">
-              <div className="mb-5 flex items-start justify-between gap-4">
+              <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <h2 className="font-serif text-2xl font-semibold text-neutral-900">
                     Photos
@@ -756,7 +756,7 @@ export default function ListingForm() {
         {(step === 'review' || step === 'saving') && (
           <div className="space-y-6">
             <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8">
-              <div className="mb-5 flex items-center justify-between">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-serif text-2xl font-semibold text-neutral-900">
                   Listing summary
                 </h2>
@@ -925,7 +925,7 @@ export default function ListingForm() {
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-sm space-y-5 rounded-2xl bg-white p-6 shadow-2xl">
+          <div className="w-full max-w-sm space-y-5 rounded-2xl bg-white p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex flex-col items-center text-center">
               <span className="flex size-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
                 <CheckCircle2 size={32} aria-hidden="true" />

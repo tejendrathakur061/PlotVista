@@ -706,7 +706,7 @@ export default function ListingDetail() {
         }
       />
       <Navbar />
-      <main id="main-content" className="mx-auto max-w-6xl px-6 pb-24 pt-28 lg:px-10">
+      <main id="main-content" className="mx-auto max-w-6xl px-4 sm:px-6 pb-24 pt-28 lg:px-10">
         {/* Back returns to the exact search URL (filters, page, map view). */}
         <Link
           to="/search"
@@ -761,7 +761,7 @@ export default function ListingDetail() {
               <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-neutral-500">
                 {listingModeLabel(listing.listingMode)}
               </p>
-              <h1 className="mt-3 font-serif text-4xl font-semibold leading-tight text-neutral-900 sm:text-5xl">
+              <h1 className="mt-3 font-serif text-3xl font-semibold leading-tight text-neutral-900 sm:text-5xl">
                 {listing.title}
               </h1>
               <p className="mt-3 flex items-center gap-1.5 text-sm text-neutral-500">
@@ -1291,7 +1291,7 @@ export default function ListingDetail() {
 
       {contactOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="contact-title">
-          <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-6 shadow-2xl">
+          <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
             <h2 id="contact-title" className="font-serif text-2xl font-semibold text-neutral-900">
               Message the agent
             </h2>
@@ -1344,7 +1344,7 @@ export default function ListingDetail() {
       />
       {scheduleOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="schedule-title">
-          <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-6 shadow-2xl">
+          <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
             <h2 id="schedule-title" className="font-serif text-2xl font-semibold text-neutral-900">Schedule viewing</h2>
             <select value={selectedSlot} onChange={(e) => setSelectedSlot(e.target.value)} className="mt-4 w-full rounded border px-2 py-1 text-sm">
               <option value="">Select a slot</option>
@@ -1364,7 +1364,7 @@ export default function ListingDetail() {
       )}
       {offerOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="offer-title">
-          <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-6 shadow-2xl">
+          <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
             <h2 id="offer-title" className="font-serif text-2xl font-semibold text-neutral-900">
               Make an offer
             </h2>

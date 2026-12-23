@@ -12,7 +12,7 @@ const locations = [
 
 export default function PopularLocations() {
   return (
-    <section className="mx-auto max-w-7xl px-6 py-20 lg:px-10">
+    <section className="mx-auto max-w-7xl px-4 sm:px-6 py-20 lg:px-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sky-600">Popular locations</p>
