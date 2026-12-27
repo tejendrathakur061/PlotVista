@@ -4,6 +4,7 @@ import Footer from '@/components/layout/Footer';
 import { useToast } from '@/components/shared/useToast';
 import api from '@/lib/api';
 import BackButton from '@/components/shared/BackButton';
+import EmptyState from '@/components/shared/EmptyState';
 
 const STATUSES = ['new', 'contacted', 'viewing', 'negotiating', 'closed', 'lost'];
 
@@ -60,11 +61,17 @@ export default function AgentLeads() {
 
   if (user?.role !== 'seller' && user?.role !== 'admin') {
     return (
-      <div className="min-h-screen bg-white">
-        <main id="main-content" className="mx-auto max-w-3xl px-4 sm:px-6 pt-28">
+      <div className="flex min-h-screen flex-col bg-white">
+        <main id="main-content" className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pb-24 pt-28 sm:px-6">
           <BackButton to="/" label="Back" className="mb-6" />
-          <p className="text-sm text-neutral-500">Agent access required.</p>
+          <EmptyState
+            title="Agent access required"
+            description="This page is only for agent accounts. Sign in as an agent to see your leads."
+            actionLabel="Back to home"
+            actionTo="/"
+          />
         </main>
+        <Footer />
       </div>
     );
   }
@@ -72,15 +79,20 @@ export default function AgentLeads() {
   const byStatus = Object.fromEntries(stages.map((s) => [s.status, s]));
 
   return (
-    <div className="min-h-screen bg-white">
-      <main id="main-content" className="mx-auto max-w-7xl px-4 sm:px-6 pb-24 pt-28 lg:px-10">
+    <div className="flex min-h-screen flex-col bg-white">
+      <main id="main-content" className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 pb-24 pt-28 sm:px-6 lg:px-10">
         <BackButton to="/" label="Back" className="mb-6" />
         <h1 className="font-serif text-3xl font-semibold text-neutral-900">
           Lead pipeline
         </h1>
         {loading && <p className="mt-6 text-sm text-neutral-500">Loading…</p>}
         {!loading && stages.every((s) => (s.leads || []).length === 0) && (
-          <p className="mt-6 text-sm text-neutral-500">No leads yet.</p>
+          <EmptyState
+            title="No leads yet"
+            description="When a buyer messages you about one of your listings, the conversation becomes a lead here so you can track it through to closing."
+            actionLabel="View my listings"
+            actionTo="/my-listings"
+          />
         )}
         {!loading && !stages.every((s) => (s.leads || []).length === 0) && (
           <div className="mt-6 grid gap-4 lg:grid-cols-3 xl:grid-cols-6">

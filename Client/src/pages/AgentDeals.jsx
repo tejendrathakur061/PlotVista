@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import Footer from '@/components/layout/Footer';
+import EmptyState from '@/components/shared/EmptyState';
 import { useToast } from '@/components/shared/useToast';
 import api from '@/lib/api';
 import BackButton from '@/components/shared/BackButton';
@@ -66,8 +67,8 @@ export default function AgentDeals() {
   }, [status, sort, order]);
 
   return (
-    <div className="min-h-screen bg-white">
-      <main id="main-content" className="mx-auto max-w-5xl px-4 sm:px-6 pb-24 pt-28 lg:px-10">
+    <div className="flex min-h-screen flex-col bg-white">
+      <main id="main-content" className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 pb-24 pt-28 sm:px-6 lg:px-10">
         <BackButton to="/" label="Back" className="mb-6" />
         <h1 className="font-serif text-3xl font-semibold text-neutral-900">
           Agent deals
@@ -106,7 +107,21 @@ export default function AgentDeals() {
         {loading ? (
           <p className="mt-6 text-sm text-neutral-500">Loading deals…</p>
         ) : deals.length === 0 ? (
-          <p className="mt-6 text-sm text-neutral-500">No deals yet.</p>
+          status ? (
+            <EmptyState
+              title="No deals with this status"
+              description="No deals match the selected status. Choose another status to see the rest."
+              actionLabel="Show all deals"
+              onAction={() => setStatus('')}
+            />
+          ) : (
+            <EmptyState
+              title="No deals yet"
+              description="When a buyer's offer on one of your listings is accepted, the deal appears here so you can track it to closing."
+              actionLabel="View offers"
+              actionTo="/agent/offers"
+            />
+          )
         ) : (
           <ul className="mt-6 space-y-3">
             {deals.map((deal) => (

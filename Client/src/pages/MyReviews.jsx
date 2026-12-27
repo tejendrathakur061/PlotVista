@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
 import Footer from '@/components/layout/Footer';
+import EmptyState from '@/components/shared/EmptyState';
 import ReviewCard from '@/components/reviews/ReviewCard';
 import { useAuth } from '@/components/AuthProvider';
 import api from '@/lib/api';
@@ -39,16 +39,18 @@ export default function MyReviews() {
   };
 
   return (
-    <div className="min-h-screen bg-white">
-      <main id="main-content" className="mx-auto max-w-3xl px-4 sm:px-6 pb-24 pt-28">
+    <div className="flex min-h-screen flex-col bg-white">
+      <main id="main-content" className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pb-24 pt-28 sm:px-6">
         <BackButton to="/" label="Back" className="mb-6" />
         <h1 className="font-serif text-3xl font-semibold text-neutral-900">My reviews</h1>
         {loading && <p className="mt-6 text-sm text-neutral-500">Loading…</p>}
         {!loading && reviews.length === 0 && (
-          <p className="mt-6 text-sm text-neutral-500">
-            You have not left any reviews yet.{' '}
-            <Link to="/appointments" className="underline">View appointments</Link>
-          </p>
+          <EmptyState
+            title="No reviews yet"
+            description="Complete a viewing from your appointments, then leave a review to help other buyers."
+            actionLabel="View appointments"
+            actionTo="/appointments"
+          />
         )}
         <div className="mt-6 space-y-4">
           {reviews.map((review) => (

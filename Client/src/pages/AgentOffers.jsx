@@ -134,8 +134,8 @@ export default function AgentOffers() {
   };
 
   return (
-    <div className="min-h-screen bg-white">
-      <main id="main-content" className="mx-auto max-w-6xl px-4 sm:px-6 pb-24 pt-28 lg:px-10">
+    <div className="flex min-h-screen flex-col bg-white">
+      <main id="main-content" className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pb-24 pt-28 sm:px-6 lg:px-10">
         <BackButton to="/" label="Back" className="mb-6" />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>

@@ -102,8 +102,8 @@ export default function Offers() {
     filter === 'all' ? offers : offers.filter((offer) => offer.status === filter);
 
   return (
-    <div className="min-h-screen bg-white">
-      <main id="main-content" className="mx-auto max-w-5xl px-4 sm:px-6 pb-24 pt-28 lg:px-10">
+    <div className="flex min-h-screen flex-col bg-white">
+      <main id="main-content" className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 pb-24 pt-28 sm:px-6 lg:px-10">
         <BackButton to="/" label="Back" className="mb-6" />
         <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-neutral-500">
           Offers

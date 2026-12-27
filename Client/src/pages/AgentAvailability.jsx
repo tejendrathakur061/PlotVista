@@ -4,6 +4,7 @@ import Footer from '@/components/layout/Footer';
 import { useToast } from '@/components/shared/useToast';
 import api from '@/lib/api';
 import BackButton from '@/components/shared/BackButton';
+import EmptyState from '@/components/shared/EmptyState';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const TIMEZONES = ['Asia/Kolkata', 'UTC', 'America/New_York', 'Europe/London'];
@@ -99,18 +100,24 @@ export default function AgentAvailability() {
 
   if (user?.role !== 'seller' && user?.role !== 'admin') {
     return (
-      <div className="min-h-screen bg-white">
-        <main id="main-content" className="mx-auto max-w-3xl px-4 sm:px-6 pt-28">
+      <div className="flex min-h-screen flex-col bg-white">
+        <main id="main-content" className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pb-24 pt-28 sm:px-6">
           <BackButton to="/" label="Back" className="mb-6" />
-          <p className="text-sm text-neutral-500">Agent access required.</p>
+          <EmptyState
+            title="Agent access required"
+            description="This page is only for agent accounts. Sign in as an agent to set your viewing hours."
+            actionLabel="Back to home"
+            actionTo="/"
+          />
         </main>
+        <Footer />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-white">
-      <main id="main-content" className="mx-auto max-w-4xl px-4 sm:px-6 pb-24 pt-28">
+    <div className="flex min-h-screen flex-col bg-white">
+      <main id="main-content" className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 pb-24 pt-28 sm:px-6">
         <BackButton to="/" label="Back" className="mb-6" />
         <h1 className="font-serif text-3xl font-semibold text-neutral-900">Availability</h1>
         <div className="mt-6 flex gap-2">
@@ -169,6 +176,11 @@ export default function AgentAvailability() {
         <section className="mt-6">
           <h2 className="text-lg font-semibold">Entries</h2>
           {loading && <p className="mt-2 text-sm text-neutral-500">Loading…</p>}
+          {!loading && filtered.length === 0 && (
+            <p className="mt-3 text-sm text-neutral-500">
+              No {tab} entries yet. Add one above to set your viewing hours.
+            </p>
+          )}
           <ul className="mt-3 space-y-2">
             {filtered.map((i) => (
               <li key={i._id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200 p-3 text-sm">
