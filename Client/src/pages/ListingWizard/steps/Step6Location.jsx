@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import AddressAutocomplete from '../components/AddressAutocomplete';
-import MapPinPicker from '../components/MapPinPicker';
+import { lazy, Suspense } from 'react';
+const MapPinPicker = lazy(() => import('../components/MapPinPicker'));
 
 const hasValidCoordinates = (latitude, longitude) =>
   typeof latitude === 'number' &&
@@ -75,12 +76,14 @@ export default function Step6Location({
         disabled={disabled}
       />
 
-      <MapPinPicker
+      <Suspense fallback={null}>
+        <MapPinPicker
         latitude={formState.latitude}
         longitude={formState.longitude}
         onLocationChange={handleMapLocationChange}
         disabled={disabled}
       />
+      </Suspense>
 
       <p className="text-xs text-neutral-600" aria-live="polite">
         {hasValidCoordinates(formState.latitude, formState.longitude)

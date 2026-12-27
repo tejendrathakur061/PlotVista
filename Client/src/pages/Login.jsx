@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { Eye, EyeOff } from 'lucide-react';
 import authImage from '@/assets/img 4.avif';
@@ -19,11 +19,16 @@ export default function Login() {
   const { refresh: refreshAuth } = useAuth();
   const googleEnabled = useFeatureFlag('enable_google_oauth');
   const { showToast, dismissToast } = useToast();
+  const verifiedToastShown = useRef('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState('');
   const [needsVerification, setNeedsVerification] = useState(false);
   const [resending, setResending] = useState(false);
+  const [verifyCode, setVerifyCode] = useState('');
+  const [verifyCodeSent, setVerifyCodeSent] = useState(false);
+  const [verifyingEmail, setVerifyingEmail] = useState(false);
+  const [verifyError, setVerifyError] = useState('');
 
   const [loginStep, setLoginStep] = useState('credentials');
   const [challengeId, setChallengeId] = useState('');
@@ -54,6 +59,35 @@ export default function Login() {
         title: 'Google account linked',
         description: 'Your Google account is now linked.',
       });
+    }
+    const justVerified = params.get('verified') === 'true';
+    const justReset = params.get('reset') === 'true';
+    if (justVerified || justReset) {
+      if (justVerified) params.delete('verified');
+      if (justReset) params.delete('reset');
+      const rest = params.toString();
+      window.history.replaceState(
+        null,
+        '',
+        `/login${rest ? `?${rest}` : ''}`,
+      );
+      const toastKey = justVerified ? 'verified' : 'reset';
+      if (verifiedToastShown.current !== toastKey) {
+        verifiedToastShown.current = toastKey;
+        showToast(
+          justVerified
+            ? {
+                type: 'success',
+                title: 'Account verified!',
+                description: 'Please log in to continue.',
+              }
+            : {
+                type: 'success',
+                title: 'Password reset',
+                description: 'Password reset successfully. Please log in.',
+              },
+        );
+      }
     }
   }, [location.search, showToast]);
 
@@ -122,28 +156,57 @@ export default function Login() {
     });
   };
 
-  const handleResendVerification = async () => {
+  const handleSendVerificationCode = async () => {
+    if (!email.trim()) return;
     dismissToast();
     setResending(true);
+    setVerifyError('');
 
     try {
-      const { data } = await api.post('/auth/resend-verification', { email });
+      const { data } = await api.post('/auth/signup/resend-otp', { email });
+      setVerifyCodeSent(true);
+      setVerifyCode('');
       showToast({
         type: 'success',
-        title: 'Verification email sent',
+        title: 'Verification code sent',
         description: data.message,
       });
     } catch (error) {
       showToast({
         type: 'error',
-        title: 'Could not resend email',
+        title: 'Could not send code',
         description:
           error.response?.data?.message ||
           error.message ||
-          'Unable to resend the verification email.',
+          'Unable to send the verification code.',
       });
     } finally {
       setResending(false);
+    }
+  };
+
+  const handleVerifyEmail = async (event) => {
+    event.preventDefault();
+    if (verifyingEmail || verifyCode.length !== 6) return;
+    dismissToast();
+    setVerifyingEmail(true);
+    setVerifyError('');
+
+    try {
+      await api.post('/auth/signup/verify-otp', {
+        email,
+        otp: verifyCode,
+      });
+      verifiedToastShown.current = '';
+      navigate('/login?verified=true');
+    } catch (error) {
+      setVerifyError(
+        error.response?.data?.message ||
+          error.message ||
+          'Invalid code. Please try again.',
+      );
+    } finally {
+      setVerifyingEmail(false);
     }
   };
 
@@ -166,6 +229,9 @@ export default function Login() {
     event.preventDefault();
     dismissToast();
     setNeedsVerification(false);
+    setVerifyCodeSent(false);
+    setVerifyCode('');
+    setVerifyError('');
     setLoading(true);
 
     const formData = new FormData(event.currentTarget);
@@ -326,18 +392,74 @@ export default function Login() {
             >
               {loading ? 'Loading…' : 'Sign in'}
             </Button>
-            {needsVerification && (
+          </form>
+        )}
+
+        {loginStep === 'credentials' && needsVerification && (
+          <div className="space-y-3 rounded-xl border border-neutral-200 bg-neutral-50 p-4">
+            <p className="text-sm text-neutral-600">
+              Please verify your email before signing in.
+            </p>
+            {!verifyCodeSent ? (
               <Button
                 type="button"
                 variant="outline"
                 className="h-11 w-full bg-white"
                 disabled={resending || !email}
-                onClick={handleResendVerification}
+                onClick={handleSendVerificationCode}
               >
-                {resending ? 'Sending...' : 'Resend verification email'}
+                {resending ? 'Sending...' : 'Send verification code'}
               </Button>
+            ) : (
+              <form className="space-y-3" onSubmit={handleVerifyEmail}>
+                <p className="text-xs text-neutral-500">
+                  Enter the 6-digit code sent to {email}.
+                </p>
+                <Input
+                  id="login-verify-otp"
+                  name="verifyOtp"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  placeholder="000000"
+                  aria-invalid={Boolean(verifyError)}
+                  className="h-11 bg-white text-center font-mono tracking-[0.3em]"
+                  value={verifyCode}
+                  onChange={(event) => {
+                    setVerifyCode(
+                      event.target.value.replace(/\D/g, '').slice(0, 6),
+                    );
+                    if (verifyError) setVerifyError('');
+                  }}
+                  autoFocus
+                  disabled={verifyingEmail}
+                  required
+                />
+                {verifyError && (
+                  <p className="text-sm text-red-600" role="alert">
+                    {verifyError}
+                  </p>
+                )}
+                <Button
+                  type="submit"
+                  className="h-11 w-full bg-sky-600 hover:bg-sky-700"
+                  disabled={verifyingEmail || verifyCode.length !== 6}
+                >
+                  {verifyingEmail ? 'Verifying...' : 'Verify email'}
+                </Button>
+                <button
+                  type="button"
+                  onClick={handleSendVerificationCode}
+                  disabled={resending}
+                  className="block w-full text-center text-sm text-sky-600 transition-colors hover:text-sky-700 disabled:opacity-60"
+                >
+                  {resending ? 'Sending...' : 'Resend code'}
+                </button>
+              </form>
             )}
-          </form>
+          </div>
         )}
 
         {loginStep === 'twoFactor' && (

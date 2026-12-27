@@ -15,7 +15,8 @@ router.use(checkFeatureFlag('enable_comparison'));
 
 router.get('/me', authenticate, getComparison);
 router.post('/:listingId', authenticate, requireActiveAccount, addComparison);
-router.delete('/:listingId', authenticate, requireActiveAccount, removeComparison);
+// /me must come before /:listingId so "me" is not read as a listing id.
 router.delete('/me', authenticate, requireActiveAccount, clearComparison);
+router.delete('/:listingId', authenticate, requireActiveAccount, removeComparison);
 
 export default router;

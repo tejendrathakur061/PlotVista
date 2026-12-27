@@ -1,18 +1,21 @@
-import { BrowserRouter, Routes, Route } from 'react-router';
-import Login from '@/pages/Login';
-import Signup from '@/pages/Signup';
-import VerifyEmail from '@/pages/VerifyEmail';
-import Home from '@/pages/Home';
-import ForgotPassword from '@/pages/ForgotPassword';
-import ResetPassword from '@/pages/ResetPassword';
-import RenewListing from '@/pages/RenewListing';
-import Profile from '@/pages/Profile';
-import NotificationPreferences from '@/pages/NotificationPreferences';
-import NotFound from '@/pages/NotFound';
+import { lazy, Suspense, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router';
+const Login = lazy(() => import('@/pages/Login'));
+const Signup = lazy(() => import('@/pages/Signup'));
+const VerifyEmail = lazy(() => import('@/pages/VerifyEmail'));
+const Home = lazy(() => import('@/pages/Home'));
+const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'));
+const ResetPassword = lazy(() => import('@/pages/ResetPassword'));
+const RenewListing = lazy(() => import('@/pages/RenewListing'));
+const Profile = lazy(() => import('@/pages/Profile'));
+const NotificationPreferences = lazy(() => import('@/pages/NotificationPreferences'));
+const NotFound = lazy(() => import('@/pages/NotFound'));
 import ProtectedRoute from '@/components/ProtectedRoute';
 import FeatureRoute from '@/components/FeatureRoute';
 import { ToastProvider } from '@/components/shared/ToastProvider';
+import Navbar from '@/components/layout/Navbar';
 import { FeatureFlagsProvider } from '@/components/FeatureFlagsProvider';
+import { useAuth } from '@/components/AuthProvider';
 import { CurrencyProvider } from '@/components/CurrencyProvider';
 import JsonLd from '@/components/shared/JsonLd';
 import { SiteContentProvider } from '@/components/SiteContentProvider';
@@ -20,55 +23,90 @@ import { AuthProvider } from '@/components/AuthProvider';
 import { SavedProvider } from '@/components/SavedProvider';
 import { ComparisonProvider } from '@/components/shared/ComparisonProvider';
 import ComparisonBar from '@/components/shared/ComparisonBar';
-import Agents from '@/pages/Agents';
-import Journal from '@/pages/Journal';
-import About from '@/pages/About';
-import Careers from '@/pages/Careers';
-import Contact from '@/pages/Contact';
-import Help from '@/pages/Help';
-import Privacy from '@/pages/Privacy';
-import Terms from '@/pages/Terms';
-import Cookies from '@/pages/Cookies';
-import AgentProfile from '@/pages/AgentProfile';
-import ReviewNew from '@/pages/ReviewNew';
-import MyReviews from '@/pages/MyReviews';
-import ListingWizard from '@/pages/ListingWizard/ListingWizard';
-import MyListings from '@/pages/MyListings';
-import AdminListings from '@/pages/AdminListings';
-import AdminAgents from '@/pages/AdminAgents';
-import AdminReports from '@/pages/AdminReports';
-import AdminDuplicates from '@/pages/AdminDuplicates';
-import AdminAnalytics from '@/pages/AdminAnalytics';
-import AdminDecisions from '@/pages/AdminDecisions';
-import AdminAudit from '@/pages/AdminAudit';
-import AdminFeatureFlags from '@/pages/AdminFeatureFlags';
-import AdminAnnouncements from '@/pages/AdminAnnouncements';
-import AdminContent from '@/pages/AdminContent';
-import AdminUsers from '@/pages/AdminUsers';
-import AdminModeration from '@/pages/AdminModeration';
-import AdminUserDetail from '@/pages/AdminUserDetail';
-import Search from '@/pages/Search';
-import ListingDetail from '@/pages/ListingDetail';
-import AgentOffers from '@/pages/AgentOffers';
-import AgentOfferDetail from '@/pages/AgentOfferDetail';
-import Offers from '@/pages/Offers';
-import OfferDetail from '@/pages/OfferDetail';
-import DealDetail from '@/pages/DealDetail';
-import Deals from '@/pages/Deals';
-import AgentDeals from '@/pages/AgentDeals';
-import AdminDeals from '@/pages/AdminDeals';
-import AppointmentDetail from '@/pages/AppointmentDetail';
-import Appointments from '@/pages/Appointments';
-import AgentAppointments from '@/pages/AgentAppointments';
-import Inbox from '@/pages/Inbox';
-import AgentLeads from '@/pages/AgentLeads';
-import AgentAvailability from '@/pages/AgentAvailability';
-import AgentAnalytics from '@/pages/AgentAnalytics';
-import AgentListingAnalytics from '@/pages/AgentListingAnalytics';
-import SavedListings from '@/pages/SavedListings';
-import SavedSearches from '@/pages/SavedSearches';
-import SharedCollection from '@/pages/SharedCollection';
-import Compare from '@/pages/Compare';
+const Agents = lazy(() => import('@/pages/Agents'));
+const Journal = lazy(() => import('@/pages/Journal'));
+const About = lazy(() => import('@/pages/About'));
+const Careers = lazy(() => import('@/pages/Careers'));
+const Contact = lazy(() => import('@/pages/Contact'));
+const Help = lazy(() => import('@/pages/Help'));
+const Privacy = lazy(() => import('@/pages/Privacy'));
+const Terms = lazy(() => import('@/pages/Terms'));
+const Cookies = lazy(() => import('@/pages/Cookies'));
+const AgentProfile = lazy(() => import('@/pages/AgentProfile'));
+const ReviewNew = lazy(() => import('@/pages/ReviewNew'));
+const MyReviews = lazy(() => import('@/pages/MyReviews'));
+const ListingWizard = lazy(() => import('@/pages/ListingWizard/ListingWizard'));
+const MyListings = lazy(() => import('@/pages/MyListings'));
+const AdminListings = lazy(() => import('@/pages/AdminListings'));
+const AdminAgents = lazy(() => import('@/pages/AdminAgents'));
+const AdminReports = lazy(() => import('@/pages/AdminReports'));
+const AdminDuplicates = lazy(() => import('@/pages/AdminDuplicates'));
+const AdminAnalytics = lazy(() => import('@/pages/AdminAnalytics'));
+const AdminDecisions = lazy(() => import('@/pages/AdminDecisions'));
+const AdminAudit = lazy(() => import('@/pages/AdminAudit'));
+const AdminFeatureFlags = lazy(() => import('@/pages/AdminFeatureFlags'));
+const AdminAnnouncements = lazy(() => import('@/pages/AdminAnnouncements'));
+const AdminContent = lazy(() => import('@/pages/AdminContent'));
+const AdminUsers = lazy(() => import('@/pages/AdminUsers'));
+const AdminModeration = lazy(() => import('@/pages/AdminModeration'));
+const AdminUserDetail = lazy(() => import('@/pages/AdminUserDetail'));
+const Search = lazy(() => import('@/pages/Search'));
+const ListingDetail = lazy(() => import('@/pages/ListingDetail'));
+const AgentOffers = lazy(() => import('@/pages/AgentOffers'));
+const AgentOfferDetail = lazy(() => import('@/pages/AgentOfferDetail'));
+const Offers = lazy(() => import('@/pages/Offers'));
+const OfferDetail = lazy(() => import('@/pages/OfferDetail'));
+const DealDetail = lazy(() => import('@/pages/DealDetail'));
+const Deals = lazy(() => import('@/pages/Deals'));
+const AgentDeals = lazy(() => import('@/pages/AgentDeals'));
+const AdminDeals = lazy(() => import('@/pages/AdminDeals'));
+const AppointmentDetail = lazy(() => import('@/pages/AppointmentDetail'));
+const Appointments = lazy(() => import('@/pages/Appointments'));
+const AgentAppointments = lazy(() => import('@/pages/AgentAppointments'));
+const Inbox = lazy(() => import('@/pages/Inbox'));
+const AgentLeads = lazy(() => import('@/pages/AgentLeads'));
+const AgentAvailability = lazy(() => import('@/pages/AgentAvailability'));
+const AgentAnalytics = lazy(() => import('@/pages/AgentAnalytics'));
+const AgentListingAnalytics = lazy(() => import('@/pages/AgentListingAnalytics'));
+const SavedListings = lazy(() => import('@/pages/SavedListings'));
+const SavedSearches = lazy(() => import('@/pages/SavedSearches'));
+const SharedCollection = lazy(() => import('@/pages/SharedCollection'));
+const Compare = lazy(() => import('@/pages/Compare'));
+
+function BackGuard() {
+  const { user } = useAuth();
+  const location = useLocation();
+  useEffect(() => {
+    if (!user || location.pathname !== '/') return undefined;
+    const blockBack = () => {
+      window.history.pushState(null, '', window.location.href);
+    };
+    window.history.pushState(null, '', window.location.href);
+    window.addEventListener('popstate', blockBack);
+    return () => window.removeEventListener('popstate', blockBack);
+  }, [user, location.pathname]);
+  return null;
+}
+
+function NavbarGate() {
+  const location = useLocation();
+  const hideNavbar =
+    location.pathname === '/login' ||
+    location.pathname === '/signup' ||
+    location.pathname === '/verify-email' ||
+    location.pathname === '/forgot-password' ||
+    location.pathname === '/reset-password';
+  if (hideNavbar) return null;
+  return <Navbar />;
+}
+
+function PageLoader() {
+  return (
+    <div className="flex min-h-[40vh] items-center justify-center">
+      <div className="h-8 w-8 animate-spin rounded-full border-2 border-neutral-200 border-t-sky-600" />
+    </div>
+  );
+}
 
 export default function App() {
   return (
@@ -104,7 +142,10 @@ export default function App() {
               <SiteContentProvider>
                 <SavedProvider>
                   <ComparisonProvider>
-                    <Routes>
+                    <NavbarGate />
+                    <BackGuard />
+                    <Suspense fallback={<PageLoader />}>
+                      <Routes>
                       <Route path="/login" element={<Login />} />
                       <Route path="/signup" element={<Signup />} />
                       <Route path="/verify-email" element={<VerifyEmail />} />
@@ -137,6 +178,17 @@ export default function App() {
                       />
                       {/* Public: guests need the home page to see their recently viewed. */}
                       <Route index element={<Home />} />
+                      {/* Public static and directory pages: reachable without login. */}
+                      <Route path="/agents" element={<Agents />} />
+                      <Route path="/agents/:id" element={<AgentProfile />} />
+                      <Route path="/journal" element={<Journal />} />
+                      <Route path="/about" element={<About />} />
+                      <Route path="/careers" element={<Careers />} />
+                      <Route path="/contact" element={<Contact />} />
+                      <Route path="/help" element={<Help />} />
+                      <Route path="/privacy" element={<Privacy />} />
+                      <Route path="/terms" element={<Terms />} />
+                      <Route path="/cookies" element={<Cookies />} />
                       <Route element={<ProtectedRoute />}>
                         <Route path="profile" element={<Profile />} />
                         <Route
@@ -248,16 +300,6 @@ export default function App() {
                         <Route path="/reviews/new" element={<ReviewNew />} />
                         <Route path="/my-reviews" element={<MyReviews />} />
                         <Route path="/agent/messages/:id" element={<Inbox />} />
-                        <Route path="/agents" element={<Agents />} />
-                        <Route path="/journal" element={<Journal />} />
-                        <Route path="/about" element={<About />} />
-                        <Route path="/careers" element={<Careers />} />
-                        <Route path="/contact" element={<Contact />} />
-                        <Route path="/help" element={<Help />} />
-                        <Route path="/privacy" element={<Privacy />} />
-                        <Route path="/terms" element={<Terms />} />
-                        <Route path="/cookies" element={<Cookies />} />
-                        <Route path="/agents/:id" element={<AgentProfile />} />
                         <Route
                           path="/listings/new"
                           element={<ListingWizard />}
@@ -314,9 +356,10 @@ export default function App() {
                           path="/admin/moderation/queue"
                           element={<AdminModeration />}
                         />
-                        <Route path="*" element={<NotFound />} />
                       </Route>
+                      <Route path="*" element={<NotFound />} />
                     </Routes>
+                    </Suspense>
                     <ComparisonBar />
                   </ComparisonProvider>
                 </SavedProvider>

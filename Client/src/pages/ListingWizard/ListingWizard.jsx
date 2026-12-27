@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { Link, useNavigate, useOutletContext, useParams } from 'react-router';
 import { ArrowLeft, LoaderCircle } from 'lucide-react';
-import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { Button } from '@/components/ui/button';
 import api from '@/lib/api';
@@ -582,7 +581,6 @@ export default function ListingWizard() {
 
   return (
     <div className="min-h-screen bg-neutral-50">
-      <Navbar />
       <main id="main-content" className="mx-auto max-w-5xl px-5 pb-16 pt-24 sm:px-8">
         <Link
           to="/my-listings"

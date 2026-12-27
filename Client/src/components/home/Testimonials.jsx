@@ -28,7 +28,7 @@ export default function Testimonials() {
   return (
     <section className="mx-auto max-w-7xl px-4 sm:px-6 py-20 lg:px-10">
       <div className="text-center">
-        <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">Testimonials</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sky-600">Testimonials</p>
         <h2 className="mt-2 font-serif text-3xl font-semibold text-neutral-900">
           Loved by buyers and sellers
         </h2>

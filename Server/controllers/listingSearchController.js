@@ -245,6 +245,8 @@ export const getPublicListing = async (req, res) => {
 
     const photos = (property.photos || [])
       .map((photo) => ({
+        id: photo._id?.toString(),
+        category: photo.category === 'floorplan' ? 'floorplan' : 'photo',
         url: photo.url,
         cardUrl: photo.cardUrl,
         thumbnailUrl: photo.thumbnailUrl,
@@ -253,41 +255,38 @@ export const getPublicListing = async (req, res) => {
       }))
       .filter((photo) => photo.url || photo.cardUrl || photo.thumbnailUrl);
 
+    const [verification, seller, reviewSummary] = await Promise.all([
+      mongoose.connection.readyState === 1
+        ? SellerVerification.findOne({ userId: property.sellerId }) : null,
+      mongoose.connection.readyState === 1
+        ? User.findById(property.sellerId).select('email').lean() : null,
+      mongoose.connection.readyState === 1
+        ? getReviewSummaryForListing(property._id) : { averageRating: null, reviewCount: 0 },
+    ]);
     let isVerifiedAgent = false;
-    if (mongoose.connection.readyState === 1) {
-      const verification = await SellerVerification.findOne({
-        userId: property.sellerId,
-      });
-      isVerifiedAgent = verification?.status === 'approved';
-    }
+    if (verification?.status === 'approved') isVerifiedAgent = true;
 
     // Contact masking: full agent email for authenticated users, masked for guests.
     const isAuthenticated = Boolean(req.user);
     let agentEmail = null;
-    if (mongoose.connection.readyState === 1 && property.sellerId) {
-      const seller = await User.findById(property.sellerId).select('email').lean();
-      const rawEmail = seller?.email || null;
-      if (rawEmail) {
-        if (isAuthenticated) {
-          agentEmail = rawEmail;
-        } else {
-          const [local, domain] = String(rawEmail).split('@');
-          agentEmail = domain
-            ? `${(local || '').charAt(0) || '*'}***@${domain}`
-            : '***';
-        }
+    if (seller?.email) {
+      if (isAuthenticated) {
+        agentEmail = seller.email;
+      } else {
+        const [local, domain] = String(seller.email).split('@');
+        agentEmail = domain
+          ? `${(local || '').charAt(0) || '*'}***@${domain}`
+          : '***';
       }
     }
-
-    const reviewSummary =
-      mongoose.connection.readyState === 1
-        ? await getReviewSummaryForListing(property._id)
-        : { averageRating: null, reviewCount: 0 };
 
     return res.status(200).json({
       success: true,
       listing: {
         ...toSearchCard({ ...property, isVerifiedAgent }),
+        // The card shape hides lifecycle fields, but the detail page needs the
+        // stage to gate compare/offer actions, schema availability and robots.
+        stage: property.stage || 'active',
         agentName: property.agentName || null,
         agentEmail,
         contactVisible: isAuthenticated,
@@ -313,6 +312,22 @@ export const getPublicListing = async (req, res) => {
               url: image.url,
               isCover: false,
             })),
+        videos: (property.videos || []).map((video) => ({
+          id: video._id?.toString(),
+          url: video.url,
+          thumbnailUrl: video.thumbnailUrl,
+          caption: video.caption,
+          sortOrder: video.sortOrder,
+          durationSeconds: video.durationSeconds,
+          mimeType: video.mimeType,
+        })),
+        tour360: property.tour360
+          ? {
+              embedUrl: property.tour360.embedUrl,
+              provider: property.tour360.provider,
+              caption: property.tour360.caption,
+            }
+          : null,
       },
     });
   } catch (error) {

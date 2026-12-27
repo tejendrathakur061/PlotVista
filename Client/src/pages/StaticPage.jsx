@@ -1,5 +1,4 @@
 import { Link } from 'react-router';
-import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 
 const pages = {
@@ -74,7 +73,6 @@ export default function StaticPage({ slug }) {
   const page = pages[slug] || pages.about;
   return (
     <div className="min-h-screen bg-white">
-      <Navbar />
       <main id="main-content" className="mx-auto max-w-3xl px-4 sm:px-6 pb-20 pt-32 lg:px-10">
         <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">{page.eyebrow}</p>
         <h1 className="mt-3 font-serif text-3xl sm:text-4xl font-semibold text-neutral-900">{page.title}</h1>

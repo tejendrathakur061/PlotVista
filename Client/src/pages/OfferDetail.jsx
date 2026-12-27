@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useAuth } from '@/components/AuthProvider';
-import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { useToast } from '@/components/shared/useToast';
 import api from '@/lib/api';
@@ -192,7 +191,6 @@ export default function OfferDetail() {
   if (loading) {
     return (
       <div className="min-h-screen bg-white">
-        <Navbar />
         <main id="main-content" className="mx-auto max-w-3xl px-4 sm:px-6 pb-24 pt-28">
           <p className="text-sm text-neutral-500">Loading offer…</p>
         </main>
@@ -204,7 +202,6 @@ export default function OfferDetail() {
   if (!offer) {
     return (
       <div className="min-h-screen bg-white">
-        <Navbar />
         <main id="main-content" className="mx-auto max-w-3xl px-4 sm:px-6 pb-24 pt-28">
           <p className="text-sm text-neutral-500">Offer not found.</p>
           <Link to="/offers" className="mt-4 inline-block text-sm font-medium underline">
@@ -221,7 +218,6 @@ export default function OfferDetail() {
 
   return (
     <div className="min-h-screen bg-white">
-      <Navbar />
       <main id="main-content" className="mx-auto max-w-3xl px-4 sm:px-6 pb-24 pt-28 lg:px-10">
         <Link
           to="/offers"

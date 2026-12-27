@@ -34,6 +34,14 @@ export default function Seo({
     if (title) document.title = title;
 
     const url = window.location.href;
+    let imageUrl = image;
+    if (image) {
+      try {
+        imageUrl = new URL(image, window.location.origin).href;
+      } catch {
+        imageUrl = image;
+      }
+    }
 
     if (description) {
       upsertMeta('meta[name="description"]', {
@@ -63,7 +71,7 @@ export default function Seo({
     if (image) {
       upsertMeta('meta[property="og:image"]', {
         property: 'og:image',
-        content: image,
+        content: imageUrl,
       });
     }
 
@@ -82,7 +90,7 @@ export default function Seo({
     if (image) {
       upsertMeta('meta[name="twitter:image"]', {
         name: 'twitter:image',
-        content: image,
+        content: imageUrl,
       });
     }
   }, [title, description, image, type, robots]);

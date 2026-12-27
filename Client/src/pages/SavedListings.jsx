@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Copy, Heart, Pencil, Plus, Trash2, X } from 'lucide-react';
-import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import ListingResultCard from '@/components/search/ListingResultCard';
 import api from '@/lib/api';
@@ -191,7 +190,6 @@ export default function SavedListings() {
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
-      <Navbar />
       <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-6 pb-24 pt-28 lg:px-10">
         <BackButton to="/" label="Back" className="mb-6" />
         <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-neutral-500">

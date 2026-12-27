@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router';
-import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import ReviewsSection from '@/components/reviews/ReviewsSection';
 import ReviewStars from '@/components/reviews/ReviewStars';
 import api from '@/lib/api';
 import JsonLd from '@/components/shared/JsonLd';
+import VerifiedAgentBadge from '@/components/shared/VerifiedAgentBadge';
 
 export default function AgentProfile() {
   const { id } = useParams();
@@ -35,7 +35,6 @@ export default function AgentProfile() {
 
   return (
     <div className="min-h-screen bg-white">
-      <Navbar />
       {agent && (
         <JsonLd
           data={{
@@ -60,8 +59,9 @@ export default function AgentProfile() {
                 <img src={agent.avatarUrl} alt="" className="size-16 rounded-full object-cover" />
               )}
               <div>
-                <h1 className="font-serif text-3xl font-semibold text-neutral-900">
+                <h1 className="flex items-center gap-2 font-serif text-3xl font-semibold text-neutral-900">
                   {agent.name || agent.userName || 'Advisor'}
+                  <VerifiedAgentBadge verified={agent.isVerifiedAgent} />
                 </h1>
                 {agent.reviewSummary?.reviewCount > 0 && (
                   <div className="mt-1 flex items-center gap-2 text-sm text-neutral-600">

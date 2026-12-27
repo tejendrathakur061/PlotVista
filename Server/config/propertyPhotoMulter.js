@@ -7,7 +7,8 @@ const propertyPhotoUpload = multer({
   limits: {
     fileSize: 10 * 1024 * 1024,
     files: 1,
-    fields: 0,
+    fields: 5,
+    fieldSize: 4 * 1024,
   },
   fileFilter(req, file, callback) {
     if (!allowedMimeTypes.has(file.mimetype)) {

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Bell, Mail } from 'lucide-react';
 import { useNavigate, useOutletContext } from 'react-router';
-import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/shared/useToast';
@@ -133,7 +132,6 @@ export default function NotificationPreferences() {
 
   return (
     <div className="min-h-screen bg-white">
-      <Navbar />
       <main id="main-content" className="mx-auto max-w-4xl px-4 sm:px-6 pb-20 pt-32 lg:px-10">
         <div className="mb-10 space-y-2">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sky-600">

@@ -9,7 +9,6 @@ import {
   RefreshCw,
   X,
 } from 'lucide-react';
-import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/shared/useToast';
@@ -181,7 +180,6 @@ export default function MyListings() {
 
   return (
     <div className="min-h-screen bg-white">
-      <Navbar />
       <main id="main-content" className="mx-auto max-w-7xl px-4 sm:px-6 pb-20 pt-32 lg:px-10">
         <BackButton to="/" label="Back" className="mb-6" />
         <header className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">

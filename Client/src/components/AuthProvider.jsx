@@ -21,13 +21,20 @@ const AuthContext = createContext({
   refresh: async () => {},
 });
 
+// The API returns `id`; many screens also read `_id`. Keep both in sync.
+const withIds = (user) => {
+  if (!user) return null;
+  const id = user.id ?? user._id ?? null;
+  return { ...user, id, _id: user._id ?? id };
+};
+
 export function AuthProvider({ children }) {
   const [state, setState] = useState({ user: null, status: 'loading' });
 
   const refresh = useCallback(async () => {
     try {
       const { data } = await api.get('/auth/me', { timeout: 8000 });
-      setState({ user: data?.user ?? null, status: 'ready' });
+      setState({ user: withIds(data?.user), status: 'ready' });
     } catch (error) {
       setState({
         user: null,
@@ -37,7 +44,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   const setUser = useCallback((next) => {
-    setState({ user: next ?? null, status: 'ready' });
+    setState({ user: withIds(next), status: 'ready' });
   }, []);
 
   useEffect(() => {

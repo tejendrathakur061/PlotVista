@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
+import compression from 'compression';
 import connectDB from './config/database.js';
 import cookieParser from 'cookie-parser';
 import authRoute from './routes/authRoutes.js';
@@ -55,16 +56,20 @@ import { DIGEST_ENABLED } from './config/notificationDigest.js';
 
 const app = express();
 
+const frontendOrigin = process.env.FRONTEND_URL?.replace(/\/$/, '');
+if (!frontendOrigin && process.env.NODE_ENV === 'production') {
+  throw new Error('FRONTEND_URL must be set in production.');
+}
+const allowedOrigins = frontendOrigin
+  ? [frontendOrigin, 'http://127.0.0.1:5173', 'http://localhost:5173']
+  : ['http://127.0.0.1:5173', 'http://localhost:5173'];
 app.use(
   cors({
-    origin: [
-      process.env.FRONTEND_URL?.replace(/\/$/, '') || 'http://localhost:5173',
-      'http://127.0.0.1:5173',
-      'http://localhost:5173',
-    ],
+    origin: allowedOrigins,
     credentials: true,
   }),
 );
+app.use(compression({ threshold: 512 }));
 app.use(express.json());
 app.use(cookieParser());
 app.use(express.urlencoded({ extended: true }));

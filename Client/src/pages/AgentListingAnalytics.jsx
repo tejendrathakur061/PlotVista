@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useOutletContext, useParams } from 'react-router';
 import { ArrowLeft } from 'lucide-react';
-import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import api from '@/lib/api';
 import {
@@ -97,7 +96,6 @@ export default function AgentListingAnalytics() {
   if (user?.role !== 'seller' && user?.role !== 'admin') {
     return (
       <div className="min-h-screen bg-white">
-        <Navbar />
         <main id="main-content" className="mx-auto max-w-3xl px-4 sm:px-6 pt-28">
           <p className="text-sm text-neutral-500">Agent access required.</p>
         </main>
@@ -112,7 +110,6 @@ export default function AgentListingAnalytics() {
 
   return (
     <div className="min-h-screen bg-white">
-      <Navbar />
       <main id="main-content" className="mx-auto max-w-5xl px-4 sm:px-6 pb-24 pt-28">
         <Link
           to="/agent/analytics"

@@ -29,7 +29,5 @@ const siteContentSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-siteContentSchema.index({ key: 1 }, { unique: true });
-
 const SiteContent = mongoose.model('SiteContent', siteContentSchema);
 export default SiteContent;

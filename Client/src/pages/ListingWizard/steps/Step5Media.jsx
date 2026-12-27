@@ -3,8 +3,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/shared/useToast';
 import api from '@/lib/api';
-import PhotoGrid from '../components/PhotoGrid';
-import PhotoUploader from '../components/PhotoUploader';
+import { lazy, Suspense } from 'react';
+const PhotoGrid = lazy(() => import('../components/PhotoGrid'));
+const PhotoUploader = lazy(() => import('../components/PhotoUploader'));
 import VideoUploader from '../components/VideoUploader';
 
 const photoCategory = (photo) => (photo?.category === 'floorplan' ? 'floorplan' : 'photo');
@@ -274,7 +275,8 @@ export default function Step5Media({
         </p>
       </header>
 
-      <PhotoUploader
+      <Suspense fallback={null}>
+        <PhotoUploader
         listingId={listingId}
         photoCount={photoItems.length}
         disabled={!canWrite || mutationBusy}
@@ -283,9 +285,11 @@ export default function Step5Media({
         category="photo"
         maxCount={20}
       />
+      </Suspense>
 
 
-      <PhotoGrid
+      <Suspense fallback={null}>
+        <PhotoGrid
         photos={photoItems}
         disabled={!canWrite || mutationBusy || uploadBusy}
         onReorder={reorderPhotos}
@@ -295,6 +299,7 @@ export default function Step5Media({
         allowCover
         emptyMessage="No photos yet. Adding photos is optional."
       />
+      </Suspense>
 
       <header className="space-y-2 pt-4">
         <h2 className="font-heading text-2xl text-neutral-950">Floor Plans</h2>
@@ -303,17 +308,21 @@ export default function Step5Media({
         </p>
       </header>
 
-      <PhotoUploader
+      <Suspense fallback={null}>
+        <PhotoUploader
         listingId={listingId}
         photoCount={floorPlanItems.length}
         disabled={!canWrite || mutationBusy}
         onUploaded={handleUploadSuccess}
         onQueueBusyChange={setUploadBusy}
-        category="floorplan"
+                category="floorplan"
         maxCount={5}
       />
+      </Suspense>
 
-      <PhotoGrid
+
+      <Suspense fallback={null}>
+        <PhotoGrid
         photos={floorPlanItems}
         disabled={!canWrite || mutationBusy || uploadBusy}
         onReorder={reorderFloorPlans}
@@ -323,6 +332,7 @@ export default function Step5Media({
         allowCover={false}
         emptyMessage="No floor plans yet. Floor plans are optional."
       />
+      </Suspense>
 
       <header className="space-y-2 pt-4">
         <h2 className="font-heading text-2xl text-neutral-950">Video</h2>

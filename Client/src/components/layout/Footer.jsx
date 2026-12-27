@@ -60,7 +60,7 @@ export default function Footer() {
           {/* Link columns */}
           {columns.map((column) => (
             <div key={column.title}>
-              <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-neutral-900">
+              <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-sky-600">
                 {column.title}
               </h3>
               <ul className="mt-4 space-y-2.5">

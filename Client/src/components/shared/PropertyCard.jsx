@@ -6,8 +6,12 @@ export default function PropertyCard({ property }) {
       {/* Image */}
       <div className="relative overflow-hidden rounded-2xl">
         <img
-          src={property.image}
+          src={property.cardUrl || property.thumbnailUrl || property.image}
           alt={property.title}
+          loading="lazy"
+          decoding="async"
+          width="640"
+          height="480"
           className="h-72 w-full object-cover transition-transform duration-700 group-hover:scale-105"
         />
         <span className="absolute left-4 top-4 rounded-full bg-white/95 px-3 py-1 text-[11px] font-medium uppercase tracking-wider text-neutral-900">

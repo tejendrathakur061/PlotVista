@@ -19,7 +19,6 @@ export default function RecentlyViewedStrip({ user }) {
   const [state, setState] = useState({ status: 'loading', items: [] });
   // A guest with local entries knows a strip is coming, so space is reserved.
   const [reserveSpace] = useState(() => readRecentlyViewed().length > 0);
-  const [confirming, setConfirming] = useState(false);
   const [clearing, setClearing] = useState(false);
 
   useEffect(() => {
@@ -128,34 +127,14 @@ export default function RecentlyViewedStrip({ user }) {
           </h2>
         </div>
 
-        {confirming ? (
-          <div className="flex items-center gap-3 text-sm">
-            <span className="text-neutral-500">Clear this list?</span>
-            <button
-              type="button"
-              onClick={handleClear}
-              disabled={clearing}
-              className="font-medium text-neutral-900 underline underline-offset-4 disabled:opacity-60"
-            >
-              {clearing ? 'Clearing…' : 'Clear'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirming(false)}
-              className="text-neutral-500 hover:text-neutral-900"
-            >
-              Cancel
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setConfirming(true)}
-            className="text-sm text-neutral-500 underline-offset-4 transition-colors hover:text-neutral-900 hover:underline"
-          >
-            Clear
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={handleClear}
+          disabled={clearing}
+          className="text-sm text-neutral-500 underline-offset-4 transition-colors hover:text-neutral-900 hover:underline disabled:opacity-60"
+        >
+          {clearing ? 'Clearing…' : 'Clear all'}
+        </button>
       </div>
 
       <ul className="mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2">

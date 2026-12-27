@@ -58,25 +58,34 @@ const loadUserName = async (userId) => {
 };
 
 const enrichOfferNames = async (offers) => {
-  const names = new Map();
-  const getName = async (userId) => {
-    const key = String(userId || '');
-    if (!key) return null;
-    if (names.has(key)) return names.get(key);
-    const name = await loadUserName(userId);
-    names.set(key, name);
-    return name;
-  };
-  return Promise.all(
-    (offers || []).map(async (offer) => {
-      const plain = toOfferJson(offer);
-      return {
-        ...plain,
-        buyerName: (await getName(offer.buyerId)) || 'Buyer',
-        agentName: (await getName(offer.agentId)) || 'Agent',
-      };
-    }),
-  );
+  const ids = new Set();
+  const listingIds = new Set();
+  (offers || []).forEach((offer) => {
+    if (offer?.buyerId) ids.add(String(offer.buyerId));
+    if (offer?.agentId) ids.add(String(offer.agentId));
+    if (offer?.listingId && mongoose.isValidObjectId(offer.listingId)) {
+      listingIds.add(String(offer.listingId));
+    }
+  });
+  const [users, listings] = await Promise.all([
+    ids.size
+      ? User.find({ _id: { $in: [...ids] } }).select('name').lean()
+      : [],
+    listingIds.size
+      ? Property.find({ _id: { $in: [...listingIds] } }).select('title').lean()
+      : [],
+  ]);
+  const nameMap = new Map(users.map((u) => [String(u._id), u.name]));
+  const titleMap = new Map(listings.map((l) => [String(l._id), l.title]));
+  return (offers || []).map((offer) => {
+    const plain = toOfferJson(offer);
+    return {
+      ...plain,
+      buyerName: nameMap.get(String(offer?.buyerId)) || 'Buyer',
+      agentName: nameMap.get(String(offer?.agentId)) || 'Agent',
+      listingTitle: titleMap.get(String(offer?.listingId)) || null,
+    };
+  });
 };
 
 const loadListing = async (listingId) => {

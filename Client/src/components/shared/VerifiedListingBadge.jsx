@@ -15,7 +15,7 @@ export default function VerifiedListingBadge({ verified, compact = false }) {
       <span
         aria-label="Verified listing"
         title={VERIFIED_LISTING_TITLE}
-        className="inline-flex size-5 items-center justify-center rounded-full bg-emerald-700 text-white"
+        className="inline-flex size-5 items-center justify-center rounded-full bg-sky-600 text-white"
       >
         <BadgeCheck size={12} aria-hidden="true" />
       </span>
@@ -25,7 +25,7 @@ export default function VerifiedListingBadge({ verified, compact = false }) {
   return (
     <span
       title={VERIFIED_LISTING_TITLE}
-      className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium uppercase tracking-[0.12em] text-emerald-800"
+      className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] font-medium uppercase tracking-[0.12em] text-sky-700"
     >
       <BadgeCheck size={12} aria-hidden="true" />
       Verified listing

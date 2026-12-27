@@ -18,7 +18,6 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -427,7 +426,6 @@ export default function ListingForm() {
   if (loading) {
     return (
       <div className="min-h-screen bg-white">
-        <Navbar />
         <main id="main-content" className="mx-auto max-w-6xl px-4 sm:px-6 pb-20 pt-32 lg:px-10">
           <p className="flex items-center gap-2 text-sm text-neutral-500">
             <Loader2 size={16} className="animate-spin" aria-hidden="true" />
@@ -442,7 +440,6 @@ export default function ListingForm() {
   if (loadError) {
     return (
       <div className="min-h-screen bg-white">
-        <Navbar />
         <main id="main-content" className="mx-auto max-w-5xl px-4 sm:px-6 pb-20 pt-32 lg:px-10">
           <div className="rounded-2xl border border-neutral-200 bg-white p-8 shadow-sm">
             <p className="text-sm text-destructive" role="alert">
@@ -468,7 +465,6 @@ export default function ListingForm() {
 
   return (
     <div className="min-h-screen bg-white">
-      <Navbar />
       <main id="main-content" className="mx-auto max-w-7xl px-4 sm:px-6 pb-20 pt-32 lg:px-10">
         <Link
           to="/profile"

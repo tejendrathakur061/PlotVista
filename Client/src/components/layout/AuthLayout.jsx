@@ -7,7 +7,7 @@ export default function AuthLayout({
   children,
 }) {
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
+    <div className="grid min-h-screen lg:h-screen lg:grid-cols-2 lg:overflow-hidden">
       {/* LEFT — Property Image Side (desktop only) */}
       <div className="relative hidden flex-col justify-between overflow-hidden bg-neutral-900 p-10 lg:flex">
         <img
@@ -36,13 +36,13 @@ export default function AuthLayout({
       </div>
 
       {/* RIGHT — Form Side */}
-      <div className="flex flex-col bg-neutral-50">
+      <div className="flex min-h-0 flex-col bg-neutral-50 lg:overflow-y-auto">
         {/* Mobile-only brand header */}
         <div className="flex items-center justify-between border-b border-neutral-200 p-6 lg:hidden">
           <BrandLogo to="/" />
         </div>
 
-        <div className="flex flex-1 items-center justify-center px-6 py-12 lg:px-16">
+        <div className="flex flex-1 items-center justify-center px-6 py-12 lg:px-16 lg:py-8">
           <div className="w-full max-w-sm">{children}</div>
         </div>
       </div>

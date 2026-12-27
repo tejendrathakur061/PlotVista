@@ -32,7 +32,15 @@ const appointmentSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['requested', 'confirmed', 'declined', 'rescheduled', 'completed', 'cancelled', 'no_show'],
+      enum: [
+        'requested',
+        'confirmed',
+        'declined',
+        'rescheduled',
+        'completed',
+        'cancelled',
+        'no_show',
+      ],
       default: 'requested',
     },
     scheduledAt: {
@@ -87,7 +95,16 @@ const appointmentSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-appointmentSchema.index({ agentId: 1, scheduledAt: 1 }, { unique: true, partialFilterExpression: { status: { $in: ['requested', 'confirmed', 'rescheduled'] } } });
+appointmentSchema.index(
+  { agentId: 1, scheduledAt: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      status: { $in: ['requested', 'confirmed', 'rescheduled'] },
+    },
+  },
+);
 appointmentSchema.index({ buyerId: 1, scheduledAt: 1 });
+appointmentSchema.index({ status: 1, scheduledAt: 1 });
 
 export default mongoose.model('Appointment', appointmentSchema);

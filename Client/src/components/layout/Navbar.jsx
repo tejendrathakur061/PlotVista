@@ -309,21 +309,30 @@ export default function Navbar() {
         </nav>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          <select
-            value={currency}
-            onChange={(event) => setCurrency(event.target.value)}
-            aria-label="Currency"
-            className={`h-9 rounded-full border px-3 text-sm transition-colors ${
-              transparent
-                ? 'border-white/30 bg-white/10 text-white'
-                : 'border-neutral-300 bg-white text-neutral-700'
-            }`}
-          >
-            <option value="USD">USD</option>
-            <option value="INR">INR</option>
-            <option value="EUR">EUR</option>
-            <option value="GBP">GBP</option>
-          </select>
+          <div className="relative">
+            <select
+              value={currency}
+              onChange={(event) => setCurrency(event.target.value)}
+              aria-label="Currency"
+              className={`h-9 appearance-none rounded-full border pl-3.5 pr-8 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 ${
+                transparent
+                  ? 'border-transparent bg-transparent text-white/80 hover:bg-white/10 hover:text-white focus-visible:ring-white/60'
+                  : 'border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50 focus-visible:ring-sky-500/40'
+              }`}
+            >
+              <option value="USD" className="bg-white text-neutral-900">USD</option>
+              <option value="INR" className="bg-white text-neutral-900">INR</option>
+              <option value="EUR" className="bg-white text-neutral-900">EUR</option>
+              <option value="GBP" className="bg-white text-neutral-900">GBP</option>
+            </select>
+            <ChevronDown
+              size={14}
+              aria-hidden="true"
+              className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 ${
+                transparent ? 'text-white/70' : 'text-neutral-500'
+              }`}
+            />
+          </div>
           {!user ? (
             <>
               <Link

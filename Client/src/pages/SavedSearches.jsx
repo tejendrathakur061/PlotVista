@@ -7,7 +7,6 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { useToast } from '@/components/shared/useToast';
 import api from '@/lib/api';
@@ -191,7 +190,6 @@ export default function SavedSearches() {
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
-      <Navbar />
       <main id="main-content" className="mx-auto w-full max-w-5xl flex-1 px-6 pb-24 pt-28 lg:px-10">
         <BackButton to="/" label="Back" className="mb-6" />
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">

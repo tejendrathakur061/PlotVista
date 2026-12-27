@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Search, MapPin } from 'lucide-react';
 import heroImage from '@/assets/img 4.avif';
-import Navbar from '@/components/layout/Navbar';
 import AnnouncementBanner from '@/components/AnnouncementBanner';
 import Footer from '@/components/layout/Footer';
 import ListingResultCard from '@/components/search/ListingResultCard';
@@ -47,6 +46,8 @@ export default function Home() {
   const sellerVerificationPromptId = location.state?.sellerVerificationPromptId;
 
   // Featured = the highest-priced live listings, straight from search.
+  // Also capture total from this search call.
+  const [totalListings, setTotalListings] = useState(null);
   useEffect(() => {
     let active = true;
 
@@ -58,6 +59,8 @@ export default function Home() {
           status: 'ready',
           listings: (data.results || []).slice(0, 3),
         });
+        // total from search response
+        setTotalListings(typeof data?.total === 'number' ? data.total : null);
       })
       .catch(() => {
         if (active) setFeatured({ status: 'error', listings: [] });
@@ -106,7 +109,6 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-white">
       <Seo title={seoTitle} description={seoDescription} />
-      <Navbar />
 
       {/* HERO */}
       <section className="relative flex min-h-180 items-center justify-center overflow-hidden">
@@ -169,7 +171,8 @@ export default function Home() {
         </div>
       </section>
 
-      <StatsBar />
+
+      <StatsBar total={totalListings} />
 
       {/* RECENTLY VIEWED (hidden when the list is empty) */}
       <RecentlyViewedStrip user={user} />

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useOutletContext } from 'react-router';
 import { Check, MapPin, RefreshCw, ShieldCheck, X } from 'lucide-react';
-import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/shared/useToast';
@@ -204,7 +203,6 @@ export default function AdminListings() {
 
   return (
     <div className="min-h-screen bg-white">
-      <Navbar />
       <main id="main-content" className="mx-auto max-w-7xl px-4 sm:px-6 pb-20 pt-32 lg:px-10">
         <header className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-2">
@@ -425,8 +423,12 @@ export default function AdminListings() {
                     photos.map((photo) => (
                       <img
                         key={photo.id}
-                        src={photo.url}
+                        src={photo.thumbnailUrl || photo.cardUrl || photo.url}
                         alt={photo.isCover ? 'Cover photo' : ''}
+                        loading="lazy"
+                        decoding="async"
+                        width="400"
+                        height="300"
                         className="aspect-4/3 w-full min-w-0 rounded-xl bg-neutral-100 object-cover"
                       />
                     ))

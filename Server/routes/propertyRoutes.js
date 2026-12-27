@@ -25,6 +25,7 @@ import {
   saveMyPropertyAsDraft,
   submitMyDraft,
   updateMyProperty,
+  updateMyPropertyPrice,
   withdrawMyListing,
 } from '../controllers/propertyController.js';
 import {
@@ -152,6 +153,7 @@ router.delete(
 );
 router.post('/:id/submit', authenticate, requireActiveAccount, submitMyDraft);
 router.get('/:id', authenticate, getMyProperty);
+router.patch('/:id/price', authenticate, requireActiveAccount, updateMyPropertyPrice);
 router.patch('/:id', authenticate, requireActiveAccount, updateMyProperty);
 
 

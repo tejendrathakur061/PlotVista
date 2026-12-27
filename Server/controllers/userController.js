@@ -5,7 +5,8 @@ import {
   destroyAvatar,
   uploadAvatarToCloudinary,
 } from '../services/avatarService.js';
-import User from '../models/User.js';
+import validator from 'validator';
+import User, { comparePassword, hashPassword } from '../models/User.js';
 import { readableDeviceName } from '../utils/deviceInfo.js';
 import { sendError } from '../lib/i18n.js';
 
@@ -94,10 +95,40 @@ export const updateProfile = async (req, res) => {
     const preferences = body.preferences;
     const preferenceFields = new Set([
       'location',
+      'listingMode',
       'minPrice',
       'maxPrice',
       'minBeds',
+      'minBaths',
+      'minArea',
+      'maxArea',
+      'propertyTypes',
+      'furnishing',
+      'amenities',
     ]);
+    const listFields = {
+      propertyTypes: new Set([
+        'apartment',
+        'villa',
+        'house',
+        'penthouse',
+        'plot',
+        'commercial',
+      ]),
+      furnishing: new Set(['furnished', 'semi-furnished', 'unfurnished']),
+      amenities: new Set([
+        'pool',
+        'gym',
+        'parking',
+        'security',
+        'elevator',
+        'balcony',
+        'garden',
+        'power-backup',
+        'water-supply',
+        'cctv',
+      ]),
+    };
     if (
       !preferences ||
       typeof preferences !== 'object' ||
@@ -127,42 +158,103 @@ export const updateProfile = async (req, res) => {
       nextPreferences.location = preferences.location.trim();
     }
 
-    for (const field of ['minPrice', 'maxPrice', 'minBeds']) {
+    if (Object.hasOwn(preferences, 'listingMode')) {
+      const mode = preferences.listingMode;
+      if (mode !== '' && mode !== 'sale' && mode !== 'rent') {
+        return res.status(400).json({
+          success: false,
+          message: 'Listing type must be buy, rent, or any.',
+        });
+      }
+      nextPreferences.listingMode = mode;
+    }
+
+    const numericFields = {
+      minPrice: {
+        integer: false,
+        max: 10000000000,
+        message: 'Budget values must be zero or greater.',
+      },
+      maxPrice: {
+        integer: false,
+        max: 10000000000,
+        message: 'Budget values must be zero or greater.',
+      },
+      minBeds: {
+        integer: true,
+        max: 20,
+        message: 'Minimum bedrooms must be a whole number from 0 to 20.',
+      },
+      minBaths: {
+        integer: true,
+        max: 20,
+        message: 'Minimum bathrooms must be a whole number from 0 to 20.',
+      },
+      minArea: {
+        integer: false,
+        max: 10000000000,
+        message: 'Area values must be zero or greater.',
+      },
+      maxArea: {
+        integer: false,
+        max: 10000000000,
+        message: 'Area values must be zero or greater.',
+      },
+    };
+    for (const [field, rule] of Object.entries(numericFields)) {
       if (!Object.hasOwn(preferences, field)) continue;
       const value = preferences[field];
-      const isBedCount = field === 'minBeds';
       if (
         value !== null &&
         (typeof value !== 'number' ||
           !Number.isFinite(value) ||
           value < 0 ||
-          (!isBedCount && value > 10000000000) ||
-          (isBedCount && (!Number.isInteger(value) || value > 20)))
+          value > rule.max ||
+          (rule.integer && !Number.isInteger(value)))
       ) {
         return res.status(400).json({
           success: false,
-          message: isBedCount
-            ? 'Minimum bedrooms must be a whole number from 0 to 20.'
-            : 'Budget values must be zero or greater.',
+          message: rule.message,
         });
       }
       nextPreferences[field] = value;
     }
 
-    const minPrice =
-      nextPreferences.minPrice === null
-        ? null
-        : Number(nextPreferences.minPrice);
-    const maxPrice =
-      nextPreferences.maxPrice === null
-        ? null
-        : Number(nextPreferences.maxPrice);
-    if (minPrice !== null && maxPrice !== null && minPrice > maxPrice) {
-      return res.status(400).json({
-        success: false,
-        message: 'Minimum budget cannot exceed maximum budget.',
-      });
+    for (const [field, allowed] of Object.entries(listFields)) {
+      if (!Object.hasOwn(preferences, field)) continue;
+      const value = preferences[field];
+      if (
+        !Array.isArray(value) ||
+        value.some((item) => typeof item !== 'string' || !allowed.has(item))
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: 'Buyer preferences are invalid.',
+        });
+      }
+      nextPreferences[field] = [...new Set(value)];
     }
+
+    const rangeError = (minKey, maxKey, message) => {
+      const min = nextPreferences[minKey] == null ? null : Number(nextPreferences[minKey]);
+      const max = nextPreferences[maxKey] == null ? null : Number(nextPreferences[maxKey]);
+      if (min !== null && max !== null && min > max) {
+        return res.status(400).json({ success: false, message });
+      }
+      return null;
+    };
+    const priceError = rangeError(
+      'minPrice',
+      'maxPrice',
+      'Minimum budget cannot exceed maximum budget.',
+    );
+    if (priceError) return priceError;
+    const areaError = rangeError(
+      'minArea',
+      'maxArea',
+      'Minimum area cannot exceed maximum area.',
+    );
+    if (areaError) return areaError;
 
     req.user.preferences = nextPreferences;
   }
@@ -251,6 +343,58 @@ export const updateProfile = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: 'Unable to save profile changes.',
+    });
+  }
+};
+
+export const changePassword = async (req, res) => {
+  const { currentPassword, newPassword } = req.body || {};
+  if (typeof currentPassword !== 'string' || !currentPassword) {
+    return res.status(400).json({
+      success: false,
+      message: 'Current password is required.',
+    });
+  }
+  if (typeof newPassword !== 'string' || !validator.isStrongPassword(newPassword)) {
+    return res.status(400).json({
+      success: false,
+      message:
+        'Password must be at least 8 characters and include uppercase, lowercase, number, and symbol characters.',
+    });
+  }
+  try {
+    // The authenticated user record does not load the password hash.
+    const user = await User.findById(req.user._id).select('password');
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found.',
+      });
+    }
+    if (!user.password) {
+      return res.status(400).json({
+        success: false,
+        message: 'This account uses Google sign-in and has no password to change.',
+      });
+    }
+    const matches = await comparePassword(currentPassword, user.password);
+    if (!matches) {
+      return res.status(400).json({
+        success: false,
+        message: 'Current password is incorrect.',
+      });
+    }
+    user.password = await hashPassword(newPassword);
+    await user.save();
+    return res.status(200).json({
+      success: true,
+      message: 'Password updated.',
+    });
+  } catch (error) {
+    console.error('Password change failed:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to change password.',
     });
   }
 };

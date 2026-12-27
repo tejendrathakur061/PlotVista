@@ -8,7 +8,6 @@ import {
   Search as SearchIcon,
   SlidersHorizontal,
 } from 'lucide-react';
-import Navbar from '@/components/layout/Navbar';
 import AnnouncementBanner from '@/components/AnnouncementBanner';
 import Footer from '@/components/layout/Footer';
 import ListingResultCard from '@/components/search/ListingResultCard';
@@ -364,7 +363,6 @@ export default function Search() {
             : 'Browse homes and properties on PropVista.'
         ).slice(0, 160)}
       />
-      <Navbar />
 
       <main id="main-content" className="mx-auto max-w-7xl px-4 sm:px-6 pb-20 pt-28 lg:px-10">
         <header className="max-w-3xl">

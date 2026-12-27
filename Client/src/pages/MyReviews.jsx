@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import ReviewCard from '@/components/reviews/ReviewCard';
 import { useAuth } from '@/components/AuthProvider';
@@ -41,7 +40,6 @@ export default function MyReviews() {
 
   return (
     <div className="min-h-screen bg-white">
-      <Navbar />
       <main id="main-content" className="mx-auto max-w-3xl px-4 sm:px-6 pb-24 pt-28">
         <BackButton to="/" label="Back" className="mb-6" />
         <h1 className="font-serif text-3xl font-semibold text-neutral-900">My reviews</h1>

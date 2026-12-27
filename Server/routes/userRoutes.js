@@ -5,6 +5,7 @@ import { processAvatarFile } from '../middlewares/avatarUpload.js';
 import { processSellerDocument } from '../middlewares/sellerDocumentUpload.js';
 
 import {
+  changePassword,
   listSessions,
   revokeOtherSessions,
   revokeSession,
@@ -30,6 +31,7 @@ import {
 const router = express.Router();
 
 router.patch('/me/profile', authenticate, updateProfile);
+router.patch('/me/password', authenticate, changePassword);
 router.patch('/me/language', authenticate, updateLanguage);
 router.patch('/me/currency', authenticate, updateCurrency);
 router.get('/me/sessions', authenticate, listSessions);

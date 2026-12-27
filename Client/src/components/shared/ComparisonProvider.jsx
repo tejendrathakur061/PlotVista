@@ -14,6 +14,7 @@ const ComparisonContext = createContext(null);
 
 export function ComparisonProvider({ children }) {
   const { user } = useAuth();
+  const userId = user?.id ?? user?._id ?? null;
   const [items, setItems] = useState(() => readComparison());
   const [loading, setLoading] = useState(false);
   const wasLoggedIn = useRef(!!user);
@@ -82,7 +83,7 @@ export function ComparisonProvider({ children }) {
     return () => {
       active = false;
     };
-  }, [user?._id]);
+  }, [userId]);
 
   const add = useCallback(
     async (id) => {

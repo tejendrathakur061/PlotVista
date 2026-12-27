@@ -22,12 +22,12 @@ function StepList({ title, eyebrow, steps }) {
           const Icon = step.icon;
           return (
             <li key={step.title} className="flex gap-4">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sky-50 text-sky-600">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sky-600 text-white">
                 <Icon size={20} aria-hidden="true" />
               </div>
               <div className="flex-1">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-sky-600">0{index + 1}</span>
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-sky-600 px-1.5 text-[10px] font-bold text-white">0{index + 1}</span>
                   <p className="text-sm font-semibold text-neutral-900">{step.title}</p>
                 </div>
                 <p className="mt-1 text-sm leading-6 text-neutral-500">{step.text}</p>

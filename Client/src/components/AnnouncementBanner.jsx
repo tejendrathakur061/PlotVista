@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import api from '@/lib/api';
+import * as memoryCache from '@/lib/memoryCache';
 
 const DISMISSED_KEY = 'dismissed_announcements';
 
@@ -27,9 +28,20 @@ export default function AnnouncementBanner() {
 
   useEffect(() => {
     let active = true;
+    const cached = memoryCache.get('announcements-active');
+    if (cached) {
+      const list = Array.isArray(cached?.announcements) ? cached.announcements : [];
+      if (user) setAnnouncement(list[0] || null);
+      else {
+        const dismissed = readDismissed();
+        setAnnouncement(list.find((item) => !dismissed.includes(item.id)) || null);
+      }
+      return;
+    }
     api
       .get('/announcements/active')
       .then(({ data }) => {
+        memoryCache.set('announcements-active', data, 5 * 60 * 1000);
         if (!active) return;
         const list = Array.isArray(data?.announcements) ? data.announcements : [];
         if (user) {

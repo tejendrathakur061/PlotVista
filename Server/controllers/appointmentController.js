@@ -31,6 +31,9 @@ export const requestAppointment = async (req, res) => {
     if (Number.isNaN(when.getTime())) {
       return res.status(400).json({ success: false, message: 'Invalid scheduledAt.' });
     }
+    if (when.getTime() <= Date.now()) {
+      return res.status(400).json({ success: false, message: 'Appointment time must be in the future.' });
+    }
 
     const listing = await Property.findById(listingId).lean();
     if (!listing) {

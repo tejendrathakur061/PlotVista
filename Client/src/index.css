@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;600;700&family=Source+Serif+4:opsz,wght@8..60,400..700&display=swap');
-
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -190,10 +188,13 @@
   }
 }
 
-/* Accessibility: visible focus indicators */
-*:focus-visible {
-  outline: 2px solid #171717;
-  outline-offset: 2px;
+/* Accessibility: visible focus indicators. Kept in the base layer so inputs
+   and buttons that set their own focus ring (outline-none) can override it. */
+@layer base {
+  *:focus-visible {
+    outline: 2px solid #171717;
+    outline-offset: 2px;
+  }
 }
 
 /* Skip to content link */

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Camera, Copy, Download, LogOut, Monitor, Save, Shield } from 'lucide-react';
 import { useNavigate, useOutletContext } from 'react-router';
-import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,14 +21,11 @@ const allowedAvatarTypes = new Set([
   'image/webp',
 ]);
 
-const hasProfileChanges = (form, user) => {
-  if (
-    form.name.trim() !== (user.name || '') ||
-    form.userName.trim() !== (user.userName || '')
-  ) {
-    return true;
-  }
+const hasPersonalChanges = (form, user) =>
+  form.name.trim() !== (user.name || '') ||
+  form.userName.trim() !== (user.userName || '');
 
+const hasPreferenceChanges = (form, user) => {
   if (user.role !== 'buyer') return false;
 
   const preferences = user.preferences || {};
@@ -52,6 +48,9 @@ const hasProfileChanges = (form, user) => {
     !arrayEqual(form.amenities, preferences.amenities)
   );
 };
+
+const hasProfileChanges = (form, user) =>
+  hasPersonalChanges(form, user) || hasPreferenceChanges(form, user);
 
 export default function Profile() {
   const { user, setUser } = useOutletContext();
@@ -204,7 +203,9 @@ export default function Profile() {
       userName: form.userName,
     };
 
-    if (user.role === 'buyer') {
+    // Send preferences only when the user changed them, so editing personal
+    // details alone never depends on the preference fields.
+    if (user.role === 'buyer' && hasPreferenceChanges(form, user)) {
       profile.preferences = {
         location: form.location,
         listingMode: form.listingMode,
@@ -223,10 +224,22 @@ export default function Profile() {
     try {
       const { data } = await api.patch('/users/me/profile', profile);
       setUser(data.user);
+      const savedPreferences = data.user.preferences || {};
       setForm((current) => ({
         ...current,
         name: data.user.name,
         userName: data.user.userName,
+        location: savedPreferences.location || '',
+        listingMode: savedPreferences.listingMode || '',
+        minPrice: savedPreferences.minPrice ?? '',
+        maxPrice: savedPreferences.maxPrice ?? '',
+        minBeds: savedPreferences.minBeds ?? '',
+        minBaths: savedPreferences.minBaths ?? '',
+        minArea: savedPreferences.minArea ?? '',
+        maxArea: savedPreferences.maxArea ?? '',
+        propertyTypes: savedPreferences.propertyTypes || [],
+        furnishing: savedPreferences.furnishing || [],
+        amenities: savedPreferences.amenities || [],
       }));
       showToast({
         type: 'success',
@@ -650,7 +663,6 @@ export default function Profile() {
 
   return (
     <div className="min-h-screen bg-white">
-      <Navbar />
       <main id="main-content" className="mx-auto max-w-5xl px-4 sm:px-6 pb-20 pt-32 lg:px-10">
         <BackButton to="/" label="Back" className="mb-6" />
         <div className="mb-10 space-y-2">

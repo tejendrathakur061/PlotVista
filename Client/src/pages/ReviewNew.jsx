@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router';
-import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import ReviewStars from '@/components/reviews/ReviewStars';
 import BackButton from '@/components/shared/BackButton';
@@ -81,7 +80,6 @@ export default function ReviewNew() {
   if (!user) {
     return (
       <div className="min-h-screen bg-white">
-        <Navbar />
         <main id="main-content" className="mx-auto max-w-2xl px-4 sm:px-6 py-24 text-center">
           <p className="text-sm text-neutral-500">Please log in to leave a review.</p>
         </main>
@@ -92,7 +90,6 @@ export default function ReviewNew() {
 
   return (
     <div className="min-h-screen bg-white">
-      <Navbar />
       <main id="main-content" className="mx-auto max-w-2xl px-4 sm:px-6 pb-24 pt-28">
         <BackButton to="/my-reviews" label="Back" className="mb-4" />
         <h1 className="font-serif text-3xl font-semibold text-neutral-900">Leave a review</h1>

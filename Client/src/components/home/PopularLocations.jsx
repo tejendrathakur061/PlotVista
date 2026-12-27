@@ -38,7 +38,7 @@ export default function PopularLocations() {
               className="group flex items-center justify-between rounded-2xl border border-stone-200 bg-white p-6 shadow-sm transition-all hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-md"
             >
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-600 text-white">
                   <MapPin size={18} aria-hidden="true" />
                 </div>
                 <p className="font-serif text-lg font-semibold text-neutral-900">{location}</p>

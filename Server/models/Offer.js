@@ -95,6 +95,7 @@ const offerSchema = new mongoose.Schema(
 
 offerSchema.index({ listingId: 1, status: 1 });
 offerSchema.index({ buyerId: 1, status: 1 });
+offerSchema.index({ status: 1, validityUntil: 1 });
 
 const Offer = mongoose.model('Offer', offerSchema);
 

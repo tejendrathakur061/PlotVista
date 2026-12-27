@@ -5,8 +5,8 @@ import {
   useEffect,
   useState,
 } from 'react';
-import { useLocation } from 'react-router';
 import api from '@/lib/api';
+import * as memoryCache from '@/lib/memoryCache';
 
 const STORAGE_KEY = 'plotvista:featureFlags';
 const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
@@ -28,17 +28,23 @@ const readCachedFlags = () => {
 };
 
 export function FeatureFlagsProvider({ children }) {
-  const location = useLocation();
   const [flags, setFlags] = useState(readCachedFlags);
   const [loaded, setLoaded] = useState(false);
 
   const refresh = useCallback(async () => {
+    const cached = memoryCache.get('feature-flags');
+    if (cached) {
+      setFlags(cached);
+      setLoaded(true);
+      return;
+    }
     try {
       const { data } = await api.get('/feature-flags/public', { timeout: 8000 });
       const next = {};
       (data?.flags || []).forEach((flag) => {
         next[flag.key] = Boolean(flag.enabled);
       });
+      memoryCache.set('feature-flags', next, 5 * 60 * 1000);
       setFlags(next);
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
@@ -57,12 +63,12 @@ export function FeatureFlagsProvider({ children }) {
   }, [refresh]);
 
   useEffect(() => {
-    refresh();
-  }, [location.pathname, refresh]);
-
-  useEffect(() => {
     const timer = window.setInterval(refresh, REFRESH_INTERVAL_MS);
     return () => window.clearInterval(timer);
+  }, [refresh]);
+
+  const refreshFeatureFlags = useCallback(() => {
+    refresh();
   }, [refresh]);
 
   const isEnabled = useCallback(
@@ -76,7 +82,7 @@ export function FeatureFlagsProvider({ children }) {
   );
 
   return (
-    <FeatureFlagsContext.Provider value={{ flags, loaded, refresh, isEnabled }}>
+    <FeatureFlagsContext.Provider value={{ flags, loaded, refresh: refreshFeatureFlags, isEnabled }}>
       {children}
     </FeatureFlagsContext.Provider>
   );

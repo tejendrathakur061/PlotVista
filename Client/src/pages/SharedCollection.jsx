@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { Lock } from 'lucide-react';
-import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import ListingResultCard from '@/components/search/ListingResultCard';
 import BackButton from '@/components/shared/BackButton';
@@ -70,7 +69,6 @@ export default function SharedCollection() {
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
-      <Navbar />
       <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-6 pb-24 pt-28 lg:px-10">
         <BackButton to="/" label="Back to home" className="mb-6" />
         {loading && (

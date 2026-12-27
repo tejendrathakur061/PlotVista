@@ -1,10 +1,16 @@
 import { useEffect, useState } from 'react';
 import api from '@/lib/api';
 
-export default function StatsBar() {
-  const [total, setTotal] = useState(null);
+export default function StatsBar({ total: totalProp }) {
+  const [total, setTotal] = useState(totalProp ?? null);
 
   useEffect(() => {
+    if (typeof totalProp === 'number') setTotal(totalProp);
+  }, [totalProp]);
+
+  // Fallback fetch only if no total passed in (backwards compat).
+  useEffect(() => {
+    if (typeof totalProp === 'number') return;
     let active = true;
     api
       .get('/listings/search')
@@ -17,7 +23,7 @@ export default function StatsBar() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [totalProp]);
 
   return (
     <section className="border-y border-stone-200 bg-stone-50">

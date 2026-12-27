@@ -3,7 +3,6 @@ import { Link, useParams } from 'react-router';
 import { useAuth } from '@/components/AuthProvider';
 import { useCurrency } from '@/components/CurrencyProvider';
 import { convert } from '@/lib/currency';
-import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { useToast } from '@/components/shared/useToast';
 import api from '@/lib/api';
@@ -357,7 +356,6 @@ export default function DealDetail() {
   if (loading) {
     return (
       <div className="min-h-screen bg-white">
-        <Navbar />
         <main id="main-content" className="mx-auto max-w-4xl px-4 sm:px-6 pb-24 pt-28">
           <p className="text-sm text-neutral-500">Loading deal…</p>
         </main>
@@ -369,7 +367,6 @@ export default function DealDetail() {
   if (!deal) {
     return (
       <div className="min-h-screen bg-white">
-        <Navbar />
         <main id="main-content" className="mx-auto max-w-4xl px-4 sm:px-6 pb-24 pt-28">
           <p className="text-sm text-neutral-500">Deal not found.</p>
           <Link to={dealsPath} className="mt-4 inline-block text-sm font-medium underline">
@@ -385,7 +382,6 @@ export default function DealDetail() {
 
   return (
     <div className="min-h-screen bg-white">
-      <Navbar />
       <main id="main-content" className="mx-auto max-w-4xl px-4 sm:px-6 pb-24 pt-28 lg:px-10">
         <Link
           to={dealsPath}

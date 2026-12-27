@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import api from '@/lib/api';
+import * as memoryCache from '@/lib/memoryCache';
 
 const STORAGE_KEY = 'site_content_cache';
 
@@ -22,9 +23,16 @@ export function SiteContentProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
+    const cached = memoryCache.get('site-content');
+    if (cached) {
+      setContent(cached);
+      setLoading(false);
+      return;
+    }
     try {
       const { data } = await api.get('/site-content');
       const next = data?.content && typeof data.content === 'object' ? data.content : {};
+      memoryCache.set('site-content', next, 5 * 60 * 1000);
       setContent(next);
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(next));

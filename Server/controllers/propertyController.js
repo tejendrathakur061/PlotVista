@@ -377,6 +377,19 @@ const validateDraftPayload = (
     return null;
   }
 
+  if (
+    Object.hasOwn(clean, 'rentPeriod') &&
+    clean.rentPeriod !== null &&
+    clean.rentPeriod !== undefined &&
+    !['monthly', 'yearly'].includes(clean.rentPeriod)
+  ) {
+    res.status(400).json({
+      success: false,
+      message: 'Rent period must be monthly or yearly.',
+    });
+    return null;
+  }
+
   if (Object.hasOwn(clean, 'amenities')) {
     if (!Array.isArray(clean.amenities)) {
       res.status(400).json({
@@ -792,6 +805,141 @@ export const updateMyProperty = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: 'Unable to update listing.',
+    });
+  }
+};
+
+export const updateMyPropertyPrice = async (req, res) => {
+  if (!requireSeller(req, res)) return;
+  if (!validId(req.params.id, res)) return;
+
+  const body = req.body;
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return res.status(400).json({
+      success: false,
+      message: 'A valid price update is required.',
+    });
+  }
+  const allowed = ['salePrice', 'rentAmount', 'rentPeriod'];
+  const unexpected = Object.keys(body).filter((field) => !allowed.includes(field));
+  if (unexpected.length > 0) {
+    return res.status(400).json({
+      success: false,
+      message: 'Only salePrice, rentAmount, and rentPeriod can be updated here.',
+    });
+  }
+  if (Object.keys(body).length === 0) {
+    return res.status(400).json({
+      success: false,
+      message: 'At least one price field is required.',
+    });
+  }
+  const isNonNegativeNumber = (value) =>
+    typeof value === 'number' && Number.isFinite(value) && value >= 0;
+  if (Object.hasOwn(body, 'salePrice') && !isNonNegativeNumber(body.salePrice)) {
+    return res.status(400).json({
+      success: false,
+      message: 'Sale price must be a non-negative number.',
+    });
+  }
+  if (Object.hasOwn(body, 'rentAmount') && !isNonNegativeNumber(body.rentAmount)) {
+    return res.status(400).json({
+      success: false,
+      message: 'Rent amount must be a non-negative number.',
+    });
+  }
+  if (
+    Object.hasOwn(body, 'rentPeriod') &&
+    body.rentPeriod !== null &&
+    !['monthly', 'yearly'].includes(body.rentPeriod)
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: 'Rent period must be monthly or yearly.',
+    });
+  }
+
+  try {
+    const property = await Property.findOne({
+      _id: req.params.id,
+      sellerId: req.user._id,
+    });
+    if (!property) {
+      return res.status(404).json({
+        success: false,
+        message: 'Listing not found.',
+      });
+    }
+    if (property.stage !== 'active') {
+      return res.status(409).json({
+        success: false,
+        message: 'Only active listings can change price here.',
+      });
+    }
+
+    const listingMode = property.listingMode || property.listingType;
+    if (listingMode === 'rent' && Object.hasOwn(body, 'salePrice')) {
+      return res.status(400).json({
+        success: false,
+        message: 'Only rentAmount and rentPeriod can be updated for a rental listing.',
+      });
+    }
+    if (
+      listingMode === 'sale' &&
+      (Object.hasOwn(body, 'rentAmount') || Object.hasOwn(body, 'rentPeriod'))
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Only salePrice can be updated for a sale listing.',
+      });
+    }
+
+    const oldSalePrice = property.salePrice;
+    const oldRentAmount = property.rentAmount;
+
+    if (Object.hasOwn(body, 'salePrice')) {
+      property.salePrice = body.salePrice;
+      property.price = body.salePrice;
+    }
+    if (Object.hasOwn(body, 'rentAmount')) {
+      property.rentAmount = body.rentAmount;
+      property.price = body.rentAmount;
+    }
+    if (Object.hasOwn(body, 'rentPeriod')) {
+      property.rentPeriod = body.rentPeriod;
+    }
+    await property.save();
+
+    const priceChanged =
+      (Object.hasOwn(body, 'salePrice') && property.salePrice !== oldSalePrice) ||
+      (Object.hasOwn(body, 'rentAmount') && property.rentAmount !== oldRentAmount);
+    if (priceChanged) {
+      await notifySavers(String(property._id), 'listing_price_changed', {
+        listingId: String(property._id),
+        oldPrice: oldSalePrice ?? oldRentAmount ?? null,
+        newPrice: property.salePrice ?? property.rentAmount ?? null,
+        oldSalePrice,
+        newSalePrice: property.salePrice,
+        oldRentAmount,
+        newRentAmount: property.rentAmount,
+      });
+      await alertSavedSearchPriceDrops(
+        property,
+        oldSalePrice ?? oldRentAmount ?? null,
+        property.salePrice ?? property.rentAmount ?? null,
+      );
+    }
+
+    return res.status(200).json({
+      success: true,
+      priceChanged,
+      property: await toPublic(property),
+    });
+  } catch (error) {
+    console.error('Update listing price failed:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to update listing price.',
     });
   }
 };

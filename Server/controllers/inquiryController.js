@@ -231,23 +231,27 @@ export const listInquiries = async (req, res) => {
       }
     }
 
-    const withUnread = await Promise.all(
-      threads.map(async (thread) => {
-        const lastMsg = await Message.findOne({ threadId: thread._id })
-          .sort({ createdAt: -1 })
-          .select('body')
-          .lean();
-        return {
-          ...thread,
-          unreadCount: await Message.countDocuments({
-            threadId: thread._id,
-            senderId: { $ne: userId },
-            readAt: null,
-          }),
-          lastMessagePreview: lastMsg?.body?.slice(0, 80) || '',
-        };
-      }),
-    );
+    const threadIds = threads.map((t) => t._id);
+    const lastMessages = threadIds.length
+      ? await Message.aggregate([
+          { $match: { threadId: { $in: threadIds } } },
+          { $sort: { createdAt: -1 } },
+          { $group: { _id: '$threadId', body: { $first: '$body' } } },
+        ])
+      : [];
+    const unreadCounts = threadIds.length
+      ? await Message.aggregate([
+          { $match: { threadId: { $in: threadIds }, senderId: { $ne: userId }, readAt: null } },
+          { $group: { _id: '$threadId', count: { $sum: 1 } } },
+        ])
+      : [];
+    const lastByThread = new Map(lastMessages.map((m) => [String(m._id), m.body]));
+    const unreadByThread = new Map(unreadCounts.map((m) => [String(m._id), m.count]));
+    const withUnread = threads.map((thread) => ({
+      ...thread,
+      unreadCount: unreadByThread.get(String(thread._id)) || 0,
+      lastMessagePreview: (lastByThread.get(String(thread._id)) || '').slice(0, 80),
+    }));
     let resultThreads = withUnread;
     // Buyers do not see the agent's lead status.
     if (!isAgent) {
@@ -757,28 +761,32 @@ export const getLeadPipeline = async (req, res) => {
       .populate('buyerId', 'name')
       .lean();
 
-    const withUnread = await Promise.all(
-      threads.map(async (thread) => {
-        const lastMsg = await Message.findOne({ threadId: thread._id })
-          .sort({ createdAt: -1 })
-          .select('body')
-          .lean();
-        return {
-          inquiryId: String(thread._id),
-          buyerName: thread.buyerId?.name || 'Buyer',
-          listingTitle: thread.listingId?.title || 'Listing',
-          listingStage: thread.listingId?.stage || null,
-          lastMessageAt: thread.lastMessageAt,
-          lastMessagePreview: lastMsg?.body?.slice(0, 80) || '',
-          unreadCount: await Message.countDocuments({
-            threadId: thread._id,
-            senderId: { $ne: userId },
-            readAt: null,
-          }),
-          leadStatus: thread.leadStatus || 'new',
-        };
-      }),
-    );
+    const threadIds2 = threads.map((t) => t._id);
+    const lastMessages2 = threadIds2.length
+      ? await Message.aggregate([
+          { $match: { threadId: { $in: threadIds2 } } },
+          { $sort: { createdAt: -1 } },
+          { $group: { _id: '$threadId', body: { $first: '$body' } } },
+        ])
+      : [];
+    const unreadCounts2 = threadIds2.length
+      ? await Message.aggregate([
+          { $match: { threadId: { $in: threadIds2 }, senderId: { $ne: userId }, readAt: null } },
+          { $group: { _id: '$threadId', count: { $sum: 1 } } },
+        ])
+      : [];
+    const lastByThread2 = new Map(lastMessages2.map((m) => [String(m._id), m.body]));
+    const unreadByThread2 = new Map(unreadCounts2.map((m) => [String(m._id), m.count]));
+    const withUnread = threads.map((thread) => ({
+      inquiryId: String(thread._id),
+      buyerName: thread.buyerId?.name || 'Buyer',
+      listingTitle: thread.listingId?.title || 'Listing',
+      listingStage: thread.listingId?.stage || null,
+      lastMessageAt: thread.lastMessageAt,
+      lastMessagePreview: (lastByThread2.get(String(thread._id)) || '').slice(0, 80),
+      unreadCount: unreadByThread2.get(String(thread._id)) || 0,
+      leadStatus: thread.leadStatus || 'new',
+    }));
 
     const stages = LEAD_STATUSES.map((status) => {
       const leads = withUnread

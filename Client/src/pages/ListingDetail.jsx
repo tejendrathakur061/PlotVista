@@ -10,9 +10,9 @@ import {
   MapPin,
   X,
 } from 'lucide-react';
-import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
-import ListingMap from '@/components/listing/ListingMap';
+import { lazy, Suspense } from 'react';
+const ListingMap = lazy(() => import('@/components/listing/ListingMap'));
 import SaveButton from '@/components/shared/SaveButton';
 import ReportModal from '@/components/shared/ReportModal';
 import { useToast } from '@/components/shared/useToast';
@@ -110,6 +110,7 @@ function Gallery({ photos, title, onOpen }) {
             key={photos[active]}
             src={photos[active]}
             alt={`${title} photo ${active + 1} of ${count}`}
+            decoding="async"
             className="h-full w-full object-cover"
             onClick={() => onOpen?.(active)}
           />
@@ -155,7 +156,7 @@ function Gallery({ photos, title, onOpen }) {
                   : 'opacity-65 ring-transparent hover:opacity-100'
               }`}
             >
-              <img src={url} alt="" className="h-full w-full object-cover" />
+              <img src={url} alt="" loading="lazy" decoding="async" width="96" height="64" className="h-full w-full object-cover" />
             </button>
           ))}
         </div>
@@ -705,7 +706,6 @@ export default function ListingDetail() {
           listing?.stage === 'active' ? 'index, follow' : 'noindex, nofollow'
         }
       />
-      <Navbar />
       <main id="main-content" className="mx-auto max-w-6xl px-4 sm:px-6 pb-24 pt-28 lg:px-10">
         {/* Back returns to the exact search URL (filters, page, map view). */}
         <Link
@@ -954,7 +954,7 @@ export default function ListingDetail() {
                       className="pointer-events-none absolute -bottom-20 -left-10 size-52 rounded-full bg-white/[0.03]"
                     />
                     <div className="relative">
-                      <div className="flex items-center gap-2 text-neutral-500">
+                      <div className="flex items-center gap-2 text-white/80">
                         <MapPin size={14} aria-hidden="true" />
                         <p className="text-[11px] font-medium uppercase tracking-[0.18em]">
                           {address || 'Local area'}
@@ -963,7 +963,7 @@ export default function ListingDetail() {
                       <h2 className="mt-2 font-serif text-2xl font-semibold text-white">
                         The neighborhood
                       </h2>
-                      <p className="mt-4 whitespace-pre-wrap text-[15px] leading-7 text-neutral-300">
+                      <p className="mt-4 whitespace-pre-wrap text-[15px] leading-7 text-white/90">
                         {listing.neighborhoodNotes}
                       </p>
                     </div>
@@ -1023,12 +1023,14 @@ export default function ListingDetail() {
                   </p>
                   {hasMap ? (
                     <div className="mt-4">
-                      <ListingMap
+                      <Suspense fallback={null}>
+                        <ListingMap
                         latitude={listing.latitude}
                         longitude={listing.longitude}
                         title={listing.title}
                         address={address}
                       />
+                      </Suspense>
                     </div>
                   ) : (
                     <p className="mt-4 rounded-2xl border border-dashed border-neutral-300 px-6 py-8 text-center text-sm text-neutral-500">
@@ -1220,18 +1222,23 @@ export default function ListingDetail() {
                     </div>
                   </div>
 
-                  <p className="mt-5 flex items-center gap-2 text-xs leading-5 text-neutral-500">
-                    Listed by{' '}
-                    {listing.agentId ? (
-                      <Link to={`/agents/${listing.agentId}`} className="underline underline-offset-2">
-                        {listing.agentName || 'a PlotVista agent'}
-                      </Link>
-                    ) : (
-                      listing.agentName || 'a PlotVista agent'
-                    )}.
-                    <VerifiedAgentBadge verified={listing.isVerifiedAgent} />
-                    Only live listings appear on PlotVista.
-                  </p>
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-xs leading-5 text-neutral-500">
+                    <span className="flex items-center gap-2">
+                      Listed by{' '}
+                      {listing.agentId ? (
+                        <Link to={`/agents/${listing.agentId}`} className="underline underline-offset-2">
+                          {listing.agentName || 'a PlotVista agent'}
+                        </Link>
+                      ) : (
+                        listing.agentName || 'a PlotVista agent'
+                      )}
+                      .
+                      <VerifiedAgentBadge verified={listing.isVerifiedAgent} />
+                    </span>
+                    <span className="text-right text-neutral-400">
+                      Only live listings appear on PlotVista.
+                    </span>
+                  </div>
                 </div>
               </aside>
             </div>

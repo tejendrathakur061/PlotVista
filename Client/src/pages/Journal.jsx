@@ -1,5 +1,4 @@
 import { Link } from 'react-router';
-import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import BackButton from '@/components/shared/BackButton';
 
@@ -33,7 +32,6 @@ const articles = [
 export default function Journal() {
   return (
     <div className="min-h-screen bg-white">
-      <Navbar />
       <main id="main-content" className="mx-auto max-w-7xl px-4 sm:px-6 pb-20 pt-32 lg:px-10">
         <BackButton to="/" label="Back to home" className="mb-6" />
         <div className="text-center">

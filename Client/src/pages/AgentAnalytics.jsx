@@ -7,7 +7,6 @@ import {
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
-import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import TrendChart from '@/components/agent/TrendChart';
 import { useToast } from '@/components/shared/useToast';
@@ -168,7 +167,6 @@ export default function AgentAnalytics() {
   if (user?.role !== 'seller' && user?.role !== 'admin') {
     return (
       <div className="min-h-screen bg-white">
-        <Navbar />
         <main id="main-content" className="mx-auto max-w-3xl px-4 sm:px-6 pt-28">
           <BackButton to="/" label="Back" className="mb-6" />
           <p className="text-sm text-neutral-500">Agent access required.</p>
@@ -199,7 +197,6 @@ export default function AgentAnalytics() {
 
   return (
     <div className="min-h-screen bg-white">
-      <Navbar />
       <main id="main-content" className="mx-auto max-w-7xl px-4 sm:px-6 pb-24 pt-28 lg:px-10">
         <BackButton to="/" label="Back" className="mb-6" />
         <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">

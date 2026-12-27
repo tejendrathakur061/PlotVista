@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import SaveButton from '@/components/shared/SaveButton';
 import BackButton from '@/components/shared/BackButton';
@@ -274,9 +273,8 @@ export default function Compare() {
 
   if (loading || comparisonLoading) {
     return (
-      <div className="min-h-screen bg-white">
-        <Navbar />
-        <main id="main-content" className="mx-auto max-w-6xl px-4 sm:px-6 pb-24 pt-28">
+      <div className="flex min-h-screen flex-col bg-white">
+        <main id="main-content" className="mx-auto flex-1 max-w-6xl px-4 sm:px-6 pb-24 pt-28">
           <p className="text-sm text-neutral-500">Loading comparison…</p>
         </main>
         <Footer />
@@ -286,9 +284,8 @@ export default function Compare() {
 
   if (effectiveIds.length === 0) {
     return (
-      <div className="min-h-screen bg-white">
-        <Navbar />
-        <main id="main-content" className="mx-auto max-w-3xl px-4 sm:px-6 pb-24 pt-28 text-center">
+      <div className="flex min-h-screen flex-col bg-white">
+        <main id="main-content" className="mx-auto flex flex-1 flex-col items-center justify-center max-w-3xl px-4 sm:px-6 pb-24 pt-28 text-center">
           <h1 className="font-serif text-3xl font-semibold text-neutral-900">
             No listings to compare
           </h1>
@@ -309,9 +306,8 @@ export default function Compare() {
   }
 
   return (
-    <div className="min-h-screen bg-white">
-      <Navbar />
-      <main id="main-content" className="mx-auto max-w-6xl px-4 sm:px-6 pb-24 pt-28 lg:px-10">
+    <div className="flex min-h-screen flex-col bg-white">
+      <main id="main-content" className="mx-auto flex-1 max-w-6xl px-4 sm:px-6 pb-24 pt-28 lg:px-10">
         <BackButton to="/search" label="Back to search" className="mb-6" />
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
