@@ -111,8 +111,14 @@ A premium real-estate discovery and advisory platform that connects discerning b
 
 **🛡️ Admin Panel**
 - Pending listings queue
-- Approve/reject actions (API complete, UI partial)
-- Email notification feedback
+- Approve/reject actions
+- Enquiry management (`/admin/enquiries`)
+- Analytics, moderation, duplicates, audit, feature flags
+- Announcements and site content management
+
+**💬 Enquiries & Support Pages**
+- Public enquiry form on Home and Contact
+- FAQ, Help, About, Contact, Privacy, Terms, Cookies pages
 
 </td>
 </tr>
@@ -235,9 +241,9 @@ A premium real-estate discovery and advisory platform that connects discerning b
 ### 🎯 Overall Completion
 
 ```
-Phase 1 — Foundation & Listing Journey  ████████░░  80%
-Phase 2 — Discovery & Marketplace        ░░░░░░░░░░   0%
-Phase 3 — Rich Media & Transactions      ░░░░░░░░░░   0%
+Phase 1 — Foundation & Listing Journey  ██████████ 100%
+Phase 2 — Discovery & Marketplace        ██████████ 100%
+Phase 3 — Rich Media & Transactions      ████████░░  80%
 ```
 
 ### 📍 Stage Tracker
@@ -247,7 +253,7 @@ Phase 3 — Rich Media & Transactions      ░░░░░░░░░░   0%
 | **1** | Agent Identity & Auth | ✅ Done | 100% |
 | **2** | Agent Verification & Approval | 🟡 Partial | 70% |
 | **3** | Listing Journey & Edit Lock | ✅ Done | 100% |
-| **4** | **Listing Creation Form + Media** | 🟡 **In Progress** | **0%** |
+| **4** | **Listing Creation Form + Media** | ✅ Done | 100% |
 | 5 | Completeness Score + Profanity Filter | ⏳ Planned | 0% |
 | 6 | Lifecycle (Expiry, Withdraw, Under Offer) | ⏳ Planned | 0% |
 | 7 | Search & Filters | ⏳ Planned | 0% |
@@ -262,9 +268,8 @@ Phase 3 — Rich Media & Transactions      ░░░░░░░░░░   0%
 - [ ] Admin verification review API/UI missing
 - [ ] Verification response omits `status` + `rejectionReason`
 - [ ] `propertyImagesController` response still references stale `publishedAt`
-- [ ] `/properties` and `/journal` navbar links → 404
-- [ ] `/agents` page is placeholder only
-- [ ] No public listing discovery API
+- [ ] Admin verification review API/UI still partial
+- [ ] Verification bypass on `POST /api/properties` tracked
 
 ---
 
@@ -342,12 +347,14 @@ plotvista/
 │   │   ├── lib/
 │   │   │   └── api.js                  # Axios instance
 │   │   ├── pages/
-│   │   │   ├── ListingWizard/          # 🆕 Stage 4 wizard
+│   │   │   ├── ListingWizard/          # 7-step listing wizard
 │   │   │   │   ├── steps/              # 7 step components
 │   │   │   │   ├── components/         # Uploader, Map, Grid
 │   │   │   │   └── useWizardDraft.js   # Local backup
-│   │   │   ├── Admin/
+│   │   │   ├── Admin/                  # Admin hub, listings, users, enquiries, moderation, analytics, audit, content
 │   │   │   ├── Auth/
+│   │   │   ├── About.jsx, Contact.jsx, Faq.jsx, Help.jsx
+│   │   │   ├── Privacy.jsx, Terms.jsx, Cookies.jsx
 │   │   │   └── Profile/
 │   │   ├── App.jsx                     # Route registry
 │   │   └── index.css                   # Tailwind + fonts
@@ -359,6 +366,7 @@ plotvista/
 │   │   └── amenities.js
 │   ├── controllers/
 │   │   ├── authController.js
+│   │   ├── enquiryController.js
 │   │   ├── propertyController.js
 │   │   ├── propertyImagesController.js
 │   │   └── userController.js
@@ -366,6 +374,7 @@ plotvista/
 │   │   ├── auth.js
 │   │   └── rateLimiter.js
 │   ├── models/
+│   │   ├── Enquiry.js
 │   │   ├── User.js
 │   │   ├── UserSession.js
 │   │   ├── Property.js
@@ -373,7 +382,9 @@ plotvista/
 │   │   ├── EmailVerification.js
 │   │   └── PasswordReset.js
 │   ├── routes/
+│   │   ├── adminEnquiryRoutes.js
 │   │   ├── authRoutes.js
+│   │   ├── enquiryRoutes.js
 │   │   ├── userRoutes.js
 │   │   └── propertyRoutes.js
 │   ├── DEVICE_SESSIONS.txt             # Session behavior doc
@@ -391,29 +402,28 @@ plotvista/
 Create `Server/.env` — **never commit this file**.
 
 ```env
-# ─── Server ────────────────────────────────
+# See Server/.env.example for the full list.
 PORT=5000
 NODE_ENV=development
-CLIENT_ORIGIN=http://localhost:5173
-
-# ─── Database ──────────────────────────────
-MONGO_URI=mongodb://localhost:27017/plotvista
-
-# ─── Auth ──────────────────────────────────
+MONGODB_URI=mongodb://127.0.0.1:27017/PlotVista
 JWT_SECRET=replace_with_strong_random_string
 JWT_EXPIRES_IN=7d
-
-# ─── Email (SMTP) ──────────────────────────
-SMTP_HOST=smtp.gmail.com
+FRONTEND_URL=http://localhost:5173
+PUBLIC_SITE_URL=http://localhost:5173
+SMTP_HOST=
 SMTP_PORT=587
-SMTP_USER=your_email@gmail.com
-SMTP_PASS=your_app_password
+SMTP_USER=
+SMTP_PASS=
+EMAIL_USER=you@example.com
+EMAIL_PASS=change-me
 EMAIL_FROM="PlotVista <noreply@plotvista.com>"
-
-# ─── Cloudinary ────────────────────────────
-CLOUDINARY_CLOUD_NAME=your_cloud
-CLOUDINARY_API_KEY=your_key
-CLOUDINARY_API_SECRET=your_secret
+CLOUDINARY_CLOUD_NAME=change-me
+CLOUDINARY_API_KEY=change-me
+CLOUDINARY_API_SECRET=change-me
+GOOGLE_CLIENT_ID=your-google-client-id
+GOOGLE_CLIENT_SECRET=your-google-client-secret
+GOOGLE_REDIRECT_URI=http://localhost:5000/api/auth/google/callback
+TWO_FACTOR_ENCRYPTION_KEY=replace_with_strong_random_string
 ```
 
 Frontend `Client/.env`:

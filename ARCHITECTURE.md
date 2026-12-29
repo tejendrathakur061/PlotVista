@@ -72,6 +72,7 @@ flowchart TD
         AD_DEAL["Deal Dispute Resolution<br/>Return to Progress / Cancel"]
         AD_AUDIT["Audit Trail & Decision Log<br/>Unified Query · CSV Export<br/>(Export itself logged)"]
         AD_PLATFORM["Platform Analytics & Controls<br/>Listings/Agents/Lead Funnel/Top<br/>Feature Flags · Announcements · Site Content"]
+        AD_ENQ["Enquiry Management<br/>Public Enquiry Inbox · Status Tracking<br/>Search · Delete"]
     end
 
     %% ========================================================================
@@ -297,7 +298,7 @@ stateDiagram-v2
 | **🟢 Guest** | Search, Map, Compare, View Active Listings, Recently Viewed (local). Prompted to login for Save/Contact/Offer. |
 | **🔵 Buyer** | Save + Collections, Saved Searches + Alerts, Messaging, Appointments, Offers, Deals, Reviews, Reports/Blocks. |
 | **🟠 Agent (Seller)** | KYC, 7-Step Wizard + Rich Media, Withdraw/Renew, Lead Pipeline, Availability, Offers/Counter, Deal Docs, Review Responses, Analytics. |
-| **🔴 Admin** | Agent Verification, Listing Moderation, Unified Reports/Duplicates, Ban/Suspend, Dispute Resolution, Audit Log, Feature Flags, Announcements, Site Content. |
+| **🔴 Admin** | Agent Verification, Listing Moderation, Unified Reports/Duplicates, Ban/Suspend, Dispute Resolution, Audit Log, Feature Flags, Announcements, Site Content, Enquiry Management. |
 | **⚙️ System Jobs** | Auto-expiry, Reminders (listing/offer/appointment/lead), Saved Search Alerts, Daily Digest, Orphan Media Cleanup, Duplicate Detection. |
 
 ---

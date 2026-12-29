@@ -14,11 +14,16 @@
 
 # Local environment variables and secrets
 .env
+.env.local
 .env.*
 *.local
 *.pem
 *.key
+Client/.env
+Server/.env
 !.env.example
+!Client/.env.example
+!Server/.env.example
 
 # Logs and runtime data
 *.log
@@ -28,12 +33,17 @@ pnpm-debug.log*
 *.pid
 Server/server.log
 Server/backup-db-*/
+backup-db-*/
+**/backup-db-*/
 
 # Temporary files
 *.tmp
 *.temp
 *.swp
+*.bak
 *~
+temp/
+tmp/
 
 # Local tooling and OS files
 .DS_Store
