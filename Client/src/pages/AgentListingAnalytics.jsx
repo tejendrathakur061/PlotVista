@@ -96,7 +96,7 @@ export default function AgentListingAnalytics() {
   if (user?.role !== 'seller' && user?.role !== 'admin') {
     return (
       <div className="min-h-screen bg-white">
-        <main id="main-content" className="mx-auto max-w-3xl px-4 sm:px-6 pt-28">
+        <main id="main-content" className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 pt-28">
           <p className="text-sm text-neutral-500">Agent access required.</p>
         </main>
       </div>
@@ -110,7 +110,7 @@ export default function AgentListingAnalytics() {
 
   return (
     <div className="min-h-screen bg-white">
-      <main id="main-content" className="mx-auto max-w-5xl px-4 sm:px-6 pb-24 pt-28">
+      <main id="main-content" className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 pb-24 pt-28">
         <Link
           to="/agent/analytics"
           className="inline-flex items-center gap-2 text-sm text-neutral-500 transition-colors hover:text-neutral-900"

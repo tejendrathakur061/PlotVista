@@ -3,45 +3,10 @@ import { Link, useParams } from 'react-router';
 import Footer from '@/components/layout/Footer';
 import { useToast } from '@/components/shared/useToast';
 import api from '@/lib/api';
-
-const STATUS_CLASSES = {
-  pending: 'bg-neutral-100 text-neutral-700',
-  countered: 'bg-amber-50 text-amber-800 border border-amber-200',
-  accepted: 'bg-green-50 text-green-800 border border-green-200',
-  rejected: 'bg-red-50 text-red-700 border border-red-200',
-  expired: 'bg-neutral-100 text-neutral-500',
-  withdrawn: 'bg-neutral-100 text-neutral-500',
-};
-
-const formatMoney = (amount, currency) => {
-  try {
-    return new Intl.NumberFormat(undefined, {
-      style: 'currency',
-      currency: currency || 'USD',
-      maximumFractionDigits: 0,
-    }).format(amount);
-  } catch {
-    return `${currency || 'USD'} ${amount}`;
-  }
-};
-
-const formatDate = (value) =>
-  value
-    ? new Intl.DateTimeFormat(undefined, {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-      }).format(new Date(value))
-    : '';
-
-const relativeTime = (value) => {
-  if (!value) return '';
-  const abs = Math.abs(Math.round((Date.now() - new Date(value).getTime()) / 1000));
-  if (abs < 60) return 'just now';
-  if (abs < 3600) return `${Math.round(abs / 60)} min ago`;
-  if (abs < 86400) return `${Math.round(abs / 3600)} h ago`;
-  if (abs < 604800) return `${Math.round(abs / 86400)} d ago`;
-  return formatDate(value);
-};
+import OfferDetailView, {
+  OfferModal,
+  formatMoney,
+} from '@/components/offers/OfferDetailView';
 
 export default function AgentOfferDetail() {
   const { id } = useParams();
@@ -113,8 +78,6 @@ export default function AgentOfferDetail() {
 
   const accept = async () => {
     if (busy) return;
-    const confirmed = window.confirm('Accept this offer?');
-    if (!confirmed) return;
     setBusy(true);
     try {
       await api.post(`/offers/${id}/accept`);
@@ -201,9 +164,14 @@ export default function AgentOfferDetail() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-white">
-        <main id="main-content" className="mx-auto max-w-3xl px-4 sm:px-6 pb-24 pt-28">
-          <p className="text-sm text-neutral-500">Loading offer…</p>
+      <div className="flex min-h-screen flex-col bg-white">
+        <main
+          id="main-content"
+          className="mx-auto w-full max-w-[1440px] flex-1 px-6 pb-24 pt-28 sm:px-8 lg:px-12"
+        >
+          <div className="mx-auto w-full max-w-6xl">
+            <p className="text-sm text-neutral-500">Loading offer…</p>
+          </div>
         </main>
         <Footer />
       </div>
@@ -212,12 +180,20 @@ export default function AgentOfferDetail() {
 
   if (!offer) {
     return (
-      <div className="min-h-screen bg-white">
-        <main id="main-content" className="mx-auto max-w-3xl px-4 sm:px-6 pb-24 pt-28">
-          <p className="text-sm text-neutral-500">Offer not found.</p>
-          <Link to="/agent/offers" className="mt-4 inline-block text-sm font-medium underline">
-            Back to offers
-          </Link>
+      <div className="flex min-h-screen flex-col bg-white">
+        <main
+          id="main-content"
+          className="mx-auto w-full max-w-[1440px] flex-1 px-6 pb-24 pt-28 sm:px-8 lg:px-12"
+        >
+          <div className="mx-auto w-full max-w-6xl">
+            <p className="text-sm text-neutral-500">Offer not found.</p>
+            <Link
+              to="/agent/offers"
+              className="mt-4 inline-block text-sm font-medium underline"
+            >
+              Back to offers
+            </Link>
+          </div>
         </main>
         <Footer />
       </div>
@@ -225,204 +201,111 @@ export default function AgentOfferDetail() {
   }
 
   const currency = offer.currency || 'USD';
-  const buyerName = offer.buyerName || 'Buyer';
 
   return (
-    <div className="min-h-screen bg-white">
-      <main id="main-content" className="mx-auto max-w-3xl px-4 sm:px-6 pb-24 pt-28 lg:px-10">
-        <Link
-          to="/agent/offers"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-500 transition-colors hover:text-neutral-900"
-        >
-          Back to offers
-        </Link>
-
-        <article className="mt-6 rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-neutral-500">
-                Offer
-              </p>
-              <h1 className="mt-2 font-serif text-3xl font-semibold text-neutral-900">
-                {listing?.title || 'Listing'}
-              </h1>
-            </div>
-            <span
-              className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${
-                STATUS_CLASSES[offer.status] || 'bg-neutral-100 text-neutral-700'
-              }`}
-            >
-              {offer.status}
-            </span>
-          </div>
-
-          {listing && listing.stage !== 'active' && (
-            <div className="mt-6 rounded-2xl border border-neutral-200 bg-neutral-50 p-4 text-sm text-neutral-700">
-              This listing is no longer available. The offer remains visible.
-            </div>
-          )}
-
-          <dl className="mt-6 grid gap-3 sm:grid-cols-2">
-            <div>
-              <dt className="text-xs text-neutral-500">Buyer</dt>
-              <dd className="mt-1 text-sm font-medium text-neutral-900">
-                {buyerName}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-neutral-500">Offer amount</dt>
-              <dd className="mt-1 text-lg font-semibold text-neutral-900">
-                {formatMoney(offer.offerAmount, currency)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-neutral-500">Valid until</dt>
-              <dd className="mt-1 text-sm text-neutral-900">
-                {formatDate(offer.validityUntil)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-neutral-500">Submitted</dt>
-              <dd
-                className="mt-1 text-sm text-neutral-900"
-                title={new Date(offer.createdAt).toLocaleString()}
-              >
-                {relativeTime(offer.createdAt)}
-              </dd>
-            </div>
-          </dl>
-
-          {offer.conditions && (
-            <div className="mt-6">
-              <p className="text-xs font-medium uppercase tracking-[0.18em] text-neutral-500">
-                Conditions
-              </p>
-              <p className="mt-2 whitespace-pre-wrap text-sm text-neutral-700">
-                {offer.conditions}
-              </p>
-            </div>
-          )}
-
-          {offer.status === 'pending' && (
-            <div className="mt-6 flex flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={accept}
-                disabled={busy}
-                className="inline-flex h-10 items-center rounded-full bg-sky-600 px-5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
-              >
-                {busy ? 'Working…' : 'Accept'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setRejectOpen(true)}
-                disabled={busy}
-                className="inline-flex h-10 items-center rounded-full border border-neutral-300 px-5 text-sm font-medium text-neutral-800 hover:bg-neutral-50 disabled:opacity-50"
-              >
-                Reject
-              </button>
-              <button
-                type="button"
-                onClick={openCounter}
-                disabled={busy}
-                className="inline-flex h-10 items-center rounded-full border border-neutral-300 px-5 text-sm font-medium text-neutral-800 hover:bg-neutral-50 disabled:opacity-50"
-              >
-                Counter
-              </button>
-            </div>
-          )}
-
-          {offer.status === 'countered' && (
-            <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5">
-              <p className="font-medium text-amber-900">Waiting for buyer response</p>
-              <p className="mt-2 text-sm text-amber-800">
-                Counter amount:{' '}
-                <span className="font-semibold">
-                  {formatMoney(offer.offerAmount, currency)}
-                </span>
-              </p>
-              <p className="mt-2 text-sm text-amber-800">
-                The agent cannot send another counter until the buyer responds.
-              </p>
-            </div>
-          )}
-
-          {offer.status === 'accepted' && (
-            <div className="mt-6 rounded-2xl border border-green-200 bg-green-50 p-5">
-              <p className="font-medium text-green-900">Offer accepted</p>
-              <p className="mt-2 text-sm text-green-800">
-                Deal completion steps will be available in Stage 2.
-              </p>
-            </div>
-          )}
-
-          {offer.status === 'rejected' && (
-            <div className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-5">
-              <p className="font-medium text-red-900">Buyer rejected</p>
-              {(offer.buyerRejectionReason || offer.rejectionReason) && (
-                <p className="mt-2 text-sm text-red-800">
-                  {offer.buyerRejectionReason || offer.rejectionReason}
+    <>
+      <OfferDetailView
+        offer={offer}
+        listing={listing}
+        chain={chain}
+        isBuyer={false}
+        backTo="/agent/offers"
+        backLabel="Back to offers"
+        unavailableText={
+          listing && listing.stage !== 'active'
+            ? 'This listing is no longer available. The offer remains visible.'
+            : null
+        }
+        statusPanel={
+          <>
+            {offer.status === 'pending' && (
+              <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
+                <p className="text-sm text-neutral-600">
+                  Respond to this offer before it expires.
                 </p>
-              )}
-            </div>
-          )}
-
-          {(offer.status === 'expired' || offer.status === 'withdrawn') && (
-            <div className="mt-6 rounded-2xl border border-neutral-200 bg-neutral-50 p-5 text-sm text-neutral-600">
-              This offer is {offer.status}.
-            </div>
-          )}
-        </article>
-
-        <section className="mt-8">
-          <h2 className="font-serif text-2xl font-semibold text-neutral-900">
-            Offer history
-          </h2>
-          <ol className="mt-4 space-y-3">
-            {chain.map((item) => (
-              <li
-                key={item._id}
-                className="rounded-xl border border-neutral-200 bg-white p-4"
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-sm font-medium text-neutral-900">
-                    {formatMoney(item.offerAmount, item.currency || currency)}
-                  </p>
-                  <span
-                    className={`rounded-full px-2.5 py-1 text-xs font-medium capitalize ${
-                      STATUS_CLASSES[item.status] || 'bg-neutral-100 text-neutral-700'
-                    }`}
+                <div className="mt-4 flex flex-wrap gap-3">
+                  <button
+                    type="button"
+                    onClick={accept}
+                    disabled={busy}
+                    className="inline-flex h-10 items-center rounded-full bg-sky-600 px-5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
                   >
-                    {item.status}
-                  </span>
+                    {busy ? 'Working…' : 'Accept'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={openCounter}
+                    disabled={busy}
+                    className="inline-flex h-10 items-center rounded-full border border-neutral-300 bg-white px-5 text-sm font-medium text-neutral-800 hover:bg-neutral-50 disabled:opacity-50"
+                  >
+                    Counter
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRejectOpen(true)}
+                    disabled={busy}
+                    className="inline-flex h-10 items-center rounded-full border border-neutral-300 bg-white px-5 text-sm font-medium text-neutral-800 hover:bg-neutral-50 disabled:opacity-50"
+                  >
+                    Reject
+                  </button>
                 </div>
-                <p className="mt-1 text-xs text-neutral-500">
-                  {formatDate(item.createdAt)}
+              </section>
+            )}
+
+            {offer.status === 'countered' && (
+              <section className="rounded-2xl border border-amber-200 bg-amber-50 p-6">
+                <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-amber-800">
+                  Waiting for buyer response
                 </p>
-                {item.conditions && (
-                  <p className="mt-2 text-sm text-neutral-600">{item.conditions}</p>
+                <p className="mt-2 font-serif text-3xl font-semibold text-neutral-900">
+                  {formatMoney(offer.offerAmount, currency)}
+                </p>
+                <p className="mt-1 text-sm text-amber-800">
+                  This is your counter amount. You cannot send another counter
+                  until the buyer responds.
+                </p>
+              </section>
+            )}
+
+            {offer.status === 'accepted' && (
+              <section className="rounded-2xl border border-green-200 bg-green-50 p-6">
+                <p className="font-serif text-xl font-semibold text-green-900">
+                  Offer accepted
+                </p>
+                <p className="mt-1 text-sm text-green-800">
+                  The deal can now move to completion.
+                </p>
+              </section>
+            )}
+
+            {offer.status === 'rejected' && (
+              <section className="rounded-2xl border border-red-200 bg-red-50 p-6">
+                <p className="font-serif text-xl font-semibold text-red-900">
+                  Buyer rejected
+                </p>
+                {(offer.buyerRejectionReason || offer.rejectionReason) && (
+                  <p className="mt-2 text-sm leading-6 text-red-800">
+                    {offer.buyerRejectionReason || offer.rejectionReason}
+                  </p>
                 )}
-              </li>
-            ))}
-          </ol>
-        </section>
-      </main>
+              </section>
+            )}
+
+            {(offer.status === 'expired' || offer.status === 'withdrawn') && (
+              <section className="rounded-2xl border border-neutral-200 bg-neutral-50 p-6 text-sm text-neutral-600">
+                This offer is {offer.status}.
+              </section>
+            )}
+          </>
+        }
+      />
 
       {rejectOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <h2 className="font-serif text-2xl font-semibold text-neutral-900">
-              Reject offer
-            </h2>
-            <textarea
-              value={rejectReason}
-              onChange={(event) => setRejectReason(event.target.value)}
-              rows={4}
-              maxLength={1000}
-              placeholder="Reason for rejecting the offer"
-              className="mt-4 w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900"
-            />
-            <div className="mt-4 flex justify-end gap-3">
+        <OfferModal
+          title="Reject offer"
+          onClose={() => setRejectOpen(false)}
+          footer={
+            <>
               <button
                 type="button"
                 onClick={() => setRejectOpen(false)}
@@ -438,59 +321,29 @@ export default function AgentOfferDetail() {
               >
                 {busy ? 'Working…' : 'Reject'}
               </button>
-            </div>
-          </div>
-        </div>
+            </>
+          }
+        >
+          <p className="mt-2 text-sm text-neutral-500">
+            Tell the buyer why you are rejecting this offer.
+          </p>
+          <textarea
+            value={rejectReason}
+            onChange={(event) => setRejectReason(event.target.value)}
+            rows={4}
+            maxLength={1000}
+            placeholder="Reason for rejecting the offer"
+            className="mt-4 w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900"
+          />
+        </OfferModal>
       )}
 
       {counterOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <h2 className="font-serif text-2xl font-semibold text-neutral-900">
-              Counter offer
-            </h2>
-            <div className="mt-4 space-y-4">
-              <div>
-                <label className="text-sm font-medium text-neutral-700" htmlFor="counter-amount">
-                  Counter amount
-                </label>
-                <input
-                  id="counter-amount"
-                  type="number"
-                  min="1"
-                  step="1"
-                  value={counterAmount}
-                  onChange={(event) => setCounterAmount(event.target.value)}
-                  className="mt-2 h-10 w-full rounded-xl border border-neutral-300 px-3 text-sm text-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900"
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium text-neutral-700" htmlFor="counter-conditions">
-                  Conditions (optional)
-                </label>
-                <textarea
-                  id="counter-conditions"
-                  value={counterConditions}
-                  onChange={(event) => setCounterConditions(event.target.value)}
-                  rows={3}
-                  maxLength={1000}
-                  className="mt-2 w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900"
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium text-neutral-700" htmlFor="counter-validity">
-                  Valid until
-                </label>
-                <input
-                  id="counter-validity"
-                  type="datetime-local"
-                  value={counterValidity}
-                  onChange={(event) => setCounterValidity(event.target.value)}
-                  className="mt-2 h-10 w-full rounded-xl border border-neutral-300 px-3 text-sm text-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900"
-                />
-              </div>
-            </div>
-            <div className="mt-5 flex justify-end gap-3">
+        <OfferModal
+          title="Counter offer"
+          onClose={() => setCounterOpen(false)}
+          footer={
+            <>
               <button
                 type="button"
                 onClick={() => setCounterOpen(false)}
@@ -506,12 +359,61 @@ export default function AgentOfferDetail() {
               >
                 {busy ? 'Working…' : 'Send counter'}
               </button>
+            </>
+          }
+        >
+          <div className="mt-4 space-y-4">
+            <div>
+              <label
+                className="text-sm font-medium text-neutral-700"
+                htmlFor="counter-amount"
+              >
+                Counter amount
+              </label>
+              <input
+                id="counter-amount"
+                type="number"
+                min="1"
+                step="1"
+                value={counterAmount}
+                onChange={(event) => setCounterAmount(event.target.value)}
+                className="mt-2 h-10 w-full rounded-xl border border-neutral-300 px-3 text-sm text-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900"
+              />
+            </div>
+            <div>
+              <label
+                className="text-sm font-medium text-neutral-700"
+                htmlFor="counter-conditions"
+              >
+                Conditions (optional)
+              </label>
+              <textarea
+                id="counter-conditions"
+                value={counterConditions}
+                onChange={(event) => setCounterConditions(event.target.value)}
+                rows={3}
+                maxLength={1000}
+                className="mt-2 w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900"
+              />
+            </div>
+            <div>
+              <label
+                className="text-sm font-medium text-neutral-700"
+                htmlFor="counter-validity"
+              >
+                Valid until
+              </label>
+              <input
+                id="counter-validity"
+                type="datetime-local"
+                value={counterValidity}
+                onChange={(event) => setCounterValidity(event.target.value)}
+                className="mt-2 h-10 w-full rounded-xl border border-neutral-300 px-3 text-sm text-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900"
+              />
             </div>
           </div>
-        </div>
+        </OfferModal>
       )}
-
-      <Footer />
-    </div>
+    </>
   );
 }

@@ -419,14 +419,14 @@ export default function ListingForm() {
   };
 
   const handleCancel = () => {
-    if (isDirty && !window.confirm('Discard unsaved changes?')) return;
+
     navigate('/profile');
   };
 
   if (loading) {
     return (
       <div className="min-h-screen bg-white">
-        <main id="main-content" className="mx-auto max-w-6xl px-4 sm:px-6 pb-20 pt-32 lg:px-10">
+        <main id="main-content" className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 pb-20 pt-32">
           <p className="flex items-center gap-2 text-sm text-neutral-500">
             <Loader2 size={16} className="animate-spin" aria-hidden="true" />
             Loading listing...
@@ -440,7 +440,7 @@ export default function ListingForm() {
   if (loadError) {
     return (
       <div className="min-h-screen bg-white">
-        <main id="main-content" className="mx-auto max-w-5xl px-4 sm:px-6 pb-20 pt-32 lg:px-10">
+        <main id="main-content" className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 pb-20 pt-32">
           <div className="rounded-2xl border border-neutral-200 bg-white p-8 shadow-sm">
             <p className="text-sm text-destructive" role="alert">
               {loadError}
@@ -465,7 +465,7 @@ export default function ListingForm() {
 
   return (
     <div className="min-h-screen bg-white">
-      <main id="main-content" className="mx-auto max-w-7xl px-4 sm:px-6 pb-20 pt-32 lg:px-10">
+      <main id="main-content" className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 pb-20 pt-32">
         <Link
           to="/profile"
           className="mb-5 inline-flex items-center gap-1.5 text-sm text-neutral-500 transition-colors border border-neutral-300 hover:text-neutral-900 bg-black/0 hover:bg-black/5 rounded-full px-4 py-2"

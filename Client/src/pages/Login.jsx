@@ -92,7 +92,7 @@ export default function Login() {
   }, [location.search, showToast]);
 
   const finishLogin = async () => {
-    await refreshAuth();
+    const signedInUser = await refreshAuth();
 
     let pendingSave = null;
     try {
@@ -122,6 +122,11 @@ export default function Login() {
             'Sign in succeeded, but the listing could not be saved. Open it and try again.',
         });
       }
+    }
+
+    if (signedInUser?.role === 'admin') {
+      navigate('/admin', { replace: true });
+      return;
     }
 
     let returnTo =

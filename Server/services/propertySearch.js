@@ -153,11 +153,7 @@ const readBoolean = (value) => {
 export const tokenizeQuery = (value) => {
   const scalar = readScalar(value);
   if (typeof scalar !== 'string') return [];
-  return scalar
-    .replace(/["-]/g, ' ')
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
+  return scalar.replace(/["-]/g, ' ').trim().split(/\s+/).filter(Boolean);
 };
 
 export const isStopWordOnly = (tokens) =>
@@ -380,6 +376,7 @@ export const SEARCH_CARD_FIELDS = {
   salePrice: 1,
   rentAmount: 1,
   rentPeriod: 1,
+  currency: 1,
   address: 1,
   location: 1,
   latitude: 1,
@@ -396,11 +393,7 @@ const coverPhotoUrl = (property) => {
   const cover = photos.find((photo) => photo.isCover) || photos[0];
   const legacy = Array.isArray(property.images) ? property.images[0] : null;
   return (
-    cover?.cardUrl ||
-    cover?.thumbnailUrl ||
-    cover?.url ||
-    legacy?.url ||
-    null
+    cover?.cardUrl || cover?.thumbnailUrl || cover?.url || legacy?.url || null
   );
 };
 
@@ -422,6 +415,7 @@ export const toSearchCard = (property) => {
     listingMode,
     price: Number.isFinite(price) ? price : null,
     rentPeriod: listingMode === 'rent' ? property.rentPeriod || null : null,
+    currency: property.currency || 'USD',
     bedrooms: property.bedrooms ?? null,
     bathrooms: property.bathrooms ?? null,
     area: property.area ?? null,

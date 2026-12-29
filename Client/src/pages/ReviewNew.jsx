@@ -80,9 +80,11 @@ export default function ReviewNew() {
   if (!user) {
     return (
       <div className="min-h-screen bg-white">
-        <main id="main-content" className="mx-auto max-w-2xl px-4 sm:px-6 py-24 text-center">
+        <main id="main-content" className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 py-24 text-center">
+        <div className="mx-auto w-full max-w-2xl">
           <p className="text-sm text-neutral-500">Please log in to leave a review.</p>
-        </main>
+                </div>
+      </main>
         <Footer />
       </div>
     );
@@ -90,7 +92,8 @@ export default function ReviewNew() {
 
   return (
     <div className="min-h-screen bg-white">
-      <main id="main-content" className="mx-auto max-w-2xl px-4 sm:px-6 pb-24 pt-28">
+      <main id="main-content" className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 pb-24 pt-28">
+        <div className="mx-auto w-full max-w-2xl">
         <BackButton to="/my-reviews" label="Back" className="mb-4" />
         <h1 className="font-serif text-3xl font-semibold text-neutral-900">Leave a review</h1>
         {loading && <p className="mt-6 text-sm text-neutral-500">Loading…</p>}
@@ -136,6 +139,7 @@ export default function ReviewNew() {
             </button>
           </form>
         )}
+              </div>
       </main>
       <Footer />
     </div>

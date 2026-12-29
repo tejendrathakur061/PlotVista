@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bell, CheckCheck } from 'lucide-react';
-import { useNavigate } from 'react-router';
 import api from '@/lib/api';
+import { getNotificationTitle } from '@/lib/notificationTitles';
 
 const POLL_INTERVAL = 60000;
 
 export default function NotificationBell({ transparent = false }) {
-  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [items, setItems] = useState([]);
@@ -14,10 +13,17 @@ export default function NotificationBell({ transparent = false }) {
   const [loading, setLoading] = useState(false);
   const panelRef = useRef(null);
   const notificationOpen = open || hovered;
+  // Bumped on every local read change so responses that started before the
+  // change cannot overwrite the new read state or unread count.
+  const stateVersionRef = useRef(0);
+  // Notifications marked read in this session. Merged into every list fetch.
+  const readIdsRef = useRef(new Set());
 
   const fetchCount = useCallback(async () => {
+    const version = stateVersionRef.current;
     try {
       const { data } = await api.get('/notifications/unread-count');
+      if (version !== stateVersionRef.current) return;
       setCount(Number(data?.count) || 0);
     } catch {
       // ignore
@@ -25,10 +31,21 @@ export default function NotificationBell({ transparent = false }) {
   }, []);
 
   const fetchList = useCallback(async () => {
+    const version = stateVersionRef.current;
     setLoading(true);
     try {
       const { data } = await api.get('/notifications');
-      setItems(Array.isArray(data?.items) ? data.items : []);
+      const list = Array.isArray(data?.items) ? data.items : [];
+      const readIds = readIdsRef.current;
+      const merged = list.map((item) =>
+        readIds.has(item.id) && !item.read
+          ? { ...item, read: true, readAt: new Date().toISOString() }
+          : item,
+      );
+      setItems(merged);
+      // If a local read happened while this request was in flight, the count
+      // from the server may be stale. Recompute from the merged list instead.
+      if (version !== stateVersionRef.current) return;
     } catch {
       // ignore
     } finally {
@@ -73,6 +90,7 @@ export default function NotificationBell({ transparent = false }) {
   useEffect(() => {
     if (!notificationOpen) return undefined;
     fetchList();
+    fetchCount();
     const handler = (event) => {
       if (panelRef.current && !panelRef.current.contains(event.target)) {
         setOpen(false);
@@ -81,50 +99,43 @@ export default function NotificationBell({ transparent = false }) {
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
-  }, [notificationOpen, fetchList]);
+  }, [notificationOpen, fetchList, fetchCount]);
 
   const handleToggle = () => {
     setOpen((value) => !value);
   };
 
   const markRead = async (notification) => {
-    if (!notification.read) {
-      try {
-        await api.post(`/notifications/${notification.id}/read`);
-        setItems((current) =>
-          current.map((item) =>
-            item.id === notification.id
-              ? { ...item, read: true, readAt: new Date().toISOString() }
-              : item,
-          ),
-        );
-        setCount((current) => Math.max(0, current - 1));
-      } catch {
-        // ignore
-      }
+    if (notification.read) return;
+    try {
+      await api.post(`/notifications/${notification.id}/read`);
+    } catch {
+      return;
     }
-    setOpen(false);
-    setHovered(false);
-    const payload = notification.payload || {};
-    if (payload.link || payload.url) {
-      navigate(payload.link || payload.url);
-    } else if (payload.listingId) {
-      navigate(`/listings/${payload.listingId}`);
-    } else if (payload.collectionId) {
-      navigate('/saved');
-    }
+    stateVersionRef.current += 1;
+    readIdsRef.current.add(notification.id);
+    const readAt = new Date().toISOString();
+    setItems((current) =>
+      current.map((item) =>
+        item.id === notification.id ? { ...item, read: true, readAt } : item,
+      ),
+    );
+    setCount((current) => Math.max(0, current - 1));
   };
 
   const markAllRead = async () => {
     try {
       await api.post('/notifications/read-all');
-      setItems((current) =>
-        current.map((item) => ({ ...item, read: true, readAt: new Date().toISOString() })),
-      );
-      setCount(0);
     } catch {
-      // ignore
+      return;
     }
+    stateVersionRef.current += 1;
+    const readAt = new Date().toISOString();
+    readIdsRef.current = new Set(items.map((item) => item.id));
+    setItems((current) =>
+      current.map((item) => ({ ...item, read: true, readAt: item.readAt || readAt })),
+    );
+    setCount(0);
   };
 
   return (
@@ -185,7 +196,7 @@ export default function NotificationBell({ transparent = false }) {
                       }`}
                     >
                       <p className="text-sm text-neutral-900">
-                        {item.payload?.title || item.eventType}
+                        {getNotificationTitle(item)}
                       </p>
                       {item.payload?.message && (
                         <p className="mt-0.5 text-xs text-neutral-500">

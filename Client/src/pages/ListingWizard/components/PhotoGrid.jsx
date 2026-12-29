@@ -46,7 +46,7 @@ function SortablePhoto({
         transition,
         opacity: isDragging ? 0.55 : 1,
       }}
-      className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm"
+      className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm"
     >
       <div className="relative aspect-4/3 bg-neutral-100">
         <img
@@ -55,13 +55,13 @@ function SortablePhoto({
           className="h-full w-full object-cover"
         />
         {photo.isCover && (
-          <span className="absolute left-3 top-3 rounded-full bg-neutral-950/85 px-3 py-1 text-xs font-semibold text-white">
+          <span className="absolute left-3 top-3 rounded-full bg-sky-600 px-3 py-1 text-xs font-semibold text-white shadow-sm">
             Cover
           </span>
         )}
         <button
           type="button"
-          className="absolute right-2 top-2 rounded-lg bg-white/90 p-2 text-neutral-800 shadow transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
+          className="absolute right-2 top-2 rounded-full bg-white/95 p-2 text-neutral-700 shadow-sm transition hover:bg-white hover:text-neutral-900 disabled:cursor-not-allowed disabled:opacity-50"
           aria-label={`Drag to reorder ${photo.caption || 'photo'}`}
           title="Drag to reorder"
           disabled={disabled}
@@ -72,7 +72,7 @@ function SortablePhoto({
         </button>
       </div>
 
-      <div className="space-y-3 p-3">
+      <div className="space-y-3 p-3.5">
         <div className="flex gap-2">
           <Input
             aria-label="Photo caption"
@@ -81,14 +81,14 @@ function SortablePhoto({
             placeholder="Add a caption"
             disabled={disabled}
             onChange={(event) => onCaptionChange(event.target.value)}
-            className="h-9 min-w-0 rounded-lg"
+            className="h-9 min-w-0 rounded-full border-neutral-300 bg-white px-3.5 text-sm"
           />
           <Button
             type="button"
-            size="sm"
             variant="outline"
             disabled={disabled || !captionChanged}
             onClick={() => onCaptionSave(photo.id, captionValue)}
+            className="h-9 shrink-0 rounded-full border-neutral-300 px-3.5 text-xs text-neutral-700"
           >
             Save
           </Button>
@@ -97,23 +97,27 @@ function SortablePhoto({
           {allowCover && (
             <Button
               type="button"
-              size="sm"
               variant="outline"
               disabled={disabled || photo.isCover}
               onClick={() => onSetCover(photo.id)}
+              className={`h-8 rounded-full px-3.5 text-xs ${
+                photo.isCover
+                  ? 'border-sky-200 bg-sky-50 text-sky-700'
+                  : 'border-neutral-300 text-neutral-700'
+              }`}
             >
               {photo.isCover ? 'Cover photo' : 'Set as cover'}
             </Button>
           )}
           <Button
             type="button"
-            size="sm"
             variant="ghost"
             aria-label="Delete photo"
             disabled={disabled}
             onClick={() => onDelete(photo.id)}
+            className="h-8 rounded-full px-3 text-xs text-red-600 hover:bg-red-50 hover:text-red-700"
           >
-            <Trash2 size={16} aria-hidden="true" />
+            <Trash2 size={14} aria-hidden="true" />
             Delete
           </Button>
         </div>
@@ -162,7 +166,7 @@ export default function PhotoGrid({
   };
 
   const handleDelete = (photoId) => {
-    if (!window.confirm('Delete this photo?')) return;
+
     onDelete(photoId);
     setCaptionDrafts((current) => {
       const next = { ...current };
@@ -173,7 +177,7 @@ export default function PhotoGrid({
 
   if (photos.length === 0) {
     return (
-      <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-neutral-300 text-center text-sm text-neutral-600">
+      <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-neutral-300 bg-neutral-50/60 px-4 text-center text-sm text-neutral-500">
         <ImageOff size={20} aria-hidden="true" />
         <p>{emptyMessage}</p>
       </div>

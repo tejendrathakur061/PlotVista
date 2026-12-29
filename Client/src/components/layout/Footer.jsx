@@ -1,8 +1,8 @@
 import { Link } from 'react-router';
+import { Globe } from 'lucide-react';
 import BrandLogo from '@/components/shared/BrandLogo';
 import { useSiteContent } from '@/components/SiteContentProvider';
 import { useAuth } from '@/components/AuthProvider';
-import { RATES_UPDATED_AT } from '@/lib/currency';
 
 const columnLinks = (user) => {
   const isBuyerSide = !user || user.role === 'buyer' || user.role === 'admin';
@@ -13,7 +13,10 @@ const columnLinks = (user) => {
   if (isBuyerSide) exploreLinks.push({ label: 'Saved homes', to: '/saved' });
   exploreLinks.push({ label: 'Compare', to: '/compare' });
 
-  const supportLinks = [{ label: 'Help center', to: '/help' }];
+  const supportLinks = [
+    { label: 'Help center', to: '/help' },
+    { label: 'FAQ', to: '/faq' },
+  ];
   if (user) supportLinks.push({ label: 'Notification preferences', to: '/notification-preferences' });
 
   return [
@@ -23,7 +26,6 @@ const columnLinks = (user) => {
       links: [
         { label: 'Advisors', to: '/agents' },
         { label: 'About us', to: '/about' },
-        { label: 'Careers', to: '/careers' },
         { label: 'Contact', to: '/contact' },
       ],
     },
@@ -47,7 +49,7 @@ export default function Footer() {
 
   return (
     <footer className="border-t border-neutral-200 bg-neutral-50">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12 lg:px-10">
+      <div className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 py-12">
         <div className="grid gap-10 border-b border-neutral-200 pb-10 sm:grid-cols-2 lg:grid-cols-5">
           {/* Brand block */}
           <div className="max-w-sm space-y-3 lg:col-span-1">
@@ -79,11 +81,12 @@ export default function Footer() {
           ))}
         </div>
 
-        <div className="flex flex-col gap-2 pt-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-t border-neutral-200 pt-6 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-neutral-500">{copyright}</p>
-          <p className="text-[11px] text-neutral-500">
-            Currency rates updated {RATES_UPDATED_AT}. Display only; listings are priced in their own currency.
-          </p>
+          <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-white px-3 py-1.5 text-xs text-neutral-600 ring-1 ring-neutral-200 sm:self-auto">
+            <Globe size={13} aria-hidden="true" className="text-sky-600" />
+            Each listing shows its price in the local currency.
+          </span>
         </div>
       </div>
     </footer>

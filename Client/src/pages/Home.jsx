@@ -19,6 +19,11 @@ import HowItWorks from '@/components/home/HowItWorks';
 import PopularLocations from '@/components/home/PopularLocations';
 import SellerCta from '@/components/home/SellerCta';
 import RecommendedForYouStrip from '@/components/home/RecommendedForYouStrip';
+import PropertyTypeStrip from '@/components/home/PropertyTypeStrip';
+import BuyerQuickActions from '@/components/home/BuyerQuickActions';
+import PriceAlertCta from '@/components/home/PriceAlertCta';
+import JournalPreview from '@/components/home/JournalPreview';
+import EnquirySection from '@/components/home/EnquirySection';
 import api from '@/lib/api';
 
 export default function Home() {
@@ -44,6 +49,9 @@ export default function Home() {
   const [showVerifyModal, setShowVerifyModal] = useState(false);
   const [featured, setFeatured] = useState({ status: 'loading', listings: [] });
   const sellerVerificationPromptId = location.state?.sellerVerificationPromptId;
+  const isBuyer = user?.role === 'buyer';
+  const isSeller = user?.role === 'seller';
+  const isAdmin = user?.role === 'admin';
 
   // Featured = the highest-priced live listings, straight from search.
   // Also capture total from this search call.
@@ -174,17 +182,17 @@ export default function Home() {
 
       <StatsBar total={totalListings} />
 
-      {/* RECENTLY VIEWED (hidden when the list is empty) */}
-      <RecentlyViewedStrip user={user} />
+      {/* RECENTLY VIEWED (buyers only; hidden when the list is empty) */}
+      {isBuyer && <RecentlyViewedStrip user={user} />}
 
       {/* FEATURED LISTINGS */}
       <section
         id="featured-listings"
-        className="mx-auto max-w-7xl scroll-mt-24 px-4 sm:px-6 py-20 lg:px-10"
+        className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 scroll-mt-24 py-14"
       >
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sky-600">
               {'TOP LISTINGS'}
             </p>
             <h2 className="mt-2 font-serif text-3xl font-semibold text-neutral-900">
@@ -239,14 +247,27 @@ export default function Home() {
         )}
       </section>
 
+      <PropertyTypeStrip />
+
+      <PopularLocations />
+
       {/* RECOMMENDED FOR YOU (logged-in buyers only; hidden when empty) */}
       {recommendationsEnabled && <RecommendedForYouStrip user={user} />}
 
-      <PopularLocations />
+      <BuyerQuickActions user={user} />
+
       <HowItWorks />
-      {(user?.role !== 'buyer') && <SellerCta />}
+
+      {/* Role-based next step: buyers and guests get price alerts, sellers get the seller card, admins get neither */}
+      {isSeller && <SellerCta />}
+      {!isSeller && !isAdmin && <PriceAlertCta />}
+
+      <JournalPreview />
 
       <Testimonials />
+
+      {/* Enquiry form is for visitors and buyers; sellers and admins do not need it */}
+      {!isSeller && !isAdmin && <EnquirySection />}
 
       <SellerVerificationModal
         open={showVerifyModal}

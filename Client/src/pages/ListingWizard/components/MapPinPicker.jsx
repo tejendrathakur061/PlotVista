@@ -88,7 +88,7 @@ export default function MapPinPicker({
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-sm font-medium text-neutral-900">Map pin</h3>
-        <p className="text-xs text-neutral-600">
+        <p className="text-right text-xs text-neutral-500">
           Click the map or drag the marker to refine the location.
         </p>
       </div>
@@ -96,7 +96,7 @@ export default function MapPinPicker({
         center={position || DEFAULT_CENTER}
         zoom={hasLocation ? SELECTED_LOCATION_ZOOM : DEFAULT_ZOOM}
         scrollWheelZoom={false}
-        className="z-0 h-90 w-full rounded-xl border border-neutral-200 sm:h-105"
+        className="z-0 h-80 w-full overflow-hidden rounded-xl border border-neutral-200 sm:h-96"
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'

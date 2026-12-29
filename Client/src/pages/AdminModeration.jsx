@@ -21,7 +21,7 @@ export default function AdminModeration() {
   if (user?.role !== 'admin') return <Navigate to="/" replace />;
 
   return (
-    <main id="main-content" className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
+    <main id="main-content" className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 py-12">
       <BackButton to="/" label="Back" className="mb-6" />
       <h1 className="font-serif text-3xl font-semibold text-neutral-900">Moderation console</h1>
       <div className="mt-4 flex flex-wrap gap-2">

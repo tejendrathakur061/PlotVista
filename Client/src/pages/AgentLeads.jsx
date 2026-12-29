@@ -62,7 +62,7 @@ export default function AgentLeads() {
   if (user?.role !== 'seller' && user?.role !== 'admin') {
     return (
       <div className="flex min-h-screen flex-col bg-white">
-        <main id="main-content" className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pb-24 pt-28 sm:px-6">
+        <main id="main-content" className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 flex flex-1 flex-col pb-24 pt-28">
           <BackButton to="/" label="Back" className="mb-6" />
           <EmptyState
             title="Agent access required"
@@ -80,7 +80,7 @@ export default function AgentLeads() {
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
-      <main id="main-content" className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 pb-24 pt-28 sm:px-6 lg:px-10">
+      <main id="main-content" className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 flex flex-1 flex-col pb-24 pt-28">
         <BackButton to="/" label="Back" className="mb-6" />
         <h1 className="font-serif text-3xl font-semibold text-neutral-900">
           Lead pipeline

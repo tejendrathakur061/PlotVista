@@ -274,7 +274,7 @@ export default function Compare() {
   if (loading || comparisonLoading) {
     return (
       <div className="flex min-h-screen flex-col bg-white">
-        <main id="main-content" className="mx-auto flex-1 max-w-6xl px-4 sm:px-6 pb-24 pt-28">
+        <main id="main-content" className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 flex-1 pb-24 pt-28">
           <p className="text-sm text-neutral-500">Loading comparison…</p>
         </main>
         <Footer />
@@ -285,7 +285,7 @@ export default function Compare() {
   if (effectiveIds.length === 0) {
     return (
       <div className="flex min-h-screen flex-col bg-white">
-        <main id="main-content" className="mx-auto flex flex-1 flex-col items-center justify-center max-w-3xl px-4 sm:px-6 pb-24 pt-28 text-center">
+        <main id="main-content" className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 flex flex-1 flex-col items-center justify-center pb-24 pt-28 text-center">
           <h1 className="font-serif text-3xl font-semibold text-neutral-900">
             No listings to compare
           </h1>
@@ -307,7 +307,7 @@ export default function Compare() {
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
-      <main id="main-content" className="mx-auto flex-1 max-w-6xl px-4 sm:px-6 pb-24 pt-28 lg:px-10">
+      <main id="main-content" className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 flex-1 pb-24 pt-28">
         <BackButton to="/search" label="Back to search" className="mb-6" />
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -342,7 +342,7 @@ export default function Compare() {
               type="button"
               onClick={() => {
                 if (isSharedView) navigate('/compare');
-                else if (window.confirm('Clear all listings from comparison?')) clear();
+                else clear();
               }}
               className="inline-flex h-9 items-center rounded-full border border-neutral-300 px-4 text-xs font-medium text-neutral-700 hover:bg-neutral-50"
             >

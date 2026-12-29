@@ -142,7 +142,7 @@ export default function RecommendedForYouStrip({ user }) {
       <section
         aria-label="Recommended for you"
         aria-busy="true"
-        className="mx-auto max-w-7xl px-4 sm:px-6 py-16 lg:px-10"
+        className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 py-16"
       >
         <div className="h-3 w-20 animate-pulse rounded bg-neutral-100" />
         <div className="mt-3 h-8 w-56 animate-pulse rounded bg-neutral-100" />
@@ -162,7 +162,7 @@ export default function RecommendedForYouStrip({ user }) {
   return (
     <section
       aria-labelledby="recommended-for-you-heading"
-      className="mx-auto max-w-7xl px-4 sm:px-6 py-16 lg:px-10"
+      className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 py-16"
       onKeyDown={(event) => {
         if (event.key === 'Escape') setOpenReasonId(null);
       }}

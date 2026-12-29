@@ -52,12 +52,6 @@ const normalizeOtp = (value) =>
 
 const isSixDigitOtp = (value) => /^\d{6}$/.test(value);
 
-const logDevOtp = (label, email, otp) => {
-  if (process.env.NODE_ENV !== 'production') {
-    console.log(`[dev] ${label} for ${email}: ${otp}`);
-  }
-};
-
 const isEmailConfigError = (error) =>
   error.message?.includes('must be configured') || error.code === 'ECONNREFUSED';
 
@@ -251,7 +245,6 @@ export const signup = async (req, res) => {
       email: user.email,
       purpose: 'signup',
     });
-    logDevOtp('Verification code', user.email, otp);
 
     let emailSent = true;
     try {
@@ -649,7 +642,6 @@ export const resendSignupOtp = async (req, res) => {
       email,
       purpose: 'signup',
     });
-    logDevOtp('Verification code', user.email, otp);
 
     try {
       await sendOtpEmail(user.email, otp, 'signup');
@@ -686,7 +678,6 @@ const sendPasswordResetCode = async (user) => {
     email: user.email,
     purpose: 'password_reset',
   });
-  logDevOtp('Password reset code', user.email, otp);
 
   try {
     await sendOtpEmail(user.email, otp, 'password_reset');

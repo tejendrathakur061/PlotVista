@@ -580,22 +580,25 @@ export default function ListingWizard() {
     : stepDescriptions[currentStep];
 
   return (
-    <div className="min-h-screen bg-neutral-50">
-      <main id="main-content" className="mx-auto max-w-5xl px-5 pb-16 pt-24 sm:px-8">
-        <Link
-          to="/my-listings"
-          className="mb-8 inline-flex items-center gap-2 text-sm text-amber-50 transition hover:text-amber-50 bg-neutral-700 hover:bg-neutral-800 rounded-full px-3 py-2"
-        >
-          <ArrowLeft size={16} aria-hidden="true" />
-          Back to my listings
-        </Link>
+    <div className="flex min-h-screen flex-col bg-stone-50">
+      <main
+        id="main-content"
+        className="mx-auto w-full max-w-[1440px] flex-1 px-6 pb-20 pt-24 sm:px-8 lg:px-12"
+      >
+        <div className="relative mx-auto w-full max-w-5xl">
+          <Link
+            to="/my-listings"
+            className="mb-6 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-neutral-200 bg-white px-4 py-2 text-sm font-medium text-neutral-700 shadow-sm transition-colors hover:border-neutral-300 hover:text-neutral-900 min-[1400px]:absolute min-[1400px]:right-full min-[1400px]:top-0 min-[1400px]:mb-0 min-[1400px]:mr-4"
+          >
+            <ArrowLeft size={15} aria-hidden="true" />
+            Back to my listings
+          </Link>
 
-        <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-9">
-          <header className="mb-8 space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-neutral-500">
+          <header className="mb-6 space-y-2">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-sky-600">
               Seller workspace
             </p>
-            <h1 className="font-heading text-3xl text-neutral-950 sm:text-4xl">
+            <h1 className="font-serif text-3xl font-semibold text-neutral-900 sm:text-4xl">
               {pageTitle}
             </h1>
             <p className="max-w-2xl text-sm leading-6 text-neutral-600">
@@ -603,39 +606,45 @@ export default function ListingWizard() {
             </p>
           </header>
 
-          {readOnly && (
-            <div
-              className="mb-7 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
-              role="status"
-            >
-              This listing is {formState.stage.replace('_', ' ')} and is
-              read-only.
-            </div>
-          )}
-
-          {loadError ? (
-            <div className="space-y-4" role="alert">
-              <p className="text-sm text-red-700">{loadError}</p>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => navigate(0)}
+          <div className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-9">
+            {readOnly && (
+              <div
+                className="mb-7 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+                role="status"
               >
-                Try again
-              </Button>
-            </div>
-          ) : loading ? (
-            <div className="flex min-h-56 items-center justify-center gap-3 text-sm text-neutral-600">
-              <LoaderCircle
-                className="animate-spin"
-                size={18}
-                aria-hidden="true"
-              />
-              <span role="status">Loading listing…</span>
-            </div>
-          ) : (
-            <div className="space-y-8">
-              <WizardProgress currentStep={currentStep} />
+                <span>
+                  This listing is {formState.stage.replace('_', ' ')} and is
+                  read-only.
+                </span>
+              </div>
+            )}
+
+            {loadError ? (
+              <div className="space-y-4" role="alert">
+                <p className="text-sm text-red-700">{loadError}</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => navigate(0)}
+                  className="h-10 rounded-full border-neutral-300 px-5 text-neutral-700"
+                >
+                  Try again
+                </Button>
+              </div>
+            ) : loading ? (
+              <div className="flex min-h-56 items-center justify-center gap-3 text-sm text-neutral-600">
+                <LoaderCircle
+                  className="animate-spin text-sky-600"
+                  size={18}
+                  aria-hidden="true"
+                />
+                <span role="status">Loading listing…</span>
+              </div>
+            ) : (
+              <div className="space-y-8">
+                <div className="rounded-2xl border border-neutral-100 bg-neutral-50/70 p-4 sm:p-5">
+                  <WizardProgress currentStep={currentStep} />
+                </div>
 
               {currentStep === 1 ? (
                 <Step1Basics
@@ -724,15 +733,15 @@ export default function ListingWizard() {
                 />
               ) : (
                 <section
-                  className="min-h-56 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 p-6 sm:p-8"
+                  className="min-h-56 rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 p-6 text-center sm:p-8"
                   aria-labelledby="step-placeholder-title"
                 >
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-neutral-500">
                     Step {currentStep}
                   </p>
                   <h2
                     id="step-placeholder-title"
-                    className="mt-2 font-heading text-2xl text-neutral-950"
+                    className="mt-2 font-serif text-2xl font-semibold text-neutral-900"
                   >
                     {stepTitles[currentStep] || 'Listing details'}
                   </h2>
@@ -743,6 +752,7 @@ export default function ListingWizard() {
               )}
             </div>
           )}
+        </div>
         </div>
       </main>
       <Footer />

@@ -101,7 +101,8 @@ export default function AgentAvailability() {
   if (user?.role !== 'seller' && user?.role !== 'admin') {
     return (
       <div className="flex min-h-screen flex-col bg-white">
-        <main id="main-content" className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pb-24 pt-28 sm:px-6">
+        <main id="main-content" className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 flex flex-1 flex-col pb-24 pt-28">
+        <div className="mx-auto w-full max-w-4xl">
           <BackButton to="/" label="Back" className="mb-6" />
           <EmptyState
             title="Agent access required"
@@ -109,7 +110,8 @@ export default function AgentAvailability() {
             actionLabel="Back to home"
             actionTo="/"
           />
-        </main>
+                </div>
+      </main>
         <Footer />
       </div>
     );
@@ -117,7 +119,8 @@ export default function AgentAvailability() {
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
-      <main id="main-content" className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 pb-24 pt-28 sm:px-6">
+      <main id="main-content" className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 flex flex-1 flex-col pb-24 pt-28">
+        <div className="mx-auto w-full max-w-4xl">
         <BackButton to="/" label="Back" className="mb-6" />
         <h1 className="font-serif text-3xl font-semibold text-neutral-900">Availability</h1>
         <div className="mt-6 flex gap-2">
@@ -202,6 +205,7 @@ export default function AgentAvailability() {
             {slots.slice(0, 20).map((s) => <li key={s}>{new Date(s).toLocaleString()}</li>)}
           </ul>
         </section>
+              </div>
       </main>
       <Footer />
     </div>

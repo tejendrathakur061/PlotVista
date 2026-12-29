@@ -46,7 +46,8 @@ export default function AgentProfile() {
           }}
         />
       )}
-      <main id="main-content" className="mx-auto max-w-4xl px-4 sm:px-6 pb-24 pt-28 lg:px-10">
+      <main id="main-content" className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 pb-24 pt-28">
+        <div className="mx-auto w-full max-w-4xl">
         <Link to="/agents" className="text-sm text-neutral-500 hover:text-neutral-900">
           ← Back to advisors
         </Link>
@@ -77,6 +78,7 @@ export default function AgentProfile() {
             <ReviewsSection agentId={id} summary={agent.reviewSummary} />
           </>
         )}
+              </div>
       </main>
       <Footer />
     </div>

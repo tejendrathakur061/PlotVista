@@ -3,6 +3,7 @@ import Property, { PROPERTY_TYPES, LISTING_TYPES } from '../models/Property.js';
 import SellerVerification from '../models/SellerVerification.js';
 import User from '../models/User.js';
 import { AMENITIES } from '../config/amenities.js';
+import { isSupportedCurrency } from '../config/currency.js';
 import { sendPropertyApprovalEmail } from '../utils/sendPropertyApprovalEmail.js';
 import { getSellerVerificationStatus } from '../utils/sellerVerificationStatus.js';
 import {
@@ -56,6 +57,7 @@ const draftOnlyFields = [
   'deposit',
   'maintenance',
   'rentPeriod',
+  'currency',
   'amenities',
   'photos',
   'address',
@@ -103,6 +105,7 @@ const toPublic = (property) => {
   deposit: property.deposit,
   maintenance: property.maintenance,
   rentPeriod: property.rentPeriod,
+  currency: property.currency || 'USD',
   amenities: property.amenities,
   videos: (property.videos || []).map((video) => ({
     id: video._id?.toString(),
@@ -386,6 +389,17 @@ const validateDraftPayload = (
     res.status(400).json({
       success: false,
       message: 'Rent period must be monthly or yearly.',
+    });
+    return null;
+  }
+
+  if (
+    Object.hasOwn(clean, 'currency') &&
+    !isSupportedCurrency(clean.currency)
+  ) {
+    res.status(400).json({
+      success: false,
+      message: 'Unsupported currency.',
     });
     return null;
   }

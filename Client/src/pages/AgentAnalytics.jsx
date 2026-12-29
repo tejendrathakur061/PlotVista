@@ -167,7 +167,7 @@ export default function AgentAnalytics() {
   if (user?.role !== 'seller' && user?.role !== 'admin') {
     return (
       <div className="min-h-screen bg-white">
-        <main id="main-content" className="mx-auto max-w-3xl px-4 sm:px-6 pt-28">
+        <main id="main-content" className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 pt-28">
           <BackButton to="/" label="Back" className="mb-6" />
           <p className="text-sm text-neutral-500">Agent access required.</p>
         </main>
@@ -197,7 +197,7 @@ export default function AgentAnalytics() {
 
   return (
     <div className="min-h-screen bg-white">
-      <main id="main-content" className="mx-auto max-w-7xl px-4 sm:px-6 pb-24 pt-28 lg:px-10">
+      <main id="main-content" className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 pb-24 pt-28">
         <BackButton to="/" label="Back" className="mb-6" />
         <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <header className="max-w-2xl">

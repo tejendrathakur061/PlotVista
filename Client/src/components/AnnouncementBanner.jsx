@@ -88,7 +88,7 @@ export default function AnnouncementBanner() {
 
   return (
     <div className={`border-b ${classes}`}>
-      <div className="mx-auto flex max-w-7xl items-start justify-between gap-4 px-6 py-3 lg:px-10">
+      <div className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 flex items-start justify-between gap-4 py-3">
         <div className="min-w-0 space-y-1">
           <p className="text-sm font-medium">{announcement.title}</p>
           <p className="text-sm opacity-90">{announcement.body}</p>

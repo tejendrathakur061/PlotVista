@@ -11,7 +11,9 @@ export default function NumericInput({
 }) {
   return (
     <div className="space-y-2">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id} className="text-sm font-medium text-neutral-900">
+        {label}
+      </Label>
       <Input
         id={id}
         name={id}
@@ -24,7 +26,7 @@ export default function NumericInput({
           const nextValue = event.target.value;
           onChange(nextValue === '' ? '' : Number(nextValue));
         }}
-        className="h-auto rounded-xl px-4 py-3"
+        className="h-auto rounded-xl border-neutral-300 bg-white px-4 py-3 text-sm"
       />
     </div>
   );

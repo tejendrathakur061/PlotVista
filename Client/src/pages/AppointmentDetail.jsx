@@ -50,7 +50,8 @@ export default function AppointmentDetail() {
   if (loading || error || !appt) {
     return (
       <div className="flex min-h-screen flex-col bg-white">
-        <main id="main-content" className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 pb-24 pt-28 sm:px-6">
+        <main id="main-content" className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 flex flex-1 flex-col pb-24 pt-28">
+        <div className="mx-auto w-full max-w-4xl">
           {backLink}
           {loading ? (
             <p className="text-sm text-neutral-500">Loading appointment…</p>
@@ -69,7 +70,8 @@ export default function AppointmentDetail() {
               actionTo={backTo}
             />
           )}
-        </main>
+                </div>
+      </main>
         <Footer />
       </div>
     );
@@ -79,7 +81,8 @@ export default function AppointmentDetail() {
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
-      <main id="main-content" className="mx-auto w-full max-w-2xl flex-1 px-4 pb-24 pt-28 sm:px-6">
+      <main id="main-content" className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 flex-1 pb-24 pt-28">
+        <div className="mx-auto w-full max-w-4xl">
         {backLink}
         <h1 className="font-serif text-3xl font-semibold text-neutral-900">Appointment</h1>
         <p className="mt-2 text-sm text-gray-600">Status: {appt.status}</p>
@@ -128,6 +131,7 @@ export default function AppointmentDetail() {
             <button onClick={() => act(() => api.post(`/appointments/${id}/cancel`, { reason: 'Cancelled' }))} className="rounded-full border border-red-300 px-4 py-1.5 text-sm text-red-600">Cancel</button>
           )}
         </div>
+              </div>
       </main>
       <Footer />
     </div>

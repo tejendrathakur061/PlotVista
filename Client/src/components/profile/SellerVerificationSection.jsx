@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Pencil, Upload } from 'lucide-react';
+import {
+  BadgeCheck,
+  Clock,
+  FileText,
+  Pencil,
+  ShieldCheck,
+  Upload,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -230,40 +237,75 @@ export default function SellerVerificationSection() {
       className="scroll-mt-24 space-y-6 rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8"
     >
       <span id="verification" className="block scroll-mt-24" />
-      <div className="space-y-1">
-        <h2 className="font-serif text-2xl font-semibold text-neutral-900">
-          Seller verification
-        </h2>
-        <p className="text-sm text-neutral-500">
-          Verify your agency to build buyer trust. You can revise your details
-          any time; changes will need review again.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex items-start gap-3">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-sky-50 text-sky-600">
+            <ShieldCheck size={17} aria-hidden="true" />
+          </span>
+          <div className="space-y-1">
+            <h2 className="font-serif text-2xl font-semibold text-neutral-900">
+              Seller verification
+            </h2>
+            <p className="text-sm text-neutral-500">
+              Verify your agency to build buyer trust. You can revise your
+              details any time; changes will need review again.
+            </p>
+          </div>
+        </div>
+        {verification && !editing && (
+          <span
+            className={`inline-flex shrink-0 items-center gap-1.5 self-start rounded-full px-3 py-1 text-xs font-medium ${
+              verification.isVerified
+                ? 'bg-emerald-50 text-emerald-700'
+                : 'bg-amber-50 text-amber-700'
+            }`}
+          >
+            {verification.isVerified ? (
+              <BadgeCheck size={14} aria-hidden="true" />
+            ) : (
+              <Clock size={14} aria-hidden="true" />
+            )}
+            {verification.isVerified ? 'Verified' : 'Pending review'}
+          </span>
+        )}
       </div>
 
       {(submitted || verification) && !editing ? (
         verification ? (
           <>
-            <dl className="grid gap-5 text-sm sm:grid-cols-2">
+            <dl className="grid gap-5 rounded-2xl border border-neutral-200 bg-neutral-50/60 p-4 text-sm sm:grid-cols-2 sm:p-5">
               <div className="space-y-1">
-                <dt className="text-neutral-500">License</dt>
+                <dt className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-neutral-500">
+                  <FileText size={12} aria-hidden="true" className="text-sky-600" />
+                  License
+                </dt>
                 <dd className="font-medium text-neutral-900">
                   {verification.license}
                 </dd>
               </div>
               <div className="space-y-1">
-                <dt className="text-neutral-500">Agency name</dt>
+                <dt className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-neutral-500">
+                  <BadgeCheck size={12} aria-hidden="true" className="text-sky-600" />
+                  Agency name
+                </dt>
                 <dd className="font-medium text-neutral-900">
                   {verification.agencyName}
                 </dd>
               </div>
               <div className="space-y-1">
-                <dt className="text-neutral-500">Document type</dt>
+                <dt className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-neutral-500">
+                  <FileText size={12} aria-hidden="true" className="text-sky-600" />
+                  Document type
+                </dt>
                 <dd className="font-medium capitalize text-neutral-900">
                   {verification.documentType?.replace('_', ' ')}
                 </dd>
               </div>
               <div className="space-y-1">
-                <dt className="text-neutral-500">Last updated</dt>
+                <dt className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-neutral-500">
+                  <Clock size={12} aria-hidden="true" className="text-sky-600" />
+                  Last updated
+                </dt>
                 <dd className="font-medium text-neutral-900">
                   {verification.updatedAt || verification.uploadedAt
                     ? new Intl.DateTimeFormat(undefined, {
@@ -276,20 +318,6 @@ export default function SellerVerificationSection() {
                     : '—'}
                 </dd>
               </div>
-              <div className="space-y-1 sm:col-span-2">
-                <dt className="text-neutral-500">Status</dt>
-                <dd>
-                  <span
-                    className={`inline-flex rounded-full px-3 py-0.5 text-xs font-medium ${
-                      verification.isVerified
-                        ? 'bg-emerald-50 text-emerald-700'
-                        : 'bg-amber-50 text-amber-700'
-                    }`}
-                  >
-                    {verification.isVerified ? 'Verified' : 'Pending review'}
-                  </span>
-                </dd>
-              </div>
             </dl>
             <Button
               type="button"
@@ -298,22 +326,31 @@ export default function SellerVerificationSection() {
                 setDocumentFile(null);
                 setEditing(true);
               }}
-              className="gap-2"
+              className="h-10 rounded-full border-neutral-300 bg-white px-4 text-sm text-neutral-700"
             >
-              <Pencil size={16} aria-hidden="true" />
+              <Pencil size={15} aria-hidden="true" />
               Edit details
             </Button>
           </>
         ) : (
-          <p className="text-sm text-neutral-600" role="status">
+          <p
+            className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+            role="status"
+          >
+            <Clock size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
             Verification submitted. Our team will review it shortly.
           </p>
         )
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-5 rounded-2xl border border-neutral-200 bg-neutral-50/60 p-4 sm:p-5"
+        >
           <div className="grid gap-5 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="seller-license">License</Label>
+              <Label htmlFor="seller-license" className="text-sm font-medium text-neutral-900">
+                License
+              </Label>
               <Input
                 id="seller-license"
                 name="license"
@@ -321,12 +358,14 @@ export default function SellerVerificationSection() {
                 required
                 value={form.license}
                 onChange={updateForm}
-                className="h-11 bg-white"
+                className="h-11 rounded-xl border-neutral-300 bg-white px-3.5"
                 placeholder="e.g. RE-LIC-12345"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="seller-agency">Agency name</Label>
+              <Label htmlFor="seller-agency" className="text-sm font-medium text-neutral-900">
+                Agency name
+              </Label>
               <Input
                 id="seller-agency"
                 name="agencyName"
@@ -334,19 +373,24 @@ export default function SellerVerificationSection() {
                 required
                 value={form.agencyName}
                 onChange={updateForm}
-                className="h-11 bg-white"
+                className="h-11 rounded-xl border-neutral-300 bg-white px-3.5"
                 placeholder="Your agency"
               />
             </div>
             <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="seller-document-type">Document type</Label>
+              <Label
+                htmlFor="seller-document-type"
+                className="text-sm font-medium text-neutral-900"
+              >
+                Document type
+              </Label>
               <select
                 id="seller-document-type"
                 name="documentType"
                 required
                 value={form.documentType}
                 onChange={updateForm}
-                className="flex h-11 w-full rounded-md border border-neutral-200 bg-white px-3 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400"
+                className="flex h-11 w-full rounded-xl border border-neutral-300 bg-white px-3.5 text-sm text-neutral-900 outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-100"
               >
                 {DOCUMENT_TYPES.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -356,12 +400,16 @@ export default function SellerVerificationSection() {
               </select>
             </div>
             <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="seller-document">Verification document</Label>
+              <Label htmlFor="seller-document" className="text-sm font-medium text-neutral-900">
+                Verification document
+              </Label>
               <label
                 htmlFor="seller-document"
-                className="flex cursor-pointer items-center gap-3 rounded-md border border-dashed border-neutral-300 bg-neutral-50 px-4 py-3 text-sm text-neutral-700 transition-colors hover:bg-neutral-100"
+                className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-dashed border-sky-200 bg-sky-50/40 px-4 py-3 text-sm text-neutral-700 transition-colors hover:border-sky-400 hover:bg-sky-50"
               >
-                <Upload size={16} aria-hidden="true" />
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white text-sky-600 ring-1 ring-sky-100">
+                  <Upload size={15} aria-hidden="true" />
+                </span>
                 {documentFile
                   ? documentFile.name
                   : submitted
@@ -394,7 +442,7 @@ export default function SellerVerificationSection() {
                     documentType: verification?.documentType || 'license',
                   });
                 }}
-                className="mr-3 h-11 rounded-full px-6"
+                className="mr-3 h-10 rounded-full border-neutral-300 px-5 text-neutral-700"
               >
                 Cancel
               </Button>
@@ -402,7 +450,7 @@ export default function SellerVerificationSection() {
             <Button
               type="submit"
               disabled={submitting}
-              className="h-11 rounded-full bg-sky-600 px-6 hover:bg-sky-700"
+              className="h-10 rounded-full bg-sky-600 px-5 text-sm font-medium text-white hover:bg-sky-700"
             >
               {submitting
                 ? editing

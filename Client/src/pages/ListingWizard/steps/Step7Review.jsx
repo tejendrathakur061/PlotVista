@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
+import { AlertTriangle, ArrowLeft, CheckCircle2, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PROPERTY_TYPE_CONFIG } from '@/config/propertyTypes';
 import { getMissingListingFields } from './reviewValidation';
@@ -25,8 +26,10 @@ const formatValue = (value) => {
 
 function SummarySection({ title, children }) {
   return (
-    <section className="space-y-4 rounded-xl border border-neutral-200 p-4 sm:p-5">
-      <h3 className="font-heading text-lg text-neutral-950">{title}</h3>
+    <section className="space-y-4 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6">
+      <h3 className="border-b border-neutral-100 pb-3 font-serif text-lg font-semibold text-neutral-900">
+        {title}
+      </h3>
       {children}
     </section>
   );
@@ -35,16 +38,27 @@ function SummarySection({ title, children }) {
 function SummaryRows({ rows }) {
   return (
     <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-      {rows.map(([label, value]) => (
-        <div key={label} className="min-w-0 space-y-1">
-          <dt className="text-xs font-medium uppercase tracking-wide text-neutral-500">
-            {label}
-          </dt>
-          <dd className="wrap-break-word text-sm text-neutral-900">
-            {formatValue(value)}
-          </dd>
-        </div>
-      ))}
+      {rows.map(([label, value]) => {
+        const empty =
+          value === null ||
+          value === undefined ||
+          String(value).trim() === '' ||
+          (Array.isArray(value) && value.length === 0);
+        return (
+          <div key={label} className="min-w-0 space-y-1">
+            <dt className="text-[11px] font-medium uppercase tracking-[0.14em] text-neutral-500">
+              {label}
+            </dt>
+            <dd
+              className={`wrap-break-word text-sm ${
+                empty ? 'text-neutral-400' : 'text-neutral-900'
+              }`}
+            >
+              {formatValue(value)}
+            </dd>
+          </div>
+        );
+      })}
     </dl>
   );
 }
@@ -131,8 +145,8 @@ export default function Step7Review({
 
   return (
     <div className="space-y-7">
-      <header className="space-y-2">
-        <h2 className="font-heading text-2xl text-neutral-950">
+      <header className="space-y-1.5">
+        <h2 className="font-serif text-2xl font-semibold text-neutral-900">
           Review your listing
         </h2>
         <p className="text-sm text-neutral-600">
@@ -142,24 +156,28 @@ export default function Step7Review({
 
       {isSubmitted && (
         <p
-          className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+          className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800"
           role="status"
         >
+          <CheckCircle2 size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
           Pending Review — your listing has been submitted.
         </p>
       )}
 
       {isApproved && !isSubmitted && (
         <p
-          className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+          className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
           role="status"
         >
-          Seller verification is approved. Optional listing warnings below do
-          not prevent submission.
+          <CheckCircle2 size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+          <span>
+            Seller verification is approved. Optional listing warnings below do
+            not prevent submission.
+          </span>
         </p>
       )}
 
-      <div className="space-y-4">
+      <div className="space-y-4 rounded-2xl bg-neutral-50/60 p-1 sm:p-2">
         <SummarySection title="Basics">
           <SummaryRows
             rows={[
@@ -216,14 +234,20 @@ export default function Step7Review({
               {formState.photos.map((photo, index) => (
                 <li
                   key={photo.id || photo._id || photo.publicId || index}
-                  className="overflow-hidden rounded-lg border border-neutral-200"
+                  className="overflow-hidden rounded-xl border border-neutral-200 bg-white"
                 >
                   <img
                     src={photo.thumbnailUrl || photo.url}
                     alt={photo.caption || `Listing photo ${index + 1}`}
                     className="h-28 w-full object-cover"
                   />
-                  <p className="px-3 py-2 text-xs text-neutral-700">
+                  <p
+                    className={`px-3 py-2 text-xs ${
+                      photo.isCover
+                        ? 'font-medium text-sky-700'
+                        : 'text-neutral-700'
+                    }`}
+                  >
                     {photo.isCover ? 'Cover photo' : photo.caption || 'Photo'}
                   </p>
                 </li>
@@ -247,18 +271,18 @@ export default function Step7Review({
       </div>
 
       <section
-        className="space-y-3 rounded-xl border border-neutral-200 p-4 sm:p-5"
+        className="space-y-3 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6"
         aria-labelledby="completeness-heading"
       >
         <div className="flex items-center justify-between gap-4">
           <h2
             id="completeness-heading"
-            className="text-sm font-medium text-neutral-900"
+            className="font-serif text-lg font-semibold text-neutral-900"
           >
             Listing completeness
           </h2>
           <span
-            className={`rounded-full px-3 py-1 text-xs font-medium ${
+            className={`rounded-full px-3 py-1 text-xs font-semibold ${
               completenessMet
                 ? 'bg-emerald-50 text-emerald-700'
                 : 'bg-amber-50 text-amber-700'
@@ -289,9 +313,14 @@ export default function Step7Review({
                 ? 'Suggested additions:'
                 : 'Reach 80% to submit. Still missing:'}
             </p>
-            <ul className="mt-2 list-inside list-disc text-sm text-neutral-700">
+            <ul className="mt-2 flex flex-wrap gap-1.5">
               {completenessMissing.map((item) => (
-                <li key={item}>{item}</li>
+                <li
+                  key={item}
+                  className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs text-neutral-700"
+                >
+                  {item}
+                </li>
               ))}
             </ul>
           </div>
@@ -304,39 +333,48 @@ export default function Step7Review({
 
       {formState.profanityFlagged && (
         <div
-          className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"
+          className="flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"
           role="alert"
         >
-          <p className="font-medium">This listing contains flagged content.</p>
-          <p className="mt-1">
-            Remove these words to submit: {formState.profanityReason || 'see the title, description or notes'}.
-          </p>
+          <AlertTriangle size={17} aria-hidden="true" className="mt-0.5 shrink-0" />
+          <div>
+            <p className="font-medium">This listing contains flagged content.</p>
+            <p className="mt-1">
+              Remove these words to submit: {formState.profanityReason || 'see the title, description or notes'}.
+            </p>
+          </div>
         </div>
       )}
 
       {blocking.length > 0 && (
         <div
-          className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"
+          className="flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"
           role="alert"
         >
-          <p className="font-medium">Complete these required fields to submit:</p>
-          <ul className="mt-2 list-inside list-disc">
-            {blocking.map((field) => (
-              <li key={field}>{field}</li>
-            ))}
-          </ul>
+          <AlertTriangle size={17} aria-hidden="true" className="mt-0.5 shrink-0" />
+          <div>
+            <p className="font-medium">Complete these required fields to submit:</p>
+            <ul className="mt-2 list-inside list-disc">
+              {blocking.map((field) => (
+                <li key={field}>{field}</li>
+              ))}
+            </ul>
+          </div>
         </div>
       )}
 
       {warnings.length > 0 && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          <p className="font-medium">Optional listing details to consider adding:</p>
-          <ul className="mt-2 list-inside list-disc">
-            {warnings.map((field) => (
-              <li key={field}>{field}</li>
-            ))}
-          </ul>
-          <p className="mt-2">These do not prevent submission.</p>
+        <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <AlertTriangle size={17} aria-hidden="true" className="mt-0.5 shrink-0" />
+          <div>
+            <p className="font-medium">Optional listing details to consider adding:</p>
+            <ul className="mt-2 list-inside list-disc">
+              {warnings.map((field) => (
+                <li key={field}>{field}</li>
+              ))}
+            </ul>
+            <p className="mt-2">These do not prevent submission.</p>
+          </div>
         </div>
       )}
 
@@ -351,7 +389,7 @@ export default function Step7Review({
           <p>{verificationError}</p>
           <Link
             to="/profile#verification"
-            className="inline-block font-medium underline underline-offset-4"
+            className="inline-flex font-medium text-sky-700 underline underline-offset-4 hover:text-sky-800"
           >
             Go to seller verification
           </Link>
@@ -359,11 +397,11 @@ export default function Step7Review({
       )}
 
       {verificationMessage && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
           <p>{verificationMessage}</p>
           <Link
             to="/profile#verification"
-            className="mt-2 inline-block font-medium underline underline-offset-4"
+            className="mt-2 inline-flex items-center rounded-full bg-white px-3.5 py-1.5 text-xs font-medium text-amber-900 ring-1 ring-amber-200 transition-colors hover:bg-amber-100"
           >
             Go to seller verification
           </Link>
@@ -377,22 +415,25 @@ export default function Step7Review({
       )}
 
       {!readOnly && !isSubmitted && (
-        <div className="flex justify-between border-t border-neutral-200 pt-5">
+        <div className="flex justify-between border-t border-neutral-100 pt-6">
           <Button
             type="button"
             variant="outline"
             onClick={onBack}
             disabled={submitting}
+            className="h-11 rounded-full border-neutral-300 px-5 text-neutral-700"
           >
+            <ArrowLeft aria-hidden="true" />
             Back
           </Button>
           <Button
             type="button"
-            size="lg"
             onClick={() => setConfirmOpen(true)}
             disabled={submitDisabled}
+            className="h-11 rounded-full bg-sky-600 px-6 text-sm font-medium text-white hover:bg-sky-700"
           >
             {submitting ? 'Submitting…' : 'Submit for review'}
+            {!submitting && <Send size={15} aria-hidden="true" />}
           </Button>
         </div>
       )}
@@ -411,12 +452,15 @@ export default function Step7Review({
             aria-modal="true"
             aria-labelledby="submit-confirm-title"
             aria-describedby="submit-confirm-description"
-            className="w-full max-w-md space-y-5 rounded-2xl bg-white p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto"
+            className="w-full max-w-md space-y-5 rounded-3xl bg-white p-5 shadow-2xl sm:p-7 max-h-[90vh] overflow-y-auto"
           >
             <div className="space-y-2">
+              <span className="grid size-11 place-items-center rounded-full bg-sky-50 text-sky-600">
+                <Send size={18} aria-hidden="true" />
+              </span>
               <h2
                 id="submit-confirm-title"
-                className="font-heading text-2xl text-neutral-950"
+                className="font-serif text-2xl font-semibold text-neutral-900"
               >
                 Submit this listing?
               </h2>
@@ -428,12 +472,13 @@ export default function Step7Review({
                 now for admin review?
               </p>
             </div>
-            <div className="flex justify-end gap-3">
+            <div className="flex justify-end gap-3 pt-1">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setConfirmOpen(false)}
                 disabled={submitting}
+                className="h-10 rounded-full border-neutral-300 px-5 text-neutral-700"
               >
                 Cancel
               </Button>
@@ -441,6 +486,7 @@ export default function Step7Review({
                 type="button"
                 onClick={confirmSubmission}
                 disabled={submitting}
+                className="h-10 rounded-full bg-sky-600 px-5 text-sm font-medium text-white hover:bg-sky-700"
               >
                 {submitting ? 'Submitting…' : 'Confirm submit'}
               </Button>
@@ -461,12 +507,15 @@ export default function Step7Review({
             aria-modal="true"
             aria-labelledby="submit-success-title"
             aria-describedby="submit-success-description"
-            className="w-full max-w-md space-y-5 rounded-2xl bg-white p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto"
+            className="w-full max-w-md space-y-5 rounded-3xl bg-white p-5 shadow-2xl sm:p-7 max-h-[90vh] overflow-y-auto"
           >
             <div className="space-y-2">
+              <span className="grid size-11 place-items-center rounded-full bg-emerald-50 text-emerald-600">
+                <CheckCircle2 size={20} aria-hidden="true" />
+              </span>
               <h2
                 id="submit-success-title"
-                className="font-heading text-2xl text-neutral-950"
+                className="font-serif text-2xl font-semibold text-neutral-900"
               >
                 Listing submitted
               </h2>
@@ -480,7 +529,11 @@ export default function Step7Review({
               </p>
             </div>
             <div className="flex justify-end">
-              <Button type="button" onClick={viewListings}>
+              <Button
+                type="button"
+                onClick={viewListings}
+                className="h-10 rounded-full bg-sky-600 px-5 text-sm font-medium text-white hover:bg-sky-700"
+              >
                 View my listings
               </Button>
             </div>

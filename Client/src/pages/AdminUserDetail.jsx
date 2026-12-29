@@ -46,7 +46,7 @@ export default function AdminUserDetail() {
       await api.post(`/admin/users/${id}/ban`, { reason });
       await load();
     } catch (requestError) {
-      alert(requestError.response?.data?.message || requestError.message);
+      setError(requestError.response?.data?.message || requestError.message || 'Action failed.');
     } finally {
       setActing(false);
     }
@@ -62,7 +62,7 @@ export default function AdminUserDetail() {
       await api.post(`/admin/users/${id}/suspend`, { reason, expiresAt });
       await load();
     } catch (requestError) {
-      alert(requestError.response?.data?.message || requestError.message);
+      setError(requestError.response?.data?.message || requestError.message || 'Action failed.');
     } finally {
       setActing(false);
     }
@@ -76,14 +76,14 @@ export default function AdminUserDetail() {
       await api.post(`/admin/users/${id}/reactivate`, { reason });
       await load();
     } catch (requestError) {
-      alert(requestError.response?.data?.message || requestError.message);
+      setError(requestError.response?.data?.message || requestError.message || 'Action failed.');
     } finally {
       setActing(false);
     }
   };
 
   return (
-    <main id="main-content" className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
+    <main id="main-content" className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 py-12">
       <button type="button" onClick={() => navigate('/admin/users')} className="text-sm text-neutral-600 underline">← Back to users</button>
       {error && <p className="mt-4 text-sm text-red-700" role="alert">{error}</p>}
       {loading ? (

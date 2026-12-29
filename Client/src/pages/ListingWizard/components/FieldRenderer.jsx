@@ -19,7 +19,11 @@ export default function FieldRenderer({
     return (
       <label
         htmlFor={inputId}
-        className="flex items-center gap-3 rounded-xl border border-neutral-300 px-4 py-3 text-sm text-neutral-900"
+        className={`flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-sm text-neutral-900 transition-colors ${
+          value
+            ? 'border-sky-600 bg-sky-50'
+            : 'border-neutral-200 bg-white hover:border-neutral-300'
+        } ${disabled ? 'cursor-not-allowed opacity-60' : ''}`}
       >
         <input
           id={inputId}
@@ -29,7 +33,7 @@ export default function FieldRenderer({
           required={required}
           disabled={disabled}
           onChange={(event) => onChange(event.target.checked)}
-          className="size-4 accent-neutral-900"
+          className="size-4 accent-sky-600"
         />
         <span>
           {field.label}
@@ -42,7 +46,10 @@ export default function FieldRenderer({
   if (field.type === 'select') {
     return (
       <div className="space-y-2">
-        <Label htmlFor={inputId}>
+        <Label
+          htmlFor={inputId}
+          className="text-sm font-medium text-neutral-900"
+        >
           {field.label}
           {required ? ' (required)' : ''}
         </Label>
@@ -53,7 +60,7 @@ export default function FieldRenderer({
           required={required}
           disabled={disabled}
           onChange={(event) => onChange(event.target.value)}
-          className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm text-neutral-900 outline-none transition focus:border-neutral-700 focus:ring-2 focus:ring-neutral-200 disabled:cursor-not-allowed disabled:bg-neutral-100"
+          className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm text-neutral-900 outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-100 disabled:cursor-not-allowed disabled:bg-neutral-100"
         >
           <option value="">Select {field.label.toLowerCase()}</option>
           {(field.options || []).map((option) => {
@@ -72,7 +79,10 @@ export default function FieldRenderer({
   if (field.type === 'text' || field.type === 'number') {
     return (
       <div className="space-y-2">
-        <Label htmlFor={inputId}>
+        <Label
+          htmlFor={inputId}
+          className="text-sm font-medium text-neutral-900"
+        >
           {field.label}
           {required ? ' (required)' : ''}
         </Label>
@@ -92,7 +102,7 @@ export default function FieldRenderer({
                 : nextValue,
             );
           }}
-          className="h-auto rounded-xl px-4 py-3"
+          className="h-auto rounded-xl border-neutral-300 bg-white px-4 py-3 text-sm"
         />
       </div>
     );

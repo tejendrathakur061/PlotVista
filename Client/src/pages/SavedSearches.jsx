@@ -190,7 +190,7 @@ export default function SavedSearches() {
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
-      <main id="main-content" className="mx-auto w-full max-w-5xl flex-1 px-6 pb-24 pt-28 lg:px-10">
+      <main id="main-content" className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 flex-1 pb-24 pt-28">
         <BackButton to="/" label="Back" className="mb-6" />
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>

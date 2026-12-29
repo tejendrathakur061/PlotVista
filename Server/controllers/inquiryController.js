@@ -77,9 +77,6 @@ export const createInquiry = async (req, res) => {
       thread.leadStatusChangedAt = thread.leadStatusChangedAt || new Date();
       await thread.save();
     }
-    if (thread && thread.status === 'closed') {
-      return res.status(409).json({ success: false, message: 'This lead is closed.' });
-    }
     if (!thread) {
       thread = await Inquiry.create({
         listingId,
@@ -321,9 +318,6 @@ export const sendMessage = async (req, res) => {
     if (!thread) return;
     if (!isParticipant(thread, req.user._id)) {
       return res.status(403).json({ success: false, message: 'Access denied.' });
-    }
-    if (thread.status === 'closed') {
-      return res.status(409).json({ success: false, message: 'This lead is closed.' });
     }
     const isAgent = String(thread.agentId) === String(req.user._id);
     if (isAgent) {
@@ -828,9 +822,6 @@ export const sendTyping = async (req, res) => {
     if (!thread) return;
     if (!isParticipant(thread, req.user._id)) {
       return res.status(403).json({ success: false, message: 'Access denied.' });
-    }
-    if (thread.status !== 'open') {
-      return res.status(409).json({ success: false, message: 'This lead is closed.' });
     }
 
     const userId = String(req.user._id);

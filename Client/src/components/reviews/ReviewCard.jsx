@@ -63,7 +63,7 @@ export default function ReviewCard({ review, onUpdated }) {
   };
 
   const handleDelete = async () => {
-    if (!window.confirm('Delete this review?')) return;
+
     try {
       await api.delete(`/reviews/${current._id || current.id}`);
       showToast({ type: 'success', title: 'Review removed' });

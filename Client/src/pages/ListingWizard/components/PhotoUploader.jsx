@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import imageCompression from 'browser-image-compression';
+import { ImagePlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import api from '@/lib/api';
 
@@ -199,12 +200,24 @@ export default function PhotoUploader({
 
   return (
     <section className="space-y-4" aria-label="Upload listing photos">
-      <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-neutral-300 px-5 py-8 text-center transition hover:border-neutral-500">
+      <label
+        className={`group flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed px-5 py-8 text-center transition-colors ${
+          disabled || atLimit
+            ? 'cursor-not-allowed border-neutral-200 bg-neutral-50 opacity-60'
+            : 'cursor-pointer border-sky-200 bg-sky-50/40 hover:border-sky-400 hover:bg-sky-50'
+        }`}
+      >
+        <span className="grid size-11 place-items-center rounded-full bg-white text-sky-600 shadow-sm ring-1 ring-sky-100">
+          <ImagePlus size={20} aria-hidden="true" />
+        </span>
         <span className="font-medium text-neutral-900">
           {category === 'floorplan' ? 'Choose floor plans' : 'Choose photos'}
         </span>
-        <span className="text-sm text-neutral-600">
+        <span className="text-sm text-neutral-500">
           JPEG, PNG, or WebP. {category === 'floorplan' ? 'Floor plans' : 'Photos'} are compressed before upload.
+        </span>
+        <span className="mt-1 inline-flex h-8 items-center rounded-full bg-sky-600 px-4 text-xs font-medium text-white transition-colors group-hover:bg-sky-700">
+          {category === 'floorplan' ? 'Browse floor plans' : 'Browse photos'}
         </span>
         <input
           className="sr-only"
@@ -217,7 +230,10 @@ export default function PhotoUploader({
       </label>
 
       {(atLimit || (limitExceeded && activeCount > 0)) && (
-        <p className="text-sm font-medium text-amber-800" role="status">
+        <p
+          className="rounded-xl bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800"
+          role="status"
+        >
           Limit reached ({maxCount})
         </p>
       )}
@@ -227,7 +243,7 @@ export default function PhotoUploader({
           {uploads.map((upload) => (
             <li
               key={upload.id}
-              className="rounded-xl border border-neutral-200 bg-white p-4"
+              className="rounded-2xl border border-neutral-200 bg-white p-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
@@ -248,10 +264,10 @@ export default function PhotoUploader({
                   ) ? (
                     <Button
                       type="button"
-                      size="sm"
                       variant="outline"
                       onClick={() => cancelUpload(upload)}
                       disabled={disabled}
+                      className="h-8 rounded-full border-neutral-300 px-3.5 text-xs text-neutral-700"
                     >
                       Cancel
                     </Button>
@@ -259,18 +275,18 @@ export default function PhotoUploader({
                     <>
                       <Button
                         type="button"
-                        size="sm"
                         variant="outline"
                         onClick={() => retryUpload(upload)}
                         disabled={disabled || atLimit}
+                        className="h-8 rounded-full border-neutral-300 px-3.5 text-xs text-neutral-700"
                       >
                         Retry
                       </Button>
                       <Button
                         type="button"
-                        size="sm"
                         variant="ghost"
                         onClick={() => removeUpload(upload.id)}
+                        className="h-8 rounded-full px-3.5 text-xs text-neutral-600"
                       >
                         Remove
                       </Button>
@@ -280,7 +296,7 @@ export default function PhotoUploader({
               </div>
               {upload.status === 'uploading' && (
                 <progress
-                  className="mt-3 h-2 w-full accent-neutral-900"
+                  className="mt-3 h-2 w-full accent-sky-600"
                   value={upload.progress}
                   max="100"
                   aria-label={`Upload progress for ${upload.file.name}`}

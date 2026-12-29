@@ -69,7 +69,7 @@ export default function SharedCollection() {
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
-      <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-6 pb-24 pt-28 lg:px-10">
+      <main id="main-content" className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 flex-1 pb-24 pt-28">
         <BackButton to="/" label="Back to home" className="mb-6" />
         {loading && (
           <p role="status" className="py-24 text-center text-sm text-neutral-500">

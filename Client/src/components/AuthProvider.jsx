@@ -34,12 +34,15 @@ export function AuthProvider({ children }) {
   const refresh = useCallback(async () => {
     try {
       const { data } = await api.get('/auth/me', { timeout: 8000 });
-      setState({ user: withIds(data?.user), status: 'ready' });
+      const nextUser = withIds(data?.user);
+      setState({ user: nextUser, status: 'ready' });
+      return nextUser;
     } catch (error) {
       setState({
         user: null,
         status: error.response?.status === 401 ? 'ready' : 'error',
       });
+      return null;
     }
   }, []);
 

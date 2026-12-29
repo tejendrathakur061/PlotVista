@@ -8,6 +8,7 @@ import {
   ExternalLink,
   ImageOff,
   MapPin,
+  Paperclip,
   X,
 } from 'lucide-react';
 import Footer from '@/components/layout/Footer';
@@ -258,10 +259,6 @@ export default function ListingDetail() {
   const handleBlock = async () => {
     if (!listing?.agentId || blocked) return;
     const agentName = listing.agentName || 'this agent';
-    const confirmed = window.confirm(
-      `Block ${agentName}? You won't see their listings in search.`,
-    );
-    if (!confirmed) return;
     setBlocking(true);
     try {
       await api.post(`/blocks/${listing.agentId}`);
@@ -706,7 +703,7 @@ export default function ListingDetail() {
           listing?.stage === 'active' ? 'index, follow' : 'noindex, nofollow'
         }
       />
-      <main id="main-content" className="mx-auto max-w-6xl px-4 sm:px-6 pb-24 pt-28 lg:px-10">
+      <main id="main-content" className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 pb-24 pt-28">
         {/* Back returns to the exact search URL (filters, page, map view). */}
         <Link
           to="/search"
@@ -1310,13 +1307,17 @@ export default function ListingDetail() {
               rows={4}
               className="mt-4 w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900"
             />
-            <input
-              type="file"
-              multiple
-              accept="image/jpeg,image/png,image/webp,application/pdf"
-              onChange={(event) => setContactFiles(Array.from(event.target.files || []).slice(0, 3))}
-              className="mt-3 block w-full text-xs text-neutral-600"
-            />
+            <label className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-full border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-800 transition-colors hover:bg-neutral-50 focus-within:ring-2 focus-within:ring-neutral-900">
+              <Paperclip size={16} aria-hidden="true" />
+              Attach files
+              <input
+                type="file"
+                multiple
+                accept="image/jpeg,image/png,image/webp,application/pdf"
+                onChange={(event) => setContactFiles(Array.from(event.target.files || []).slice(0, 3))}
+                className="sr-only"
+              />
+            </label>
             {contactFiles.length > 0 && (
               <p className="mt-1 text-[11px] text-neutral-500">
                 {contactFiles.length} file(s) selected

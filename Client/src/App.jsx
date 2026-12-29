@@ -26,8 +26,8 @@ import ComparisonBar from '@/components/shared/ComparisonBar';
 const Agents = lazy(() => import('@/pages/Agents'));
 const Journal = lazy(() => import('@/pages/Journal'));
 const About = lazy(() => import('@/pages/About'));
-const Careers = lazy(() => import('@/pages/Careers'));
 const Contact = lazy(() => import('@/pages/Contact'));
+const Faq = lazy(() => import('@/pages/Faq'));
 const Help = lazy(() => import('@/pages/Help'));
 const Privacy = lazy(() => import('@/pages/Privacy'));
 const Terms = lazy(() => import('@/pages/Terms'));
@@ -37,9 +37,11 @@ const ReviewNew = lazy(() => import('@/pages/ReviewNew'));
 const MyReviews = lazy(() => import('@/pages/MyReviews'));
 const ListingWizard = lazy(() => import('@/pages/ListingWizard/ListingWizard'));
 const MyListings = lazy(() => import('@/pages/MyListings'));
+const AdminHub = lazy(() => import('@/pages/AdminHub'));
 const AdminListings = lazy(() => import('@/pages/AdminListings'));
 const AdminAgents = lazy(() => import('@/pages/AdminAgents'));
 const AdminReports = lazy(() => import('@/pages/AdminReports'));
+const AdminEnquiries = lazy(() => import('@/pages/AdminEnquiries'));
 const AdminDuplicates = lazy(() => import('@/pages/AdminDuplicates'));
 const AdminAnalytics = lazy(() => import('@/pages/AdminAnalytics'));
 const AdminDecisions = lazy(() => import('@/pages/AdminDecisions'));
@@ -183,8 +185,8 @@ export default function App() {
                       <Route path="/agents/:id" element={<AgentProfile />} />
                       <Route path="/journal" element={<Journal />} />
                       <Route path="/about" element={<About />} />
-                      <Route path="/careers" element={<Careers />} />
                       <Route path="/contact" element={<Contact />} />
+                      <Route path="/faq" element={<Faq />} />
                       <Route path="/help" element={<Help />} />
                       <Route path="/privacy" element={<Privacy />} />
                       <Route path="/terms" element={<Terms />} />
@@ -309,6 +311,7 @@ export default function App() {
                           element={<ListingWizard />}
                         />
                         <Route path="/my-listings" element={<MyListings />} />
+                        <Route path="/admin" element={<AdminHub />} />
                         <Route
                           path="/admin/listings"
                           element={<AdminListings />}
@@ -317,6 +320,10 @@ export default function App() {
                         <Route
                           path="/admin/reports"
                           element={<AdminReports />}
+                        />
+                        <Route
+                          path="/admin/enquiries"
+                          element={<AdminEnquiries />}
                         />
                         <Route
                           path="/admin/duplicates"

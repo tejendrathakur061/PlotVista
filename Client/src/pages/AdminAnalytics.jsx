@@ -5,6 +5,80 @@ import BackButton from '@/components/shared/BackButton';
 
 const ranges = ['7d', '30d', '90d'];
 
+function Shimmer({ className = '' }) {
+  return <div className={`pv-shimmer rounded ${className}`} aria-hidden="true" />;
+}
+
+function AnalyticsSkeleton() {
+  return (
+    <div role="status" aria-label="Loading analytics" className="space-y-8">
+      <section className="mt-8 grid gap-4 md:grid-cols-3">
+        {[0, 1, 2].map((card) => (
+          <div
+            key={card}
+            className="rounded-2xl border border-neutral-200 bg-white p-5"
+          >
+            <Shimmer className="h-3 w-24" />
+            <Shimmer className="mt-3 h-8 w-20" />
+            <Shimmer className="mt-3 h-3 w-40 max-w-full" />
+            <Shimmer className="mt-2 h-3 w-48 max-w-full" />
+            <Shimmer className="mt-2 h-3 w-44 max-w-full" />
+          </div>
+        ))}
+      </section>
+
+      <section className="rounded-2xl border border-neutral-200 bg-white p-5">
+        <Shimmer className="h-3 w-28" />
+        <div className="mt-4 grid grid-cols-3 gap-3 md:grid-cols-6">
+          {Array.from({ length: 6 }, (_, bar) => (
+            <div key={bar} className="flex flex-col items-center gap-2">
+              <Shimmer className="h-24 w-8" />
+              <Shimmer className="h-3 w-16" />
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="grid gap-4 md:grid-cols-2">
+        {[0, 1].map((panel) => (
+          <div
+            key={panel}
+            className="rounded-2xl border border-neutral-200 bg-white p-5"
+          >
+            <Shimmer className="h-3 w-36" />
+            <div className="mt-4 space-y-3">
+              {Array.from({ length: 4 }, (_, row) => (
+                <div key={row}>
+                  <div className="flex justify-between gap-4">
+                    <Shimmer className="h-3 w-28" />
+                    <Shimmer className="h-3 w-8" />
+                  </div>
+                  <Shimmer className="mt-2 h-2 w-full" />
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </section>
+
+      <section className="rounded-2xl border border-neutral-200 bg-white p-5">
+        <Shimmer className="h-3 w-28" />
+        <div className="mt-4 space-y-3">
+          {Array.from({ length: 4 }, (_, row) => (
+            <div key={row} className="grid grid-cols-5 gap-4">
+              <Shimmer className="h-4 w-full" />
+              <Shimmer className="h-4 w-full" />
+              <Shimmer className="h-4 w-full" />
+              <Shimmer className="h-4 w-full" />
+              <Shimmer className="h-4 w-full" />
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
 export default function AdminAnalytics() {
   const { user } = useOutletContext();
   const [since, setSince] = useState('30d');
@@ -42,7 +116,7 @@ export default function AdminAnalytics() {
   const maxTypeCount = Math.max(1, ...(popular.topPropertyTypes || []).map((r) => r.count || 0));
 
   return (
-    <main id="main-content" className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
+    <main id="main-content" className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 py-12">
       <BackButton to="/" label="Back" className="mb-6" />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -57,7 +131,7 @@ export default function AdminAnalytics() {
       {error && <p className="mt-4 text-sm text-red-700" role="alert">{error}</p>}
 
       {loading ? (
-        <p className="mt-8 text-sm text-neutral-500">Loading…</p>
+        <AnalyticsSkeleton />
       ) : (
         <>
           <section className="mt-8 grid gap-4 md:grid-cols-3">

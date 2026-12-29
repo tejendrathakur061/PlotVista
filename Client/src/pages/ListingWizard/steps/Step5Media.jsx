@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Globe, Image as ImageIcon, LayoutGrid, Video } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/shared/useToast';
@@ -29,6 +30,13 @@ export default function Step5Media({
   const [mutationBusy, setMutationBusy] = useState(false);
   const [uploadBusy, setUploadBusy] = useState(false);
   const [actionError, setActionError] = useState('');
+  const photoItems = (photos || []).filter(
+    (photo) => photoCategory(photo) === 'photo',
+  );
+  const floorPlanItems = (photos || []).filter(
+    (photo) => photoCategory(photo) === 'floorplan',
+  );
+  const videoItems = Array.isArray(videos) ? videos : [];
   const [videoCaptionDraft, setVideoCaptionDraft] = useState(
     videoItems[0]?.caption || '',
   );
@@ -36,12 +44,6 @@ export default function Step5Media({
     setVideoCaptionDraft(videoItems[0]?.caption || '');
   }, [videoItems]);
   const canWrite = Boolean(listingId && isDraft && !disabled);
-
-  const photoItems = (photos || []).filter((photo) => photoCategory(photo) === 'photo');
-  const floorPlanItems = (photos || []).filter(
-    (photo) => photoCategory(photo) === 'floorplan',
-  );
-  const videoItems = Array.isArray(videos) ? videos : [];
   const [tourUrl, setTourUrl] = useState(tour360?.embedUrl || '');
   const [tourProvider, setTourProvider] = useState(
     tour360?.provider || 'matterport',
@@ -239,7 +241,7 @@ export default function Step5Media({
 
   const deleteTour = async () => {
     if (!canWrite || mutationBusy || !tour360) return;
-    if (!window.confirm('Delete this 360 tour?')) return;
+
     setMutationBusy(true);
     setActionError('');
     try {
@@ -262,14 +264,22 @@ export default function Step5Media({
   };
 
   return (
-    <section className="space-y-7" aria-labelledby="media-step-title">
-      <header className="space-y-2">
-        <h2
-          id="media-step-title"
-          className="font-heading text-2xl text-neutral-950"
-        >
-          Photos
-        </h2>
+    <section
+      className="space-y-8"
+      aria-labelledby="media-step-title"
+    >
+      <header className="space-y-1.5 border-b border-neutral-100 pb-5">
+        <div className="flex items-center gap-2.5">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-sky-50 text-sky-600">
+            <ImageIcon size={16} aria-hidden="true" />
+          </span>
+          <h2
+            id="media-step-title"
+            className="font-serif text-2xl font-semibold text-neutral-900"
+          >
+            Photos
+          </h2>
+        </div>
         <p className="text-sm text-neutral-600">
           Add and arrange up to 20 photos. Photos are optional.
         </p>
@@ -301,8 +311,15 @@ export default function Step5Media({
       />
       </Suspense>
 
-      <header className="space-y-2 pt-4">
-        <h2 className="font-heading text-2xl text-neutral-950">Floor Plans</h2>
+      <header className="space-y-1.5 border-b border-neutral-100 pb-5 pt-4">
+        <div className="flex items-center gap-2.5">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-sky-50 text-sky-600">
+            <LayoutGrid size={16} aria-hidden="true" />
+          </span>
+          <h2 className="font-serif text-2xl font-semibold text-neutral-900">
+            Floor plans
+          </h2>
+        </div>
         <p className="text-sm text-neutral-600">
           Add up to 5 floor plans. Floor plans are optional.
         </p>
@@ -334,8 +351,15 @@ export default function Step5Media({
       />
       </Suspense>
 
-      <header className="space-y-2 pt-4">
-        <h2 className="font-heading text-2xl text-neutral-950">Video</h2>
+      <header className="space-y-1.5 border-b border-neutral-100 pb-5 pt-4">
+        <div className="flex items-center gap-2.5">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-sky-50 text-sky-600">
+            <Video size={16} aria-hidden="true" />
+          </span>
+          <h2 className="font-serif text-2xl font-semibold text-neutral-900">
+            Video
+          </h2>
+        </div>
         <p className="text-sm text-neutral-600">
           Add one video up to 50 MB (MP4 or WebM). Video is optional.
         </p>
@@ -353,22 +377,22 @@ export default function Step5Media({
       {videoItems.map((video) => (
         <article
           key={video.id}
-          className="space-y-3 rounded-xl border border-neutral-200 bg-white p-4"
+          className="space-y-3 rounded-2xl border border-neutral-200 bg-white p-4"
         >
           {video.thumbnailUrl && (
             <img
               src={video.thumbnailUrl}
               alt={video.caption || 'Video poster'}
-              className="aspect-video w-full rounded-lg object-cover"
+              className="aspect-video w-full rounded-xl object-cover"
             />
           )}
           <video
             src={video.url}
             poster={video.thumbnailUrl}
             controls
-            className="aspect-video w-full rounded-lg bg-black"
+            className="aspect-video w-full rounded-xl bg-black"
           />
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Input
               aria-label="Video caption"
               value={videoCaptionDraft}
@@ -376,24 +400,24 @@ export default function Step5Media({
               placeholder="Add a caption"
               disabled={!canWrite || mutationBusy}
               onChange={(event) => setVideoCaptionDraft(event.target.value)}
-              className="h-9 min-w-0 rounded-lg"
+              className="h-9 min-w-0 flex-1 rounded-full border-neutral-300 bg-white px-3.5 text-sm"
             />
             <Button
               type="button"
-              size="sm"
               variant="outline"
               disabled={!canWrite || mutationBusy}
               onClick={() => saveVideoCaption(video.id, videoCaptionDraft)}
+              className="h-9 shrink-0 rounded-full border-neutral-300 px-3.5 text-xs text-neutral-700"
             >
               Save
             </Button>
             <Button
               type="button"
-              size="sm"
               variant="ghost"
               aria-label="Delete video"
               disabled={!canWrite || mutationBusy}
               onClick={() => deleteVideo(video.id)}
+              className="h-9 shrink-0 rounded-full px-3.5 text-xs text-red-600 hover:bg-red-50 hover:text-red-700"
             >
               Delete
             </Button>
@@ -401,30 +425,35 @@ export default function Step5Media({
         </article>
       ))}
 
-      <header className="space-y-2 pt-4">
-        <h2 className="font-heading text-2xl text-neutral-950">
-          360° Virtual Tour
-        </h2>
+      <header className="space-y-1.5 border-b border-neutral-100 pb-5 pt-4">
+        <div className="flex items-center gap-2.5">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-sky-50 text-sky-600">
+            <Globe size={16} aria-hidden="true" />
+          </span>
+          <h2 className="font-serif text-2xl font-semibold text-neutral-900">
+            360° Virtual Tour
+          </h2>
+        </div>
         <p className="text-sm text-neutral-600">
           Add one embeddable 360° tour (Matterport, Kuula, or YouTube).
         </p>
       </header>
 
-      <div className="space-y-3 rounded-xl border border-neutral-200 bg-white p-4">
+      <div className="grid gap-3 rounded-2xl border border-neutral-200 bg-neutral-50/60 p-5 sm:grid-cols-2">
         <Input
           aria-label="360 tour URL"
           value={tourUrl}
           placeholder="https://..."
           disabled={!canWrite || mutationBusy}
           onChange={(event) => setTourUrl(event.target.value)}
-          className="h-9 rounded-lg"
+          className="h-10 rounded-xl border-neutral-300 bg-white px-3.5 text-sm sm:col-span-2"
         />
         <select
           aria-label="360 tour provider"
           value={tourProvider}
           disabled={!canWrite || mutationBusy}
           onChange={(event) => setTourProvider(event.target.value)}
-          className="h-9 w-full rounded-lg border border-neutral-300 px-3 text-sm"
+          className="h-10 w-full rounded-xl border border-neutral-300 bg-white px-3.5 text-sm"
         >
           <option value="matterport">Matterport</option>
           <option value="kuula">Kuula</option>
@@ -437,37 +466,37 @@ export default function Step5Media({
           placeholder="Add a caption (optional)"
           disabled={!canWrite || mutationBusy}
           onChange={(event) => setTourCaption(event.target.value)}
-          className="h-9 rounded-lg"
+          className="h-10 rounded-xl border-neutral-300 bg-white px-3.5 text-sm"
         />
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
           <Button
             type="button"
-            size="sm"
             variant="outline"
             disabled={!canWrite || mutationBusy || !tourUrl.trim()}
             onClick={saveTour}
+            className="h-9 rounded-full border-neutral-300 px-4 text-xs text-neutral-700"
           >
             {tour360 ? 'Update tour' : 'Save tour'}
           </Button>
           {tour360 && (
             <Button
               type="button"
-              size="sm"
               variant="ghost"
               disabled={!canWrite || mutationBusy}
               onClick={deleteTour}
+              className="h-9 rounded-full px-4 text-xs text-red-600 hover:bg-red-50 hover:text-red-700"
             >
               Delete
             </Button>
           )}
           {tour360 && (
-            <span className="text-sm font-medium text-neutral-700">
+            <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-emerald-50 px-3 text-xs font-medium text-emerald-700">
               360° tour added
             </span>
           )}
         </div>
         {tourError && (
-          <p className="text-sm text-red-700" role="alert">
+          <p className="text-sm text-red-700 sm:col-span-2" role="alert">
             {tourError}
           </p>
         )}
@@ -479,20 +508,21 @@ export default function Step5Media({
         </p>
       )}
 
-      <div className="flex justify-between border-t border-neutral-200 pt-5">
+      <div className="flex justify-between border-t border-neutral-100 pt-6">
         <Button
           type="button"
           variant="outline"
           onClick={onBack}
           disabled={disabled || saving || mutationBusy || uploadBusy}
+          className="h-11 rounded-full border-neutral-300 px-5 text-neutral-700"
         >
           Back
         </Button>
         <Button
           type="button"
-          size="lg"
           onClick={handleNext}
           disabled={!canWrite || saving || mutationBusy || uploadBusy}
+          className="h-11 rounded-full bg-sky-600 px-6 text-sm font-medium text-white hover:bg-sky-700"
         >
           {saving ? 'Saving…' : 'Continue'}
         </Button>

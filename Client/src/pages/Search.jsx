@@ -364,7 +364,7 @@ export default function Search() {
         ).slice(0, 160)}
       />
 
-      <main id="main-content" className="mx-auto max-w-7xl px-4 sm:px-6 pb-20 pt-28 lg:px-10">
+      <main id="main-content" className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 pb-20 pt-28">
         <header className="max-w-3xl">
           <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">
             Explore
@@ -420,7 +420,7 @@ export default function Search() {
           </div>
         </form>
 
-        <div className="mt-12 grid gap-8 lg:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)_21rem]">
+        <div className="mt-10 grid gap-5 lg:grid-cols-[15rem_minmax(0,1fr)] min-[1400px]:grid-cols-[15rem_minmax(0,1fr)_23rem]!">
           <aside
             className={`${filtersOpen ? 'block' : 'hidden'} order-1 lg:order-none lg:block`}
             aria-label="Search filters"
@@ -550,7 +550,7 @@ export default function Search() {
                 </Button>
               </div>
             ) : loading ? (
-              <ul className="mt-6 grid gap-6 sm:grid-cols-2" aria-busy="true" aria-label="Loading listings">
+              <ul className="mt-6 grid gap-5 sm:grid-cols-2" aria-busy="true" aria-label="Loading listings">
                 {[0, 1, 2].map((placeholder) => (
                   <li
                     key={placeholder}
@@ -605,7 +605,7 @@ export default function Search() {
               </div>
             ) : (
               <>
-                <ul className="mt-6 grid gap-6 sm:grid-cols-2">
+                <ul className="mt-6 grid gap-5 sm:grid-cols-2">
                   {results.map((listing) => (
                     <ListingResultCard
                       key={listing.id}
@@ -656,8 +656,8 @@ export default function Search() {
             )}
           </section>
 
-          {/* Map follows the current results. Below xl it sits above the list. */}
-          <div className="order-2 lg:order-none lg:col-span-2 xl:col-span-1 xl:sticky xl:top-24 xl:self-start">
+          {/* Map follows the current results. Below the 3-column breakpoint it sits full width above the list. */}
+          <div className="order-2 lg:order-none lg:col-span-2 min-[1400px]:col-span-1! min-[1400px]:sticky min-[1400px]:top-24 min-[1400px]:self-start">
             <div className="mb-3 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-sm font-semibold text-neutral-900">
@@ -721,7 +721,7 @@ export default function Search() {
             <MapErrorBoundary>
               <Suspense
                 fallback={
-                  <div className="h-[320px] rounded-2xl border border-neutral-200 bg-neutral-100 sm:h-[380px] xl:h-[560px]" />
+                  <div className="h-[360px] rounded-2xl border border-neutral-200 bg-neutral-100 sm:h-[420px] min-[1400px]:h-[calc(100dvh-17rem)]! min-[1400px]:max-h-[760px] min-[1400px]:min-h-[460px]" />
                 }
               >
                 <SearchMap

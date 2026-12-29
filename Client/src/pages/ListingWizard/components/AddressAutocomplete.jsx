@@ -137,7 +137,12 @@ export default function AddressAutocomplete({
 
   return (
     <div className="relative space-y-2">
-      <Label htmlFor="listing-address">Address</Label>
+      <Label
+        htmlFor="listing-address"
+        className="text-sm font-medium text-neutral-900"
+      >
+        Address
+      </Label>
       {manualEntry ? (
         <div className="space-y-2">
           <Input
@@ -148,11 +153,11 @@ export default function AddressAutocomplete({
             disabled={disabled}
             onChange={handleAddressInput}
             placeholder="Enter the property address"
-            className="h-auto rounded-xl px-4 py-3"
+            className="h-auto rounded-xl border-neutral-300 bg-white px-4 py-3 text-sm"
           />
           <button
             type="button"
-            className="text-sm font-medium text-neutral-700 underline underline-offset-4 disabled:opacity-50"
+            className="text-sm font-medium text-sky-700 underline underline-offset-4 disabled:opacity-50"
             onClick={() => {
               setManualEntry(false);
               setIsOpen(true);
@@ -179,7 +184,7 @@ export default function AddressAutocomplete({
               onFocus={() => setIsOpen(true)}
               onKeyDown={handleKeyDown}
               placeholder="Search address, city, or neighborhood"
-              className="h-auto rounded-xl px-4 py-3 pr-10"
+              className="h-auto rounded-xl border-neutral-300 bg-white px-4 py-3 pr-10 text-sm"
             />
             {isSearching && (
               <LoaderCircle
@@ -194,7 +199,7 @@ export default function AddressAutocomplete({
             <ul
               id="address-suggestions"
               role="listbox"
-              className="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-neutral-200 bg-white p-1 shadow-lg"
+              className="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-neutral-200 bg-white p-1 shadow-lg [scrollbar-color:#d4d4d4_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-neutral-300"
             >
               {suggestions.map((suggestion, index) => {
                 const selected =
@@ -209,7 +214,7 @@ export default function AddressAutocomplete({
                       aria-selected={selected || active}
                       className={`flex w-full items-start gap-3 rounded-lg px-3 py-3 text-left text-sm ${
                         selected || active
-                          ? 'bg-neutral-100 text-neutral-950'
+                          ? 'bg-sky-50 text-neutral-950'
                           : 'text-neutral-700 hover:bg-neutral-50'
                       }`}
                       onMouseDown={(event) => event.preventDefault()}
@@ -229,13 +234,13 @@ export default function AddressAutocomplete({
           )}
 
           {showNoResults && (
-            <div className="space-y-2 rounded-lg border border-neutral-200 bg-white px-3 py-3 text-sm shadow-sm">
+            <div className="space-y-2 rounded-xl border border-neutral-200 bg-white px-3 py-3 text-sm shadow-sm">
               <p className="text-neutral-600">
                 {searchError || 'No results. Enter manually'}
               </p>
               <button
                 type="button"
-                className="font-medium text-neutral-900 underline underline-offset-4"
+                className="font-medium text-sky-700 underline underline-offset-4"
                 onClick={() => {
                   setManualEntry(true);
                   setIsOpen(false);

@@ -64,7 +64,8 @@ export default function Navbar() {
   const menuRef = useRef(null);
 
   const transparent = isHome && !scrolled;
-  const profileMenuOpen = profilePinned || profileHovered;
+  const isAdmin = user?.role === 'admin';
+  const profileMenuOpen = !isAdmin && (profilePinned || profileHovered);
 
   useEffect(() => {
     setMobileOpen(false);
@@ -190,7 +191,7 @@ export default function Navbar() {
           : 'border-b border-neutral-200/70 bg-white/90 shadow-[0_8px_30px_-24px_rgba(15,23,42,0.45)] backdrop-blur-xl'
       }`}
     >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:gap-6 sm:px-6 lg:px-10">
+      <div className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 flex h-16 items-center justify-between gap-2 sm:gap-6">
         <div className="flex items-center gap-2 sm:gap-3">
           {user && (
             <button
@@ -359,14 +360,25 @@ export default function Navbar() {
               <div
                 ref={menuRef}
                 className="relative"
-                onMouseEnter={() => setProfileHovered(true)}
-                onMouseLeave={() => setProfileHovered(false)}
+                onMouseEnter={() => {
+                  if (!isAdmin) setProfileHovered(true);
+                }}
+                onMouseLeave={() => {
+                  if (!isAdmin) setProfileHovered(false);
+                }}
               >
                 <button
                   type="button"
-                  onClick={() => setProfilePinned((pinned) => !pinned)}
-                  aria-haspopup="menu"
-                  aria-expanded={profileMenuOpen}
+                  onClick={() => {
+                    if (isAdmin) {
+                      navigate('/admin');
+                      return;
+                    }
+                    setProfilePinned((pinned) => !pinned);
+                  }}
+                  aria-haspopup={isAdmin ? undefined : 'menu'}
+                  aria-expanded={isAdmin ? undefined : profileMenuOpen}
+                  aria-label={isAdmin ? 'Open admin panel' : undefined}
                   className={`flex items-center gap-2 rounded-full border py-1 pl-1 pr-2 transition-all duration-200 ${
                     profileMenuOpen ? 'shadow-sm' : ''
                   } ${
@@ -404,15 +416,17 @@ export default function Navbar() {
                   >
                     {user.name}
                   </span>
-                  <ChevronDown
-                    size={14}
-                    className={`transition-transform duration-200 ${
-                      profileMenuOpen ? 'rotate-180' : ''
-                    } ${transparent ? 'text-white/70' : 'text-neutral-500'}`}
-                  />
+                  {!isAdmin && (
+                    <ChevronDown
+                      size={14}
+                      className={`transition-transform duration-200 ${
+                        profileMenuOpen ? 'rotate-180' : ''
+                      } ${transparent ? 'text-white/70' : 'text-neutral-500'}`}
+                    />
+                  )}
                 </button>
 
-                {profileMenuOpen && (
+                {!isAdmin && profileMenuOpen && (
                   <>
                     <div
                       aria-hidden="true"
@@ -573,7 +587,7 @@ export default function Navbar() {
 
       {mobileOpen && user && (
         <div className="max-h-[calc(100vh-4rem)] overflow-y-auto overscroll-contain border-t border-neutral-200 bg-white md:hidden">
-          <nav className="mx-auto max-w-7xl space-y-1 px-4 sm:px-6 py-4">
+          <nav className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 space-y-1 py-4">
             {NAV_LINKS.map((link) => (
               <NavLink
                 key={link.to}
@@ -801,14 +815,8 @@ export default function Navbar() {
               </details>
             )}
             {user.role === 'admin' && (
-              <details className="group" open>
-                <summary className="flex cursor-pointer list-none items-center justify-between px-3 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
-                  <span>Admin</span>
-                  <Plus size={14} strokeWidth={3} className="group-open:hidden" />
-                  <Minus size={14} strokeWidth={3} className="hidden group-open:block" />
-                </summary>
               <NavLink
-                to="/admin/listings"
+                to="/admin"
                 className={({ isActive }) =>
                   `block rounded-lg px-3 py-2 text-sm font-medium ${
                     isActive
@@ -817,57 +825,8 @@ export default function Navbar() {
                   }`
                 }
               >
-                Review listings
+                Admin panel
               </NavLink>
-              <NavLink
-                to="/admin/agents"
-                className={({ isActive }) =>
-                  `block rounded-lg px-3 py-2 text-sm font-medium ${
-                    isActive
-                      ? 'bg-neutral-100 text-neutral-900'
-                      : 'text-neutral-700 hover:bg-neutral-50'
-                  }`
-                }
-              >
-                                Agent approvals
-              </NavLink>
-              <NavLink
-                to="/admin/users"
-                className={({ isActive }) =>
-                  `block rounded-lg px-3 py-2 text-sm font-medium ${
-                    isActive
-                      ? 'bg-neutral-100 text-neutral-900'
-                      : 'text-neutral-700 hover:bg-neutral-50'
-                  }`
-                }
-              >
-                Users
-              </NavLink>
-              <NavLink to="/admin/moderation/queue" className={({ isActive }) => `block rounded-lg px-3 py-2 text-sm font-medium ${isActive ? 'bg-neutral-100 text-neutral-900' : 'text-neutral-700 hover:bg-neutral-50'}`}>
-                Moderation
-              </NavLink>
-              <NavLink to="/admin/analytics" className={({ isActive }) => `block rounded-lg px-3 py-2 text-sm font-medium ${isActive ? 'bg-neutral-100 text-neutral-900' : 'text-neutral-700 hover:bg-neutral-50'}`}>
-                Platform analytics
-              </NavLink>
-              <NavLink to="/admin/decisions" className={({ isActive }) => `block rounded-lg px-3 py-2 text-sm font-medium ${isActive ? 'bg-neutral-100 text-neutral-900' : 'text-neutral-700 hover:bg-neutral-50'}`}>
-                Decisions
-              </NavLink>
-              <NavLink to="/admin/audit" className={({ isActive }) => `block rounded-lg px-3 py-2 text-sm font-medium ${isActive ? 'bg-neutral-100 text-neutral-900' : 'text-neutral-700 hover:bg-neutral-50'}`}>
-                Audit Trail
-              </NavLink>
-              <NavLink to="/admin/feature-flags" className={({ isActive }) => `block rounded-lg px-3 py-2 text-sm font-medium ${isActive ? 'bg-neutral-100 text-neutral-900' : 'text-neutral-700 hover:bg-neutral-50'}`}>
-                Feature Flags
-              </NavLink>
-              <NavLink to="/admin/announcements" className={({ isActive }) => `block rounded-lg px-3 py-2 text-sm font-medium ${isActive ? 'bg-neutral-100 text-neutral-900' : 'text-neutral-700 hover:bg-neutral-50'}`}>
-                Announcements
-              </NavLink>
-              <NavLink to="/admin/content" className={({ isActive }) => `block rounded-lg px-3 py-2 text-sm font-medium ${isActive ? 'bg-neutral-100 text-neutral-900' : 'text-neutral-700 hover:bg-neutral-50'}`}>
-                Content
-              </NavLink>
-              <NavLink to="/admin/deals" className={({ isActive }) => `block rounded-lg px-3 py-2 text-sm font-medium ${isActive ? 'bg-neutral-100 text-neutral-900' : 'text-neutral-700 hover:bg-neutral-50'}`}>
-                All deals
-              </NavLink>
-              </details>
             )}
             {user.role === 'seller' && (
               <Link

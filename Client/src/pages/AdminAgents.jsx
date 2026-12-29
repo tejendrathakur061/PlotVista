@@ -94,7 +94,7 @@ export default function AdminAgents() {
 
   return (
     <div className="min-h-screen bg-white">
-      <main id="main-content" className="mx-auto max-w-5xl px-4 sm:px-6 pb-24 pt-28 lg:px-10">
+      <main id="main-content" className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 pb-24 pt-28">
         <BackButton to="/" label="Back" className="mb-6" />
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>

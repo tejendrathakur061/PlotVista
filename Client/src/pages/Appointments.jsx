@@ -27,7 +27,7 @@ export default function Appointments() {
   useEffect(() => { load(); }, []);
 
   const cancel = async (id) => {
-    if (!window.confirm('Cancel this appointment?')) return;
+
     try {
       await api.post(`/appointments/${id}/cancel`, { reason: 'Buyer cancelled' });
       await load();
@@ -38,7 +38,7 @@ export default function Appointments() {
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
-      <main id="main-content" className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 pb-24 pt-28 sm:px-6">
+      <main id="main-content" className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 flex flex-1 flex-col pb-24 pt-28">
         <BackButton to="/" label="Back" className="mb-6" />
         <h1 className="font-serif text-3xl font-semibold text-neutral-900">My appointments</h1>
         {loading ? (

@@ -1,3 +1,4 @@
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AMENITIES } from '@/config/amenities';
 import NumericInput from '../components/NumericInput';
@@ -34,14 +35,14 @@ export default function Step4Attributes({
 
   return (
     <form
-      className="space-y-7"
+      className="space-y-8"
       onSubmit={(event) => {
         event.preventDefault();
         onNext();
       }}
     >
-      <header className="space-y-2">
-        <h2 className="font-heading text-2xl text-neutral-950">
+      <header className="space-y-1.5">
+        <h2 className="font-serif text-2xl font-semibold text-neutral-900">
           Attributes &amp; amenities
         </h2>
         <p className="text-sm text-neutral-600">
@@ -49,7 +50,7 @@ export default function Step4Attributes({
         </p>
       </header>
 
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid gap-5 rounded-2xl border border-neutral-200 bg-neutral-50/60 p-5 sm:grid-cols-3 sm:p-6">
         <NumericInput
           id="bedrooms"
           label="Bedrooms"
@@ -79,23 +80,32 @@ export default function Step4Attributes({
         <legend className="text-sm font-medium text-neutral-900">
           Furnishing
         </legend>
-        <div className="flex flex-wrap gap-4">
-          {FURNISHING_OPTIONS.map((option) => (
-            <label
-              key={option.value}
-              className="flex items-center gap-2 text-sm text-neutral-800"
-            >
-              <input
-                type="radio"
-                name="furnishing"
-                value={option.value}
-                checked={formState.furnishing === option.value}
-                onChange={(event) => onChange('furnishing', event.target.value)}
-                className="accent-neutral-900"
-              />
-              {option.label}
-            </label>
-          ))}
+        <div className="flex flex-wrap gap-2">
+          {FURNISHING_OPTIONS.map((option) => {
+            const checked = formState.furnishing === option.value;
+            return (
+              <label
+                key={option.value}
+                className={`inline-flex cursor-pointer items-center rounded-full border px-4 py-2 text-sm transition-colors ${
+                  checked
+                    ? 'border-sky-600 bg-sky-50 font-medium text-sky-900'
+                    : 'border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300'
+                } ${disabled ? 'cursor-not-allowed opacity-60' : ''}`}
+              >
+                <input
+                  type="radio"
+                  name="furnishing"
+                  value={option.value}
+                  checked={checked}
+                  onChange={(event) =>
+                    onChange('furnishing', event.target.value)
+                  }
+                  className="sr-only"
+                />
+                {option.label}
+              </label>
+            );
+          })}
         </div>
       </fieldset>
 
@@ -103,23 +113,40 @@ export default function Step4Attributes({
         <legend className="text-sm font-medium text-neutral-900">
           Amenities
         </legend>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {AMENITIES.map((amenity) => (
-            <label
-              key={amenity}
-              className="flex items-center gap-3 rounded-xl border border-neutral-300 px-4 py-3 text-sm text-neutral-800"
-            >
-              <input
-                type="checkbox"
-                name="amenities"
-                value={amenity}
-                checked={amenities.includes(amenity)}
-                onChange={() => toggleAmenity(amenity)}
-                className="size-4 accent-neutral-900"
-              />
-              {formatAmenity(amenity)}
-            </label>
-          ))}
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          {AMENITIES.map((amenity) => {
+            const checked = amenities.includes(amenity);
+            return (
+              <label
+                key={amenity}
+                className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-3 text-sm transition-colors ${
+                  checked
+                    ? 'border-sky-600 bg-sky-50 text-sky-900'
+                    : 'border-neutral-200 bg-white text-neutral-800 hover:border-neutral-300'
+                } ${disabled ? 'cursor-not-allowed opacity-60' : ''}`}
+              >
+                <input
+                  type="checkbox"
+                  name="amenities"
+                  value={amenity}
+                  checked={checked}
+                  onChange={() => toggleAmenity(amenity)}
+                  className="peer sr-only"
+                />
+                <span
+                  className={`grid size-5 shrink-0 place-items-center rounded-md border transition-colors ${
+                    checked
+                      ? 'border-sky-600 bg-sky-600 text-white'
+                      : 'border-neutral-300 bg-white text-transparent'
+                  }`}
+                  aria-hidden="true"
+                >
+                  <Check size={12} strokeWidth={3} />
+                </span>
+                <span className="font-medium">{formatAmenity(amenity)}</span>
+              </label>
+            );
+          })}
         </div>
       </fieldset>
 
@@ -129,17 +156,24 @@ export default function Step4Attributes({
         </p>
       )}
 
-      <div className="flex justify-between border-t border-neutral-200 pt-5">
+      <div className="flex justify-between border-t border-neutral-100 pt-6">
         <Button
           type="button"
           variant="outline"
           onClick={onBack}
           disabled={disabled || saving}
+          className="h-11 rounded-full border-neutral-300 px-5 text-neutral-700"
         >
+          <ArrowLeft aria-hidden="true" />
           Back
         </Button>
-        <Button type="submit" size="lg" disabled={disabled || saving}>
+        <Button
+          type="submit"
+          disabled={disabled || saving}
+          className="h-11 rounded-full bg-sky-600 px-6 text-sm font-medium text-white hover:bg-sky-700"
+        >
           {saving ? 'Saving…' : 'Next'}
+          {!saving && <ArrowRight aria-hidden="true" />}
         </Button>
       </div>
     </form>

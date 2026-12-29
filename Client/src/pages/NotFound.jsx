@@ -7,7 +7,7 @@ export default function NotFound() {
   return (
     <div className="relative flex min-h-screen flex-col bg-neutral-50">
       {/* Top bar with brand */}
-      <header className="flex items-center justify-between px-6 py-6 lg:px-10">
+      <header className="mx-auto flex w-full max-w-[1440px] items-center justify-between px-6 py-6 sm:px-8 lg:px-12">
         <BrandLogo to="/" />
         <Link
           to="/"
@@ -18,7 +18,7 @@ export default function NotFound() {
       </header>
 
       {/* Centered content */}
-      <main id="main-content" className="relative flex flex-1 items-center justify-center overflow-hidden px-6">
+      <main id="main-content" className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 relative flex flex-1 items-center justify-center overflow-hidden">
         {/* Subtle oversized background 404 */}
         <span className="pointer-events-none absolute select-none font-serif text-[28rem] font-semibold leading-none text-neutral-200/60">
           404

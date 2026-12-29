@@ -454,7 +454,7 @@ export default function SearchMap({
         // viewport filter would never be reported.
         zoomAnimation={false}
         aria-label="Map of search results"
-        className="z-0 h-[320px] w-full sm:h-[380px] xl:h-[560px]"
+        className="z-0 h-[360px] w-full sm:h-[420px] min-[1400px]:h-[calc(100dvh-17rem)]! min-[1400px]:max-h-[760px] min-[1400px]:min-h-[460px]"
       >
         <MapTiles key={tileAttempt} onStatus={setTileStatus} />
         <MapEvents
