@@ -57,17 +57,33 @@ import { startOrphanedMediaCleanupJob } from './jobs/orphanedMediaCleanupJob.js'
 import { DIGEST_ENABLED } from './config/notificationDigest.js';
 
 const app = express();
+app.set('trust proxy', 1);
 
-const frontendOrigin = process.env.FRONTEND_URL?.replace(/\/$/, '');
-if (!frontendOrigin && process.env.NODE_ENV === 'production') {
-  throw new Error('FRONTEND_URL must be set in production.');
+const isProduction = process.env.NODE_ENV === 'production';
+const frontendOriginsRaw = process.env.FRONTEND_URL || '';
+const frontendOrigins = frontendOriginsRaw
+  .split(',')
+  .map((o) => o.trim().replace(/\/$/, ''))
+  .filter(Boolean);
+
+if (isProduction && frontendOrigins.length === 0) {
+  console.error('FRONTEND_URL is missing in production. CORS will block all browser requests.');
 }
-const allowedOrigins = frontendOrigin
-  ? [frontendOrigin, 'http://127.0.0.1:5173', 'http://localhost:5173']
-  : ['http://127.0.0.1:5173', 'http://localhost:5173'];
+
+const devOrigins = ['http://127.0.0.1:5173', 'http://localhost:5173'];
+const allowedOrigins = isProduction
+  ? frontendOrigins
+  : [...frontendOrigins, ...devOrigins];
+
+
 app.use(
   cors({
-    origin: allowedOrigins,
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true); // non-browser clients
+      if (allowedOrigins.includes(origin)) return callback(null, true);
+      if (!isProduction) return callback(null, true);
+      return callback(new Error('Not allowed by CORS'));
+    },
     credentials: true,
   }),
 );
