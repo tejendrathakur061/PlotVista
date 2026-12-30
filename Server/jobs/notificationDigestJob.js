@@ -1,7 +1,7 @@
 import User from '../models/User.js';
 import Notification from '../models/Notification.js';
 import NotificationPreference from '../models/NotificationPreference.js';
-import transporter from '../config/mailer.js';
+import { sendEmail } from '../utils/email.js';
 import {
   DIGEST_BATCH_SIZE,
   DIGEST_INTERVAL_MS,
@@ -136,7 +136,7 @@ export const runOnce = async ({ now = new Date(), batchSize = DIGEST_BATCH_SIZE 
     const text = lines.join('\n').trim();
 
     try {
-      await transporter.sendMail({
+      await sendEmail({
         to: user.email,
         subject: digestSubject(),
         text,

@@ -1,4 +1,4 @@
-import transporter from '../config/mailer.js';
+import { sendEmail } from './email.js';
 
 const escapeHtml = (value) =>
   String(value).replace(
@@ -18,8 +18,7 @@ export const sendPropertyApprovalEmail = async ({ email, name, title }) => {
   const safeTitle = escapeHtml(title || 'your property');
   const year = new Date().getFullYear();
 
-  await transporter.sendMail({
-    from: `"PlotVista" <${process.env.EMAIL_USER}>`,
+  await sendEmail({
     to: email,
     subject: 'Congratulations — your PlotVista listing is now live',
     html: `

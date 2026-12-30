@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import Notification from '../models/Notification.js';
 import NotificationPreference from '../models/NotificationPreference.js';
 import User from '../models/User.js';
-import transporter from '../config/mailer.js';
+import { sendEmail } from '../utils/email.js';
 import { buildSavedSearchEmail } from '../utils/savedSearchEmail.js';
 import {
   NOTIFICATION_EVENTS,
@@ -141,7 +141,7 @@ export const notify = async (userId, eventType, payload = {}) => {
         text: savedSearchEmail?.text || textFor(payload),
       };
       if (savedSearchEmail?.html) mail.html = savedSearchEmail.html;
-      await transporter.sendMail(mail);
+      await sendEmail(mail);
       channelsDelivered.push('email');
     } catch (error) {
       emailError = error;

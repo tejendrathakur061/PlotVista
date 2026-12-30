@@ -1,4 +1,4 @@
-import transporter from '../config/mailer.js';
+import { sendEmail } from './email.js';
 
 const COPY = {
   signup: {
@@ -33,8 +33,7 @@ export const sendOtpEmail = async (email, otp, purpose = 'signup') => {
   const spacedCode = code.split('').join(' ');
   const year = new Date().getFullYear();
 
-  await transporter.sendMail({
-    from: `"PlotVista" <${process.env.EMAIL_USER}>`,
+  await sendEmail({
     to: email,
     subject: copy.subject,
     text: `Your ${

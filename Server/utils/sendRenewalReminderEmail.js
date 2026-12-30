@@ -1,4 +1,4 @@
-import transporter from '../config/mailer.js';
+import { sendEmail } from './email.js';
 
 const escapeHtml = (value) =>
   String(value).replace(
@@ -34,8 +34,7 @@ export const sendRenewalReminderEmail = async ({
   const year = new Date().getFullYear();
   const subject = 'Your listing is about to expire — renew it?';
 
-  await transporter.sendMail({
-    from: `"PlotVista" <${process.env.EMAIL_USER}>`,
+  await sendEmail({
     to: email,
     subject,
     html: `

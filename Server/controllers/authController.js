@@ -246,24 +246,31 @@ export const signup = async (req, res) => {
       purpose: 'signup',
     });
 
-    let emailSent = true;
     try {
       await sendOtpEmail(user.email, otp, 'signup');
     } catch (emailError) {
-      emailSent = false;
       console.error('Signup verification code email error:', emailError.message);
-      // Keep the unverified account instead of deleting it. The user can ask
-      // for a new code from the signup modal or the login page.
+      // Remove the half-created account so signup and Google linking are not
+      // blocked by an unverified record when email delivery is down.
+      await Promise.allSettled([
+        Otp.deleteMany({ userId: user._id, purpose: 'signup' }),
+        User.deleteOne({ _id: user._id, isVerified: false }),
+      ]);
+      return res.status(503).json({
+        success: false,
+        message: emailFailureMessage(
+          emailError,
+          'Could not send the verification email. Please try again.',
+        ),
+      });
     }
 
     return res.status(201).json({
       success: true,
       requiresOtp: true,
       email: user.email,
-      emailSent,
-      message: emailSent
-        ? 'Signup successful. Enter the 6-digit code we sent to your email.'
-        : 'Account created, but the verification code could not be sent. Use "Resend code".',
+      emailSent: true,
+      message: 'Signup successful. Enter the 6-digit code we sent to your email.',
     });
   } catch (error) {
     console.error('Signup error:', error.message);
@@ -365,6 +372,13 @@ export const login = async (req, res) => {
     const user = await User.findOne({ email: normalizedEmail });
 
     if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid email or password.',
+      });
+    }
+
+    if (!user.password) {
       return res.status(401).json({
         success: false,
         message: 'Invalid email or password.',
@@ -1451,14 +1465,22 @@ export const googleAuthCallback = async (req, res) => {
 
       if (!user.googleId) {
         if (!user.isVerified) {
-          clearOAuthCookies();
-          return res.redirect(`${frontendUrl}/login?error=email_not_verified`);
+          // Google has verified this email address. Let it claim the stale
+          // unverified signup, and remove the old password so it cannot be
+          // used to sign in after the takeover.
+          user.googleId = googleId;
+          user.authProvider = 'google';
+          user.isVerified = true;
+          user.set('password', undefined);
+          await Otp.deleteMany({ userId: user._id, purpose: 'signup' });
+          await user.save();
+        } else {
+          user.googleId = googleId;
+          user.authProvider = user.password ? 'both' : 'google';
+          user.isVerified = true;
+          linkedNow = Boolean(user.password);
+          await user.save();
         }
-        user.googleId = googleId;
-        user.authProvider = user.password ? 'both' : 'google';
-        user.isVerified = true;
-        linkedNow = Boolean(user.password);
-        await user.save();
       }
     } else {
       let userName = displayName

@@ -1,4 +1,4 @@
-import transporter from '../config/mailer.js';
+import { sendEmail } from './email.js';
 
 const escapeHtml = (value) =>
   String(value)
@@ -71,8 +71,7 @@ export const sendWelcomeEmail = async (email, { role = 'buyer', name = '' } = {}
   const safeName = escapeHtml(firstName);
   const year = new Date().getFullYear();
 
-  await transporter.sendMail({
-    from: `"PlotVista" <${process.env.EMAIL_USER}>`,
+  await sendEmail({
     to: email,
     subject: copy.subject,
     text: [
