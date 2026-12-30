@@ -11,7 +11,7 @@ const buildCopy = (frontendUrl) => ({
   buyer: {
     subject: 'Welcome to PlotVista — your account is ready',
     preheader: 'Your PlotVista buyer account is verified and ready.',
-    heading: 'Your home search starts here',
+    heading: 'Your property search starts here',
     intro:
       'Thank you for verifying your email address. Your buyer account is now active, and we are pleased to welcome you. PlotVista brings carefully selected homes and trusted advisors together in one calm place.',
     steps: [

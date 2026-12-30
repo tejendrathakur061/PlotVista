@@ -7,12 +7,13 @@ import SiteContent from '../models/SiteContent.js';
 const DEFAULT_CONTENT = [
   {
     key: 'home_meta_title',
-    value: 'PropVista — Find your next home',
+    value: 'PlotVista — Find your next property',
     description: 'SEO title for the home page.',
   },
   {
     key: 'home_meta_description',
-    value: 'Discover thoughtfully selected homes across India with PropVista.',
+    value:
+      'Discover thoughtfully selected properties across India with PlotVista.',
     description: 'SEO description for the home page.',
   },
   {
@@ -27,7 +28,7 @@ const DEFAULT_CONTENT = [
   },
   {
     key: 'home_hero_headline',
-    value: 'Find a home that defines you.',
+    value: 'Find your next property.',
     description: 'Hero headline on the home page.',
   },
   {
@@ -42,7 +43,7 @@ const DEFAULT_CONTENT = [
   },
   {
     key: 'home_featured_title',
-    value: 'The most exclusive homes',
+    value: 'The most exclusive properties',
     description: 'Title for the featured listings section.',
   },
   {
@@ -57,7 +58,7 @@ const DEFAULT_CONTENT = [
   },
   {
     key: 'footer_tagline',
-    value: 'Discover thoughtfully selected homes for your next chapter.',
+    value: 'Discover thoughtfully selected properties for your next chapter.',
     description: 'Footer tagline.',
   },
   {
@@ -67,7 +68,7 @@ const DEFAULT_CONTENT = [
   },
   {
     key: 'meta_description_search',
-    value: 'Browse homes and properties.',
+    value: 'Browse properties on PlotVista.',
     description: 'Meta description for the search page.',
   },
 ];

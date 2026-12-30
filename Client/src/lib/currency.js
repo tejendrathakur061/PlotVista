@@ -7,6 +7,14 @@ export const EXCHANGE_RATES = {
   GBP: 0.79,
 };
 export const RATES_UPDATED_AT = '2026-01-01';
+export const CURRENCY_SYMBOLS = {
+  USD: '$',
+  INR: '₹',
+  EUR: '€',
+  GBP: '£',
+};
+export const getCurrencySymbol = (currency) =>
+  CURRENCY_SYMBOLS[isSupportedCurrency(currency) ? currency : BASE_CURRENCY] || '$';
 
 export const isSupportedCurrency = (value) =>
   typeof value === 'string' && SUPPORTED_CURRENCIES.includes(value);

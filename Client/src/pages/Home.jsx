@@ -36,7 +36,7 @@ export default function Home() {
   const seoTitle = getContent('home_meta_title', 'PropVista — Find your next home');
   const seoDescription = getContent(
     'home_meta_description',
-    'Discover thoughtfully selected homes across India with PropVista.',
+    'Discover thoughtfully selected properties across India with PlotVista.',
   );
 
   useEffect(() => {
@@ -133,7 +133,7 @@ export default function Home() {
           </p>
                       <h1 className="font-serif text-4xl font-semibold leading-tight text-white sm:text-5xl md:text-6xl">
               {(() => {
-                const headline = getContent('home_hero_headline', 'Find a home that defines you.');
+                const headline = getContent('home_hero_headline', 'Find your next property.');
                 const marker = 'defines you.';
                 const idx = headline.indexOf(marker);
                 if (idx === -1) return headline;
@@ -196,7 +196,7 @@ export default function Home() {
               {'TOP LISTINGS'}
             </p>
             <h2 className="mt-2 font-serif text-3xl font-semibold text-neutral-900">
-              {getContent('home_featured_title', 'The most exclusive homes')}
+              {getContent('home_featured_title', 'The most exclusive properties')}
             </h2>
             <p className="mt-2 text-sm text-neutral-500">
               {getContent('home_featured_subtitle', 'Ranked by asking price, updated live from every active listing.')}
@@ -236,7 +236,7 @@ export default function Home() {
           </p>
         ) : featured.listings.length === 0 ? (
           <p className="mt-10 rounded-2xl border border-dashed border-neutral-300 px-6 py-10 text-center text-sm text-neutral-500">
-            {'No live listings yet. New homes appear here as soon as an agent publishes them.'}
+            {'No live listings yet. New properties appear here as soon as an agent publishes them.'}
           </p>
         ) : (
           <ul className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">

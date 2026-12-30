@@ -204,6 +204,9 @@ export const parseSearchQuery = (query = {}, { now = new Date() } = {}) => {
   const parsedPage = Number.parseInt(String(pageValue ?? ''), 10);
   const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
 
+  const agentValue = String(readScalar(source.agent ?? '') || '').trim();
+  const agentId = /^[a-f0-9]{24}$/i.test(agentValue) ? agentValue : null;
+
   return {
     q: searchText,
     tokens,
@@ -220,6 +223,7 @@ export const parseSearchQuery = (query = {}, { now = new Date() } = {}) => {
     areaUnit,
     listedWithinDays,
     verifiedOnly: readBoolean(source.verified),
+    agentId,
     bounds: readBounds(source),
     radius: readRadius(source),
     sort,
@@ -287,6 +291,10 @@ export const buildSearchFilter = (
   }
   if (state.verifiedOnly) {
     conditions.push({ sellerId: { $in: approvedSellerIds || [] } });
+  }
+  // One advisor's listings only, used by the Advisors page link.
+  if (state.agentId) {
+    conditions.push({ sellerId: state.agentId });
   }
   if (Array.isArray(excludedSellerIds) && excludedSellerIds.length > 0) {
     conditions.push({ sellerId: { $nin: excludedSellerIds } });

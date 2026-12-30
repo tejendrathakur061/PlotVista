@@ -59,6 +59,7 @@ const EMPTY_STATE = {
   areaUnit: '',
   days: '',
   verifiedOnly: false,
+  agentId: '',
   sort: 'newest',
   page: 1,
   bounds: null,
@@ -76,7 +77,7 @@ export default function Search() {
   useEffect(() => {
     document.title = getContent('meta_title_search', 'Search Listings | PlotVista');
     const meta = document.querySelector('meta[name="description"]');
-    if (meta) meta.setAttribute('content', getContent('meta_description_search', 'Browse homes and properties.'));
+    if (meta) meta.setAttribute('content', getContent('meta_description_search', 'Browse properties on PlotVista.'));
   }, [getContent]);
   const savedSearchesEnabled = useFeatureFlag('enable_saved_searches');
   const canonical = searchParams.toString();
@@ -360,7 +361,7 @@ export default function Search() {
         description={(
           activeFilters.length > 0
             ? `Browse ${activeFilters.join(', ')} on PropVista.`
-            : 'Browse homes and properties on PropVista.'
+            : 'Browse properties on PlotVista.'
         ).slice(0, 160)}
       />
 
@@ -568,7 +569,7 @@ export default function Search() {
             ) : results.length === 0 ? (
               <div className="mt-8 rounded-2xl border border-dashed border-neutral-300 px-6 py-16 text-center">
                 <h3 className="font-serif text-2xl font-semibold text-neutral-900">
-                  {'No homes match your search'}
+                  {'No properties match your search'}
                 </h3>
                 <p className="mx-auto mt-2 max-w-md text-sm text-neutral-500">
                   {'No listings match your search. Try adjusting filters or the map area.'}

@@ -99,7 +99,7 @@ export default function Contact() {
                   Get in touch with PlotVista.
                 </h1>
                 <p className="mt-3 text-sm leading-6 text-neutral-500 sm:text-base">
-                  Questions about a listing, your account, or selling your home?
+                  Questions about a listing, your account, or selling your property?
                   Send us a message and we will get back to you.
                 </p>
               </div>

@@ -915,7 +915,7 @@ export default function ListingDetail() {
                       className="absolute inset-y-6 left-0 w-[3px] rounded-full bg-sky-600"
                     />
                     <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-neutral-500">
-                      About this home
+                      About this property
                     </p>
                     <h2 className="mt-2 font-serif text-2xl font-semibold text-neutral-900">
                       The space, in the owner's words

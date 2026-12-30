@@ -694,7 +694,7 @@ export default function Profile() {
               Your profile
             </h1>
             <p className="text-sm text-neutral-600">
-              Manage your account details, security, and home search preferences.
+              Manage your account details, security, and property search preferences.
             </p>
           </header>
 
@@ -833,7 +833,7 @@ export default function Profile() {
                       </span>
                       <div className="space-y-1">
                         <h2 className="font-serif text-xl font-semibold text-neutral-900 sm:text-2xl">
-                          Home preferences
+                          Property preferences
                         </h2>
                         <p className="text-sm text-neutral-500">
                           Set the locations, budget, and bedroom count you prefer.

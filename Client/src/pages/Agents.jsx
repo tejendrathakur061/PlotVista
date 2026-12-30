@@ -46,6 +46,7 @@ export default function Agents() {
         id="main-content"
         className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col px-6 pb-20 pt-32 sm:px-8 lg:px-12"
       >
+        <div className="mx-auto w-full max-w-[1200px]">
         <BackButton to="/" label="Back to home" className="mb-6" />
         <div className="text-center">
           <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">Advisors</p>
@@ -158,7 +159,7 @@ export default function Agents() {
                       View profile
                     </Link>
                     <Link
-                      to="/search"
+                      to={`/search?agent=${advisor.id}`}
                       className="inline-flex h-9 items-center rounded-full bg-sky-600 px-4 text-xs font-medium text-white transition-colors hover:bg-sky-700"
                     >
                       View listings
@@ -169,6 +170,7 @@ export default function Agents() {
             })}
           </ul>
         )}
+        </div>
       </main>
       <Footer />
     </div>

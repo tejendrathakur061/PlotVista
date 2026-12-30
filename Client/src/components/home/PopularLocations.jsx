@@ -48,7 +48,7 @@ export default function PopularLocations() {
                     {location}
                   </span>
                   <span className="block text-xs text-neutral-500">
-                    Homes for sale and rent
+                    Properties for sale and rent
                   </span>
                 </span>
               </div>

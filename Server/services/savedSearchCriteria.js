@@ -45,6 +45,7 @@ export const FILTER_KEYS = Object.freeze([
   'area_unit',
   'days',
   'verified',
+  'agent',
   'sw_lat',
   'sw_lng',
   'ne_lat',
@@ -246,6 +247,14 @@ const normalizeFilters = (input) => {
     const result = readBoolean(input.verified, 'verified');
     if (!result.ok) return result;
     if (result.value) out.verified = '1';
+  }
+
+  if (isProvided(input.agent) && input.agent !== '') {
+    const agent = String(input.agent).trim();
+    if (!/^[a-f0-9]{24}$/i.test(agent)) {
+      return fail('agent must be a valid agent ID.');
+    }
+    out.agent = agent;
   }
 
   const hasBounds = BOUND_KEYS.some(

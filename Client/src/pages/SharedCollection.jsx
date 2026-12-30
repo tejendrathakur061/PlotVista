@@ -117,7 +117,7 @@ export default function SharedCollection() {
                 {collection.name}
               </h1>
               <p className="mt-3 text-sm text-neutral-500">
-                {items.length} {items.length === 1 ? 'home' : 'homes'} · A
+                {items.length} {items.length === 1 ? 'property' : 'properties'} · A
                 hand-picked list of live listings on PlotVista.
               </p>
             </header>
@@ -125,11 +125,11 @@ export default function SharedCollection() {
             {items.length === 0 ? (
               <div className="mt-10 rounded-2xl border border-dashed border-neutral-300 px-6 py-16 text-center">
                 <h2 className="font-serif text-2xl font-semibold text-neutral-900">
-                  No homes are available right now
+                  No properties are available right now
                 </h2>
                 <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-neutral-500">
                   The listings in this collection are no longer live. Check
-                  back later or browse other homes.
+                  back later or browse other properties.
                 </p>
                 <Link
                   to="/search"

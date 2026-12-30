@@ -9,7 +9,7 @@ const pages = {
     title: 'About PlotVista',
     intro: 'PlotVista helps buyers and sellers find, list, and close properties with confidence.',
     body: [
-      'We believe finding a home should be simple, transparent, and human. PlotVista connects verified advisors with serious buyers across cities.',
+      'We believe finding a property should be simple, transparent, and human. PlotVista connects verified advisors with serious buyers across cities.',
       'Our platform brings listings, messages, offers, and appointments into one place so you can focus on the decision, not the paperwork.',
     ],
   },
@@ -72,7 +72,7 @@ export default function StaticPage({ slug }) {
         id="main-content"
         className="mx-auto w-full max-w-[1440px] flex-1 px-6 pb-20 pt-28 sm:px-8 lg:px-12"
       >
-        <div className="mx-auto w-full max-w-[900px]">
+        <div className="mx-auto w-full max-w-[1200px]">
           <BackButton to="/" label="Back to home" className="mb-6" />
 
           <header className="relative overflow-hidden rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8">

@@ -1,9 +1,9 @@
 import { Search, MessageCircle, Key, Upload, Users, BadgeCheck } from 'lucide-react';
 
 const buyerSteps = [
-  { icon: Search, title: 'Search', text: 'Filter by city, budget, type, and more to find the right home.' },
+  { icon: Search, title: 'Search', text: 'Filter by city, budget, type, and more to find the right property.' },
   { icon: MessageCircle, title: 'Connect', text: 'Message verified advisors and schedule viewings directly.' },
-  { icon: Key, title: 'Move in', text: 'Close the deal securely and get the keys to your new home.' },
+  { icon: Key, title: 'Move in', text: 'Close the deal securely and get the keys to your new property.' },
 ];
 
 const sellerSteps = [
@@ -66,7 +66,7 @@ export default function HowItWorks() {
           </p>
         </div>
         <div className="mt-10 grid gap-6 md:grid-cols-2">
-          <StepList eyebrow="Buyers" title="Find your next home" steps={buyerSteps} accent="buyer" />
+          <StepList eyebrow="Buyers" title="Find your next property" steps={buyerSteps} accent="buyer" />
           <StepList eyebrow="Sellers" title="List and sell with ease" steps={sellerSteps} accent="seller" />
         </div>
       </div>

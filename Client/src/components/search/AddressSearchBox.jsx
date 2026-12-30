@@ -32,8 +32,14 @@ export default function AddressSearchBox({
   const requestIdRef = useRef(0);
   // Choosing a suggestion sets the input text; do not search it again.
   const chosenRef = useRef('');
+  // A value restored from the URL on mount must not open the suggestion list.
+  const skipInitialRef = useRef(true);
 
   useEffect(() => {
+    if (skipInitialRef.current) {
+      skipInitialRef.current = false;
+      return undefined;
+    }
     const query = value.trim().replace(/\s+/g, ' ');
     if (chosenRef.current && chosenRef.current === value) {
       chosenRef.current = '';
@@ -114,6 +120,19 @@ export default function AddressSearchBox({
       setOpen(false);
       return;
     }
+    if (event.key === 'Enter') {
+      // Enter on a highlighted suggestion picks it; any other Enter submits the
+      // search and closes the list so it does not stay on screen.
+      if (open && results.length > 0 && activeIndex >= 0) {
+        event.preventDefault();
+        choose(results[activeIndex]);
+      } else {
+        setOpen(false);
+        setResults([]);
+        setActiveIndex(-1);
+      }
+      return;
+    }
     if (!open || results.length === 0) return;
 
     if (event.key === 'ArrowDown') {
@@ -124,9 +143,6 @@ export default function AddressSearchBox({
       setActiveIndex(
         (current) => (current <= 0 ? results.length - 1 : current - 1),
       );
-    } else if (event.key === 'Enter' && activeIndex >= 0) {
-      event.preventDefault();
-      choose(results[activeIndex]);
     }
   };
 
@@ -153,6 +169,7 @@ export default function AddressSearchBox({
             setOpen(true);
           }}
           onFocus={() => setOpen(true)}
+          onBlur={() => setOpen(false)}
           onKeyDown={handleKeyDown}
           placeholder={placeholder || 'Search a city, area, or address'}
           aria-label={ariaLabel}

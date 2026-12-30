@@ -23,7 +23,7 @@ const TYPE_ICONS = {
 const TYPE_HINTS = {
   apartment: 'Flats and condos',
   villa: 'Private villas',
-  house: 'Family homes',
+  house: 'Family houses',
   penthouse: 'Top-floor living',
   plot: 'Land and plots',
   commercial: 'Offices and shops',
@@ -44,7 +44,7 @@ export default function PropertyTypeStrip() {
             Find the right kind of place
           </h2>
           <p className="mt-2 text-sm text-neutral-500">
-            Jump straight to the homes that fit your plan.
+            Jump straight to the properties that fit your plan.
           </p>
         </div>
         <Link

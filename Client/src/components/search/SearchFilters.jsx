@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Check } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { useCurrency } from '@/components/CurrencyProvider';
+import { getCurrencySymbol } from '@/lib/currency';
 import {
   AGE_OPTIONS,
   AMENITY_OPTIONS,
@@ -138,6 +140,8 @@ function SelectFilter({ label, value, onChange, options }) {
 }
 
 export default function SearchFilters({ state, onChange }) {
+  const { currency } = useCurrency();
+  const currencySymbol = getCurrencySymbol(currency);
   const advancedActive =
     state.furnishing.length +
     state.amenities.length +
@@ -170,21 +174,21 @@ export default function SearchFilters({ state, onChange }) {
 
       <Section
         legend="Price"
-        hint="Sale price or rent amount, in whole dollars."
+        hint={`Sale price or rent amount, in whole ${currency}.`}
       >
         <div className="grid grid-cols-2 gap-2">
           <NumberFilter
             label="Min"
             value={state.priceMin}
             placeholder="0"
-            adornment="$"
+            adornment={currencySymbol}
             onCommit={(value) => onChange({ priceMin: value })}
           />
           <NumberFilter
             label="Max"
             value={state.priceMax}
             placeholder="Any"
-            adornment="$"
+            adornment={currencySymbol}
             onCommit={(value) => onChange({ priceMax: value })}
           />
         </div>

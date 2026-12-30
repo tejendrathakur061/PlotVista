@@ -318,7 +318,7 @@ const clusterIcon = (cluster) => {
   const count = cluster.getChildCount();
   const size = count < 10 ? 36 : count < 100 ? 42 : 48;
   return L.divIcon({
-    html: `<span>${count}</span>`,
+    html: `<span class="pv-cluster-count">${count}</span>`,
     className: 'pv-cluster',
     iconSize: L.point(size, size),
   });

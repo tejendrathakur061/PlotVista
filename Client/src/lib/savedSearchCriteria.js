@@ -37,6 +37,7 @@ export const SAVED_SEARCH_FILTER_KEYS = [
   'area_unit',
   'days',
   'verified',
+  'agent',
   'sw_lat',
   'sw_lng',
   'ne_lat',
@@ -210,6 +211,8 @@ export const describeSavedSearchCriteria = (criteria = {}) => {
   if (filters.verified === '1' || filters.verified === 'true') {
     labels.push('Verified agents only');
   }
+
+  if (filters.agent) labels.push('Selected advisor');
 
   if (
     ['sw_lat', 'sw_lng', 'ne_lat', 'ne_lng'].some(

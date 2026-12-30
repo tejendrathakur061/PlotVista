@@ -3,7 +3,7 @@ import BrandLogo from '@/components/shared/BrandLogo';
 export default function AuthLayout({
   image,
   headline = 'Find a place that feels like it was made just for you.',
-  caption = "Curated homes in the world's most desired locations.",
+  caption = "Curated properties in the world's most desired locations.",
   children,
 }) {
   return (

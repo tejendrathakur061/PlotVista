@@ -190,7 +190,7 @@ export default function Signup() {
             Create your account
           </h1>
           <p className="text-sm text-neutral-500">
-            Begin your journey to a better home.
+            Begin your property journey.
           </p>
         </div>
 

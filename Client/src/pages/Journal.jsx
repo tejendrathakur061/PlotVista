@@ -40,9 +40,10 @@ export default function Journal() {
         id="main-content"
         className="mx-auto w-full max-w-[1440px] flex-1 px-6 pb-20 pt-28 sm:px-8 lg:px-12"
       >
-        <BackButton to="/" label="Back to home" className="mb-6" />
+        <div className="mx-auto w-full max-w-[1200px]">
+          <BackButton to="/" label="Back to home" className="mb-6" />
 
-        <header className="relative overflow-hidden rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8">
+          <header className="relative overflow-hidden rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -right-16 -top-20 size-72 rounded-full bg-sky-100/70 blur-3xl"
@@ -162,6 +163,7 @@ export default function Journal() {
             </Link>
           </div>
         </section>
+        </div>
       </main>
       <Footer />
     </div>

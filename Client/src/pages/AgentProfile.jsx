@@ -47,10 +47,18 @@ export default function AgentProfile() {
         />
       )}
       <main id="main-content" className="mx-auto w-full max-w-[1440px] px-6 sm:px-8 lg:px-12 pb-24 pt-28">
-        <div className="mx-auto w-full max-w-4xl">
-        <Link to="/agents" className="text-sm text-neutral-500 hover:text-neutral-900">
-          ← Back to advisors
-        </Link>
+        <div className="mx-auto w-full max-w-[1200px]">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link to="/agents" className="text-sm text-neutral-500 hover:text-neutral-900">
+            ← Back to advisors
+          </Link>
+          <Link
+            to={`/search?agent=${id}`}
+            className="inline-flex h-9 items-center rounded-full bg-sky-600 px-4 text-xs font-medium text-white transition-colors hover:bg-sky-700"
+          >
+            View listings
+          </Link>
+        </div>
         {loading && <p className="mt-8 text-sm text-neutral-500">Loading…</p>}
         {error && <p className="mt-8 text-sm text-red-600">{error}</p>}
         {!loading && agent && (

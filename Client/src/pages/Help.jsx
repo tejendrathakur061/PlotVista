@@ -33,7 +33,7 @@ const QUICK_LINKS = [
   {
     icon: Search,
     title: 'Search listings',
-    text: 'Browse homes by city, type, and price.',
+    text: 'Browse properties by city, type, and price.',
     to: '/search',
   },
   {

@@ -5,7 +5,7 @@ import api from '@/lib/api';
 const fallbackTestimonials = [
   {
     name: 'Ananya Sharma',
-    role: 'Home buyer, Mumbai',
+    role: 'Property buyer, Mumbai',
     rating: 5,
     quote:
       'PlotVista made finding our dream apartment effortless. The filters were precise and the agent responses were instant.',
@@ -81,7 +81,7 @@ export default function Testimonials() {
             Loved by buyers and sellers
           </h2>
           <p className="mt-2 text-sm text-neutral-500">
-            Real stories from people who found their next home with PlotVista.
+            Real stories from people who found their next property with PlotVista.
           </p>
         </div>
 

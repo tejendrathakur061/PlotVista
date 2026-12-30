@@ -199,7 +199,7 @@ export default function SavedListings() {
           Your collections
         </h1>
         <p className="mt-2 text-sm text-neutral-500">
-          Keep the homes you love in one place. Open the heart on any card to
+          Keep the properties you love in one place. Open the heart on any card to
           add or remove a listing.
         </p>
 

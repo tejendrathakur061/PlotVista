@@ -29,7 +29,7 @@ const VALUES = [
   {
     icon: Heart,
     title: 'People over paperwork',
-    text: 'We build tools that help you focus on the home, not the forms. Real conversations with real advisors.',
+    text: 'We build tools that help you focus on the property, not the forms. Real conversations with real advisors.',
   },
   {
     icon: Zap,
@@ -42,7 +42,7 @@ const STEPS = [
   {
     icon: Home,
     title: 'Search and save',
-    text: 'Browse homes by city, type, price, and features. Save the ones you like and compare them side by side.',
+    text: 'Browse properties by city, type, price, and features. Save the ones you like and compare them side by side.',
   },
   {
     icon: Handshake,
@@ -78,7 +78,7 @@ export default function About() {
                   Company
                 </p>
                 <h1 className="mt-4 font-serif text-3xl font-semibold tracking-tight text-neutral-900 sm:text-[2.5rem] sm:leading-tight">
-                  A simpler way to find and sell a home.
+                  A simpler way to buy, sell, and rent property.
                 </h1>
                 <p className="mt-3 text-sm leading-6 text-neutral-500 sm:text-base">
                   PlotVista brings buyers, sellers, and verified advisors together
@@ -95,9 +95,9 @@ export default function About() {
                 Our mission
               </h2>
               <p className="mt-3 text-sm leading-7 text-neutral-600 sm:text-base">
-                Finding or selling a home is one of the biggest decisions people
+                Buying, selling, or renting a property is one of the biggest decisions people
                 make. We believe it should be clear, honest, and human. PlotVista
-                gives you verified homes, straight answers, and real advisors, so
+                gives you verified listings, straight answers, and real advisors, so
                 you can decide with confidence.
               </p>
               <p className="mt-3 text-sm leading-7 text-neutral-600 sm:text-base">
@@ -125,7 +125,7 @@ export default function About() {
             <div className="relative overflow-hidden rounded-3xl border border-neutral-200 bg-sky-50 shadow-sm">
               <img
                 src={heroImg}
-                alt="A bright, modern home"
+                alt="A bright, modern property"
                 className="h-full w-full object-cover"
               />
               <div
@@ -208,7 +208,7 @@ export default function About() {
                   Built for buyers and sellers
                 </h2>
                 <p className="mt-1.5 max-w-lg text-sm leading-6 text-neutral-500">
-                  Whether you are looking for your next home or listing one, we
+                  Whether you want to find your next property or list one, we
                   have a clear path for you.
                 </p>
               </div>

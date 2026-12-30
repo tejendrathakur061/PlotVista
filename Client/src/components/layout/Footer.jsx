@@ -8,9 +8,9 @@ const columnLinks = (user) => {
   const isBuyerSide = !user || user.role === 'buyer' || user.role === 'admin';
   const exploreLinks = [
     { label: 'Search', to: '/search' },
-    { label: 'Featured homes', to: '/#featured-listings' },
+    { label: 'Featured properties', to: '/#featured-listings' },
   ];
-  if (isBuyerSide) exploreLinks.push({ label: 'Saved homes', to: '/saved' });
+  if (isBuyerSide) exploreLinks.push({ label: 'Saved listings', to: '/saved' });
   exploreLinks.push({ label: 'Compare', to: '/compare' });
 
   const supportLinks = [
@@ -55,7 +55,7 @@ export default function Footer() {
           <div className="max-w-sm space-y-3 lg:col-span-1">
             <BrandLogo />
             <p className="max-w-xs text-sm leading-relaxed text-neutral-500">
-              {getContent('footer_tagline', 'Discover thoughtfully selected homes for your next chapter.')}
+              {getContent('footer_tagline', 'Discover thoughtfully selected properties for your next chapter.')}
             </p>
           </div>
 

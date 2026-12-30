@@ -23,11 +23,11 @@ const FAQ_SECTIONS = [
     items: [
       {
         q: 'What is PlotVista?',
-        a: 'PlotVista is a real-estate platform. Buyers can search homes, save listings, compare options, message advisors, and send offers. Sellers can list properties, talk to buyers, and manage deals in one place.',
+        a: 'PlotVista is a real-estate platform. Buyers can search properties, save listings, compare options, message advisors, and send offers. Sellers can list properties, talk to buyers, and manage deals in one place.',
       },
       {
         q: 'Do I need an account to browse listings?',
-        a: 'No. Anyone can search listings, view property details, and read the journal. You need an account to save homes, message an advisor, send an offer, or list a property.',
+        a: 'No. Anyone can search listings, view property details, and read the journal. You need an account to save properties, message an advisor, send an offer, or list a property.',
       },
       {
         q: 'How do I create an account?',
@@ -35,7 +35,7 @@ const FAQ_SECTIONS = [
       },
       {
         q: 'What is the difference between a buyer and a seller account?',
-        a: 'A buyer account is for people who search and buy or rent homes. A seller account is for people who list properties. Sellers must pass an agent verification step before they can publish listings.',
+        a: 'A buyer account is for people who search and buy or rent properties. A seller account is for people who list properties. Sellers must pass an agent verification step before they can publish listings.',
       },
     ],
   },
@@ -49,12 +49,12 @@ const FAQ_SECTIONS = [
         a: 'Use the search bar, or open the search page. You can filter by city or address, buy or rent, property type, price range, area, bedrooms, bathrooms, furnishing, and amenities. Sort results by price, newest, or most viewed.',
       },
       {
-        q: 'How do I save a home or compare homes?',
-        a: 'Tap the heart on any listing to save it to Saved homes. Tap Compare to add a listing to the compare bar. Open Compare to see saved homes side by side on price, area, and features.',
+        q: 'How do I save a property or compare properties?',
+        a: 'Tap the heart on any listing to save it to Saved listings. Tap Compare to add a listing to the compare bar. Open Compare to see saved listings side by side on price, area, and features.',
       },
       {
         q: 'How do I create a saved search?',
-        a: 'Set your filters on the search page and save the search. Saved searches appear under Saved searches. You get an email alert when a new matching home is listed or a price changes. You can change these emails in Notification preferences.',
+        a: 'Set your filters on the search page and save the search. Saved searches appear under Saved searches. You get an email alert when a new matching property is listed or a price changes. You can change these emails in Notification preferences.',
       },
       {
         q: 'How do I contact an advisor about a listing?',
@@ -201,7 +201,7 @@ export default function Faq() {
         id="main-content"
         className="mx-auto w-full max-w-[1440px] flex-1 px-6 pb-20 pt-28 sm:px-8 lg:px-12"
       >
-        <div className="mx-auto w-full max-w-5xl">
+        <div className="mx-auto w-full max-w-[1200px]">
           <BackButton to="/" label="Back to home" className="mb-6" />
 
           <header className="relative overflow-hidden rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8">

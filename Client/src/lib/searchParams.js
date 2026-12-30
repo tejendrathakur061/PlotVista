@@ -184,6 +184,7 @@ export const EMPTY_SEARCH_STATE = {
   areaUnit: '',
   days: '',
   verifiedOnly: false,
+  agentId: '',
   sort: '',
   page: 1,
   bounds: null,
@@ -231,6 +232,9 @@ export const parseSearchParams = (searchParams) => {
   const pageValue = Number.parseInt(get('page') || '1', 10);
   const page = Number.isFinite(pageValue) && pageValue > 0 ? pageValue : 1;
 
+  const agentValue = String(get('agent') || '').trim();
+  const agentId = /^[a-f0-9]{24}$/i.test(agentValue) ? agentValue : '';
+
   return {
     q,
     mode,
@@ -246,6 +250,7 @@ export const parseSearchParams = (searchParams) => {
     areaUnit,
     days,
     verifiedOnly: ['1', 'true'].includes(get('verified')),
+    agentId,
     sort,
     page,
     bounds: readBounds(get),
@@ -312,6 +317,7 @@ export const serializeSearchState = (state) => {
     params.set('radius_km', String(state.radius.radiusKm));
   }
   if (state.verifiedOnly) params.set('verified', '1');
+  if (state.agentId) params.set('agent', state.agentId);
   if (state.sort && state.sort !== defaultSortFor(q)) {
     params.set('sort', state.sort);
   }
@@ -350,6 +356,7 @@ export const countActiveFilters = (state) => {
   }
   if (state.days) count += 1;
   if (state.verifiedOnly) count += 1;
+  if (state.agentId) count += 1;
   if (state.bounds) count += 1;
   if (state.radius) count += 1;
   return count;
@@ -381,6 +388,7 @@ export const describeActiveFilters = (state) => {
   }
   if (state.days) labels.push(`Listed in ${state.days} days`);
   if (state.verifiedOnly) labels.push('Verified agents only');
+  if (state.agentId) labels.push('Selected advisor');
   if (state.bounds) labels.push('Map area');
   if (state.radius) labels.push(`Within ${state.radius.radiusKm} km`);
   return labels;

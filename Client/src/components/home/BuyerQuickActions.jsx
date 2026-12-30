@@ -18,7 +18,7 @@ export default function BuyerQuickActions({ user }) {
   if (!user || user.role !== 'buyer') return null;
 
   const actions = [
-    { label: 'Saved listings', description: 'Homes you saved', to: '/saved', icon: Heart },
+    { label: 'Saved listings', description: 'Properties you saved', to: '/saved', icon: Heart },
     savedSearchesEnabled && {
       label: 'Saved searches',
       description: 'Get alerts for new matches',

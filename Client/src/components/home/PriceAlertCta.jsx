@@ -24,7 +24,7 @@ export default function PriceAlertCta() {
               Never miss a price drop
             </h2>
             <p className="mt-2 max-w-xl text-sm leading-6 text-neutral-600">
-              Save your search once and get an email when a matching home is
+              Save your search once and get an email when a matching property is
               listed or its price changes. You can choose which emails you get in
               your notification preferences.
             </p>

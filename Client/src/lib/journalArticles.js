@@ -6,7 +6,7 @@ export const JOURNAL_ARTICLES = [
     category: 'Buying',
   },
   {
-    title: 'Preparing your home for a faster sale',
+    title: 'Preparing your property for a faster sale',
     excerpt: 'Small fixes and staging tips that help your listing stand out.',
     date: 'Dec 5, 2026',
     category: 'Selling',
