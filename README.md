@@ -180,7 +180,7 @@ A premium real-estate discovery and advisory platform that connects discerning b
 | Hashing | ![bcrypt](https://img.shields.io/badge/-bcrypt-338033?style=flat-square) | — |
 | Media | ![Cloudinary](https://img.shields.io/badge/-Cloudinary-3448C5?logo=cloudinary&logoColor=white&style=flat-square) | — |
 | Uploads | ![Multer](https://img.shields.io/badge/-Multer-FF6600?style=flat-square) | — |
-| Email | ![Nodemailer](https://img.shields.io/badge/-Nodemailer-30B980?style=flat-square) | — |
+| Email | ![Brevo](https://img.shields.io/badge/-Brevo_HTTP_API-0B996E?style=flat-square) / ![Nodemailer](https://img.shields.io/badge/-Nodemailer-30B980?style=flat-square) | Brevo in production, SMTP fallback locally |
 | Image Processing | ![Sharp](https://img.shields.io/badge/-Sharp-99CC00?style=flat-square) | *(Stage 4)* |
 
 </div>
@@ -223,15 +223,15 @@ A premium real-estate discovery and advisory platform that connects discerning b
 │  │       → Controllers → Models (Mongoose)                 │   │
 │  └─────────────────────────────────────────────────────────┘   │
 │                                                                 │
-│  Services:  JWT · bcrypt · Nodemailer · Cloudinary · Multer    │
+│  Services:  JWT · bcrypt · Brevo/SMTP · Cloudinary · Multer    │
 └─────────────────────────────┬───────────────────────────────────┘
                               │
               ┌───────────────┼───────────────┐
               ▼               ▼               ▼
-        ┌──────────┐   ┌──────────┐   ┌────────────┐
-        │ MongoDB  │   │Cloudinary│   │  SMTP      │
-        │ (data)   │   │ (images) │   │  (email)   │
-        └──────────┘   └──────────┘   └────────────┘
+        ┌──────────┐   ┌──────────┐   ┌──────────────────┐
+        │ MongoDB  │   │Cloudinary│   │ Brevo HTTP API   │
+        │ (data)   │   │ (images) │   │ SMTP fallback    │
+        └──────────┘   └──────────┘   └──────────────────┘
 ```
 
 ---
@@ -282,7 +282,7 @@ Phase 3 — Rich Media & Transactions      ████████░░  80%
 ✅ npm >= 10.x
 ✅ MongoDB (local or Atlas)
 ✅ Cloudinary account
-✅ SMTP credentials (Gmail App Password or transactional provider)
+✅ Email delivery: Brevo API key (production) or SMTP credentials (local fallback)
 ```
 
 ### 1️⃣ Clone the Repository
@@ -410,13 +410,14 @@ JWT_SECRET=replace_with_strong_random_string
 JWT_EXPIRES_IN=7d
 FRONTEND_URL=http://localhost:5173
 PUBLIC_SITE_URL=http://localhost:5173
+BREVO_API_KEY=
+EMAIL_FROM="PlotVista <noreply@plotvista.com>"
 SMTP_HOST=
 SMTP_PORT=587
 SMTP_USER=
 SMTP_PASS=
 EMAIL_USER=you@example.com
 EMAIL_PASS=change-me
-EMAIL_FROM="PlotVista <noreply@plotvista.com>"
 CLOUDINARY_CLOUD_NAME=change-me
 CLOUDINARY_API_KEY=change-me
 CLOUDINARY_API_SECRET=change-me
@@ -425,6 +426,12 @@ GOOGLE_CLIENT_SECRET=your-google-client-secret
 GOOGLE_REDIRECT_URI=http://localhost:5000/api/auth/google/callback
 TWO_FACTOR_ENCRYPTION_KEY=replace_with_strong_random_string
 ```
+
+### Email Delivery
+
+In production, set `BREVO_API_KEY` and `EMAIL_FROM`. The backend sends email through the Brevo HTTP API and does not use SMTP ports.
+
+When `BREVO_API_KEY` is empty, the backend uses Nodemailer SMTP with the `SMTP_*` values. Keep this setup for local development.
 
 Frontend `Client/.env`:
 

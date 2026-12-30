@@ -110,7 +110,27 @@ function PageLoader() {
   );
 }
 
+function useBackendKeepAlive() {
+  useEffect(() => {
+    const baseUrl = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
+    const ping = async () => {
+      try {
+        const res = await fetch(`${baseUrl}/health`, { cache: 'no-store' });
+        if (!res.ok) {
+          await fetch(`${baseUrl}/feature-flags/public`, { cache: 'no-store' });
+        }
+      } catch {
+        // Keep-alive pings are silent.
+      }
+    };
+    ping();
+    const intervalId = setInterval(ping, 5 * 60 * 1000);
+    return () => clearInterval(intervalId);
+  }, []);
+}
+
 export default function App() {
+  useBackendKeepAlive();
   return (
     <BrowserRouter>
       <JsonLd

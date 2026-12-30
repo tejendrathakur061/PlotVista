@@ -1,0 +1,13 @@
+name: Keep Backend Awake
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  keep-alive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping backend health endpoint
+        run: curl -sSf --max-time 60 https://plotvista-nlci.onrender.com/api/health || curl -sSf --max-time 60 https://plotvista-nlci.onrender.com/api/feature-flags/public

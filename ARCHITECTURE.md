@@ -79,7 +79,7 @@ flowchart TD
     %% SHARED INFRA & GLOBAL
     %% ========================================================================
     subgraph INFRA["⚙️ SHARED INFRA & GLOBAL (P2 S1/S8 + P3 S9)"]
-        NOTIF["Notification Service (P2 S1)<br/>Event Config · Per-Event Prefs<br/>In-App Center + Bell + Daily Digest<br/>Email (Nodemailer)"]
+        NOTIF["Notification Service (P2 S1)<br/>Event Config · Per-Event Prefs<br/>In-App Center + Bell + Daily Digest<br/>Email (Brevo HTTP API / SMTP fallback)"]
         ANA_AGENT["Agent Analytics (P2 S8)<br/>Views/Unique/Saves/Inquiries/Appts<br/>7d/30d Trends · Benchmark vs Similar"]
         GLOBAL["Global Polish (P3 S9)<br/>i18n (EN/HI) · Multi-Currency (Static Rates)<br/>WCAG 2.1 AA · SEO Meta/OG/JSON-LD<br/>sitemap.xml (Active only) · robots.txt"]
     end
@@ -319,7 +319,25 @@ stateDiagram-v2
 
 ---
 
-## 6. 📦 Phases & Stages Map (26 Stages)
+## 6. 📧 Email Delivery
+
+All backend email goes through `Server/utils/email.js`.
+
+| Environment | Provider | How it works |
+|---|---|---|
+| Production | Brevo HTTP API | Uses `BREVO_API_KEY` to POST to `https://api.brevo.com/v3/smtp/email`. Uses `EMAIL_FROM` as the sender. Has a 10 second timeout. |
+| Local | Nodemailer SMTP | Used when `BREVO_API_KEY` is empty. Uses the `SMTP_*` and `EMAIL_*` values with 8–10 second timeouts. |
+
+Email variables:
+
+- `BREVO_API_KEY` — Brevo API key. Set it in production. Leave it empty locally to use SMTP.
+- `EMAIL_FROM` — Sender address and name, for example `PlotVista <plotvista.app@gmail.com>`.
+
+Render free tier blocks outbound SMTP ports 587 and 465. The Brevo HTTP API avoids this limit.
+
+---
+
+## 7. 📦 Phases & Stages Map (26 Stages)
 
 - **Phase 1 — Foundation (9 Stages):** Auth, Agent Verification, State Machine, Wizard+Media, Completeness+Profanity, Lifecycle+Expiry, Search, Map, Recently Viewed.
 - **Phase 2 — Marketplace (8 Stages):** Saved+Notifications, Trust & Safety, Messaging, Lead Pipeline, Appointments, Reviews, Admin Ops, Agent Analytics.
